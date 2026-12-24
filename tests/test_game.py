@@ -22,14 +22,14 @@ def ok(name, cond, info=''):
 JS = '''window.T=(()=>{const G=__game,clear=()=>{G.s.ens.length=0;G.s.queue.length=0;G.s.queue.push({k:'rifle',t:1e9})};
 const keep=()=>{if(G.s.queue[0])G.s.queue[0].t=1e9};
 const run=(n,f)=>{for(let i=0;i<n;i++){keep();G.tick(1/60);if(f&&f())return i;}return -1};
-// auto = false: the heron gives no orders unless the test asks for it
-const field=(L,d=1,auto=false)=>{G.auto=auto;G.diff=d;G.start(L);clear();return G.s};
+// auto = false: the heron gives no orders and does not take off by itself unless the test asks for it
+const field=(L,d=1,auto=false)=>{G.auto=G.wing=auto;G.diff=d;G.start(L);clear();return G.s};
 const foe=(k,x,o={})=>{G.spawn(k);const e=G.s.ens[G.s.ens.length-1];Object.assign(e,{x},o);return e};
 const bare=()=>{G.s.houses.length=0;[...G.s.cells].forEach(c=>G.kill(c))};
 return {G,clear,run,field,foe,bare}})()'''
-BOT = '''([L,D,gap,smart])=>{const G=__game;G.auto=gap===0;G.diff=D;G.start(L);let n=0,mx=0,bad=0,kinds={};
+BOT = '''([L,D,gap,smart,off])=>{const G=__game;G.wing=true;G.auto=gap===0;G.diff=D;G.start(L);let n=0,mx=0,bad=0,kinds={};
  while(G.s.state==='play'&&n<60*400){const S=G.s;
-  if(n%60===0){const v=S.ens.filter(e=>G.seen(e)&&!e.air).map(e=>e.x);if(!S.her&&S.herT>=1)G.scout();if(S.her)S.her.tx=Math.min(100,v.length?Math.min(...v)+4:S.her.x+12);
+  if(n%60===0){const v=S.ens.filter(e=>G.seen(e)&&!e.air).map(e=>e.x);if(!off&&(S.her?!S.her.dead&&S.act!==S.her:S.herT>=1))G.scout();if(!off&&S.her)S.her.tx=Math.min(100,v.length?Math.min(...v)+4:S.her.x+12);
    for(const e of S.ens){kinds[e.kind]=1;if(!isFinite(e.x+e.y+e.hp))bad++;}for(const d of S.drones){const p=d.b.getPosition();if(!isFinite(p.x+p.y))bad++;}for(const c of S.cells){const p=c.b.getPosition();if(!isFinite(p.x+p.y))bad++;}if(!isFinite(S.base+S.score))bad++;}
   if(gap&&n%gap===0){const un=S.ens.filter(x=>G.seen(x)&&!S.drones.some(d=>d.lock&&d.lock.e===x)).sort((a,b)=>a.x-b.x);const q=un[0];
    if(q){let o=q.veh?[1,4,3,2]:q.kind=='shield'?[4,2,3,1,0]:[0,2,4,3,1];if(!smart)o.sort(()=>Math.random()-.5);for(const i of o){if(S.charge[i]>=1&&L>=G.DR[i].lv){G.launch(i,{e:q});break;}}}}
@@ -105,6 +105,45 @@ async def main(quick):
         r = await E('''()=>{T.field(6,1,true);T.bare();T.foe('tank',60,{sp:0,cd:1e9});T.G.scout(60);const n=T.run(3600,()=>T.G.s.stat.k===1);return n/60|0}'''); ok('it finishes a tank by itself', 0 < r < 45, f'{r}s')
         r = await E('''()=>{T.field(6,1,true);T.bare();const e=T.foe('rifle',60,{sp:0,cd:1e9}),e2=T.foe('rifle',68,{sp:0,cd:1e9});T.G.scout(62);T.run(600,()=>T.G.s.drones.some(d=>d.lock&&d.lock.e===e));const d=T.G.s.drones.find(d=>d.lock.e===e);T.G.s.drones.filter(q=>q!==d).forEach(q=>q.lock={e});T.G.hurt(e,1e9,50,1);T.run(90,()=>d.lock&&d.lock.e===e2);return [d.lock&&d.lock.e===e2,T.G.s.act===T.G.s.her,T.G.s.sel]}'''); ok('a drone whose target is gone is sent to another, player keeps the heron', r[0] and r[1], r)
         r = await E('''()=>{T.field(6,1,true);T.bare();T.foe('rifle',58,{sp:0,cd:1e9});const e=T.foe('rifle',68,{sp:0,cd:1e9,focus:true});T.G.scout(62);T.run(600,()=>T.G.s.drones.length);return T.G.s.drones[0].lock.e===e}'''); ok('a target you point at comes first', r)
+        print('Base guard')
+        # G0(stage, auto): a real start with the take-off on, no houses, no guns, and one harmless soldier far away so that no new wave comes; up(): run until the heron is at its post
+        await E("""()=>{window.G0=(L,auto=true)=>{const S=T.field(L,1,true);__game.auto=auto;T.bare();for(const k in T.G.guns)delete T.G.guns[k];still('rifle',111,{hp:1e9});return S};
+          window.up=()=>{T.run(360);return T.G.s.her};window.still=(k,x,o={})=>T.foe(k,x,{sp:0,cd:1e9,...o})}""")
+        r = await E("""()=>{const cams=w=>{G0(2);__game.wing=w;const c=[];T.run(900,()=>{c.push(T.G.s.cam)});return c},c0=cams(false),c1=cams(true);G0(2);const a=T.run(300,()=>T.G.s.her)/60;let q=T.G.s;const free=()=>{const q=T.G.s;return q.act===null&&q.follow===null&&!q.her.sel};let f=free();T.run(600,()=>{f=f&&free()});return [a,f,Math.max(...c1.map((v,i)=>Math.abs(v-c0[i]))),T.G.s.her.x,T.G.guard()]}""")
+        ok('the heron takes off by itself after about 1 s and holds over the base', .8 < r[0] < 1.3 and 11 < r[3] < 17 and r[4], r)
+        ok('it is not selected and the camera does not go with it', r[1] and r[2] < .01, r[1:3])
+        r = await E("""()=>{G0(6);const d=T.G.launch(1);d.tx=60;d.ty=9;const bad=[];T.run(420,()=>{const q=T.G.s;if(q.act!==d||q.follow!==d||q.sel!==1)bad.push(1)});const e=still('rifle',24,{hp:1e6});T.run(300,()=>{const q=T.G.s;if(q.act!==d||q.follow!==d||q.sel!==1)bad.push(2)});const q=T.G.s,x=d.b.getPosition().x;return [bad.length,!!q.her,q.drones.some(o=>o!==d&&o.lock&&o.lock.e===e),x>50&&Math.abs(q.cam+innerWidth/Math.max(Math.min(innerWidth/30,innerHeight/19),9.5)*.42-x)<3]}""")
+        ok('a drone flown at the front keeps control, card and camera while the guard takes off and sends its own', r == [0, True, True, True], r)
+        r = await E("""()=>{const f=(L,k,x)=>{G0(L);up();const e=still(k,x);let n=null;T.run(200,()=>{const d=T.G.s.drones[0];if(d)n=[d.i,d.lock.e===e];return d});return n&&n[1]?n[0]:-1};return ['rifle','rpg','shield','jeep','tank','boss','fpv'].map(k=>f(6,k,26))}""")
+        ok('the guard picks the right drone for each target by itself', r == [0, 0, 4, 1, 1, 1, 0], r)
+        r = await E("""()=>{G0(6);up();const [a,b]=T.G.span(),h=T.G.s.her.x;const e=still('tank',b+2.5),e2=still('tank',55);const see=T.G.seen;T.run(400,()=>{e.seen=e2.seen=1e9});const n=T.G.s.drones.length;e.x=4;T.run(200,()=>T.G.s.drones.length);return [a<0,b>h+15,n,T.G.s.drones.length]}""")
+        ok('guard zone is from the base out to the end of its view: targets at the front are ignored', r == [True, True, 0, 1], r)
+        r = await E("""()=>{G0(6);up();const far=still('tank',27),near=still('rifle',17);T.run(200,()=>T.G.s.drones.length);const a=T.G.s.drones[0].lock.e===near;
+          G0(6);T.G.scout(45);T.run(600);const n2=still('rifle',40),f2=still('tank',50);T.run(200,()=>T.G.s.drones.length);const b=T.G.s.drones[0].lock.e===f2;
+          G0(6);T.G.scout(14);up();still('rifle',17);const p=still('tank',27,{focus:true});T.run(200,()=>T.G.s.drones.length);return [a,b,T.G.s.drones[0].lock.e===p]}""")
+        ok('closest to the base comes first in guard mode, the tank first at the front, a target you point at before both', r == [True] * 3, r)
+        # reserve: enemy with endless health at x, charges frozen at their cap; how many of each type are left at the end
+        r = await E("""()=>{const left=(x,lead)=>{G0(6);up();const u=T.G.up;u.eye=3;u.cap=0;const S=T.G.s;S.charge.forEach((c,i)=>S.charge[i]=T.G.DR[i].cap);if(lead)T.G.scout(14);const c=[...S.charge],es=[0,1,2,3,4,5].map(i=>still(i%2?'tank':'rifle',x+i*.3,{hp:1e7}));let min=[...S.charge];
+            T.run(60*40,()=>{const q=T.G.s;q.charge.forEach((v,i)=>{if(v>c[i])q.charge[i]=c[i];if(v<min[i])min[i]=v});for(let i=0;i<5;i++)q.charge[i]=Math.floor(q.charge[i]+1e-6);es.forEach(e=>{e.hp=1e7})});return min};
+            return {free:left(33,false),close:left(24,false),lead:left(33,true)}}""")
+        ok('it leaves the player one ready drone of each type that has 2 or more', all(v >= 1 for v in r['free'][:4]) and r['free'][0] < 2 and r['free'][1] < 2 and r['free'][4] < 1, r['free'])
+        ok('no reserve for an enemy within 30 m of the base, or when the player leads with the heron', max(r['close'][:4] + r['lead'][:4]) < 1, [r['close'], r['lead']])
+        r = await E("()=>{G0(2);up();const a=T.G.pace();T.G.scout(14);const b=T.G.pace();T.G.scout(60);T.run(500);T.G.launch(0);return [a,b,T.G.pace()]}"); ok('the guard gives slower orders when left alone, normal ones with the player or at the front', r[0] > r[1] == r[2], r)
+        r = await E("""()=>{G0(6,false);up();const e=still('rifle',24);T.run(900);const q=T.G.s;return [T.G.guard(),T.G.seen(e),q.drones.length+q.stat.k,T.G.role()]}"""); ok('manual mode: it takes off and watches over the base, no orders, no label', r == [True, True, 0, ''], r)
+        r = await E("""()=>{G0(4);up();const d=T.G.launch(0);d.tx=50;d.ty=9;d.hp=1e9;T.G.s.her.hp=0;T.G.s.her.dead=true;T.G.scout();const sel=T.G.s.act===d;const n=T.run(600,()=>!T.G.s.her),t0=T.G.s.herT;const m=T.run(60*30,()=>T.G.s.her)/60;let good=true;T.run(400,()=>{const q=T.G.s;good=good&&q.act===d&&q.follow===d&&!q.her.sel});return [sel,n>0,t0<.1,m>5,good,T.G.guard()]}""")
+        ok('shot down: it comes back over the base by itself, the player keeps their drone', r == [True] * 6, r)
+        r = await E("""()=>{G0(4);T.G.scout(14);T.run(300);const h=T.G.s.her;h.vx=0;h.hp=0;h.dead=true;T.run(600,()=>!T.G.s.her);T.run(60*30,()=>T.G.s.her);T.run(120);const q=T.G.s;return [q.her!==h,q.act===q.her,!!q.her.sel]}"""); ok('shot down while the player leads: the new one is not selected', r[0] and not r[1] and not r[2], r)
+        r = await E("""()=>{G0(3);T.G.scout(60);T.run(600);const x=T.G.s.her.x;T.G.start(3);const gone=T.G.s.her===null&&T.G.s.act===null&&T.G.s.follow===null;const t=T.run(300,()=>T.G.s.her)/60;T.run(300);return [x>50,gone,t>.8&&t<1.3,T.G.guard(),T.G.s.act===null]}"""); ok('restarting the stage starts the guard again', r == [True] * 5, r)
+        r = await E("""()=>{T.field(3);T.run(600);return T.G.s.her===null}"""); ok('tests can keep the heron on the ground', r)
+        await E('()=>{G0(1);up()}'); await pg.click('#her'); a = await E('(()=>{const q=__game.s;return [q.act===q.her,q.follow===q.her,q.her.sel,__game.guard()]})()'); tp = await pg.inner_text('#tip')
+        ok('the card takes the heron over the base, with the steering tip on stage 1', a == [True] * 4 and 'ضلّك كابس' in tp, a)
+        await E('()=>{__game.scout(60);T.run(500)}'); await pg.wait_for_timeout(200); lab = await pg.inner_text('#her em'); f = await E('[__game.guard(),__game.s.her.x>50]')
+        ok('at the front it leads, label «هجوم»', lab == 'هجوم' and f == [False, True], [lab, f])
+        await pg.click('#her'); a = await E('(()=>{const q=__game.s;return [q.act,q.follow,q.her.sel,q.her.tx]})()'); tp = await pg.inner_text('#tip'); await E('T.run(700)'); await pg.wait_for_timeout(200); lab = await pg.inner_text('#her em')
+        ok('a second press sends it home and lets it go, label «حماية»', a == [None, None, False, 14] and tp == 'الهيرون رجع يحمي القاعدة' and lab == 'حماية' and await E('__game.guard()&&__game.s.act===null'), [a, lab])
+        await pg.keyboard.press('h'); a = await E('__game.s.act===__game.s.her'); await pg.keyboard.press('h'); ok('key H takes it and sends it home the same way', a and await E('__game.s.act===null&&!__game.s.her.sel'))
+        await E('()=>{__game.scout(60);T.run(500)}'); bx = await pg.locator('#map').bounding_box(); await pg.mouse.click(bx['x'] + 14, bx['y'] + 15); await E('T.run(700)'); ok('the base end of the mini map puts it in guard mode', await E('__game.guard()&&__game.role()==="حماية"&&__game.s.act===__game.s.her'))
+        await E('()=>{__game.auto=false}'); await pg.wait_for_timeout(200); ok('no label in manual mode', await pg.inner_text('#her em') == ''); await E('()=>{__game.auto=true;__game.start(1)}'); ok('stage 1 opens with the guard tip', await pg.inner_text('#tip') == 'الهيرون عم يحمي القاعدة. كبوس كرتو ووجّهو لقدّام ليهاجم')
         print('Enemy aircraft and base defences')
         r = await E('''()=>{const S=T.field(5);const e=T.foe('fpv',40);T.run(900,()=>e.dead);return T.G.s.base}'''); ok('an enemy drone that gets through hurts the base', r < 100, r)
         r = await E('''()=>{const S=T.field(5);const e=T.foe('spy',50,{cd:0});T.run(60*25);return [T.G.s.base,e.dead||false]}'''); ok('the enemy heron calls missiles on the base', r[0] < 100 and not r[1], r)
@@ -149,12 +188,13 @@ async def main(quick):
             q = await page(w, h, has_touch=bool(touch), is_mobile=bool(touch)); bad = []
             CHECK = '''sel=>[...document.querySelectorAll(sel)].filter(e=>e.offsetParent!==null||getComputedStyle(e).position==='fixed').filter(e=>{const r=e.getBoundingClientRect();return r.left<-1||r.right>innerWidth+1||e.scrollWidth>e.clientWidth+2&&e.tagName==='BUTTON'}).map(e=>e.id||e.textContent.slice(0,14))'''
             bad += await q.evaluate(CHECK, '#menu button,#menu h1'); await q.evaluate('__game.stages()'); bad += await q.evaluate(CHECK, '#stg button')
-            await q.evaluate('()=>{T.field(8);T.run(10);__game.draw()}'); await q.wait_for_timeout(250); bad += await q.evaluate(CHECK, '#top>*,#bot button'); 
+            await q.evaluate('()=>{T.field(8,1,true);T.run(200);__game.draw()}'); await q.wait_for_timeout(250); bad += await q.evaluate(CHECK, '#top>*,#bot button'); 
             bad += await q.evaluate("()=>{const c=document.querySelector('#her').getBoundingClientRect(),b=[...document.querySelectorAll('#her .ms b')].map(e=>e.getBoundingClientRect());return b.length===4&&b.every(r=>r.width>=3&&r.height>=8&&r.left>=c.left&&r.right<=c.right&&r.top>=c.top&&r.bottom<=c.bottom)?[]:['missile pips']}")
             small = await q.evaluate("[...document.querySelectorAll('#bot button,#top button')].filter(e=>e.offsetWidth<40||e.offsetHeight<40).length")
+            if not await q.evaluate("(()=>{const e=document.querySelector('#her em'),a=e.getBoundingClientRect(),b=e.parentNode.getBoundingClientRect();return e.textContent==='حماية'&&a.left>=b.left&&a.right<=b.right&&a.width>15&&parseFloat(getComputedStyle(e).fontSize)>=11})()"): bad.append('guard label')
             if touch:
                 await q.tap('#her'); await q.wait_for_timeout(100)
-                if not await q.evaluate('!!__game.s.her'): bad.append('touch')
+                if not await q.evaluate('__game.s.her&&__game.s.act===__game.s.her'): bad.append('touch')
             ok(f'{w}x{h}: nothing cut off, buttons easy to tap', not bad and not small, bad); await q.context.close()
 
         if not quick:
@@ -170,6 +210,8 @@ async def main(quick):
             ok('enemy hit rate over all games', .2 < tot[1] / tot[0] < .31, round(tot[1] / tot[0], 3)); ok('every enemy type appeared', len(kinds) == 9, sorted(kinds)); ok('slowest physics tick under 34 ms', slow < 34, slow)
             print('Only flying the heron, its command does the rest')
             for D in range(3): print('   ', ['easy', 'medium', 'hard'][D], ' '.join([f"{L}:{(r := await E(BOT, [L, D, 0, 0]))['state'][0]}{r['base']}" for L in range(1, 21)]), flush=True)
+            print('Hands off, medium: nobody plays, the heron only guards')
+            line = [f"{L}:{(r := await E(BOT, [L, 1, 0, 0, 1]))['state'][0]}{r['base']}" for L in range(1, 21)]; print('   ', ' '.join(line)); ok('hands off does not win the war', sum(':w' in x for x in line) <= 12, sum(':w' in x for x in line))
             print('Slow, careless player, medium')
             print('   ', ' '.join([f"{L}:{(r := await E(BOT, [L, 1, 190, 0]))['state'][0]}{r['base']}" for L in range(1, 21)]))
         ok('no script errors', not errs, errs[:3]); await b.close()
