@@ -1,0 +1,138 @@
+"""Thorough check of the game in a real browser (Chromium through Playwright).
+
+    pip install playwright && playwright install chromium
+    python3 tests/test_game.py            # everything
+    python3 tests/test_game.py quick      # skips the 60 full playthroughs
+"""
+import asyncio, functools, http.server, os, sys, threading
+from playwright.async_api import async_playwright
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=ROOT))
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+URL = f'http://127.0.0.1:{srv.server_port}/index.html'
+fails, count = [], 0
+def ok(name, cond, info=''):
+    global count; count += 1
+    print(('  ok   ' if cond else '  FAIL ') + name, info if info != '' else '', flush=True)
+    if not cond: fails.append(name)
+
+# helpers inside the page: an empty field, one chosen enemy, and "run until"
+JS = '''window.T=(()=>{const G=__game,clear=()=>{G.s.ens.length=0;G.s.queue.length=0;G.s.queue.push({k:'rifle',t:1e9})};
+const keep=()=>{if(G.s.queue[0])G.s.queue[0].t=1e9};
+const run=(n,f)=>{for(let i=0;i<n;i++){keep();G.tick(1/60);if(f&&f())return i;}return -1};
+const field=(L,d=1)=>{G.diff=d;G.start(L);clear();return G.s};
+const foe=(k,x,o={})=>{G.spawn(k);const e=G.s.ens[G.s.ens.length-1];Object.assign(e,{x},o);return e};
+const bare=()=>{G.s.houses.length=0;[...G.s.cells].forEach(c=>G.kill(c))};
+return {G,clear,run,field,foe,bare}})()'''
+BOT = '''([L,D,gap,smart])=>{const G=__game;G.diff=D;G.start(L);let n=0,mx=0,bad=0,kinds={};
+ while(G.s.state==='play'&&n<60*400){const S=G.s;
+  if(n%60===0){const v=S.ens.filter(e=>G.seen(e)&&!e.air).map(e=>e.x);if(!S.her&&S.herT>=1)G.scout();if(S.her)S.her.tx=Math.min(100,v.length?Math.min(...v)+4:S.her.x+12);
+   for(const e of S.ens){kinds[e.kind]=1;if(!isFinite(e.x+e.y+e.hp))bad++;}for(const d of S.drones){const p=d.b.getPosition();if(!isFinite(p.x+p.y))bad++;}for(const c of S.cells){const p=c.b.getPosition();if(!isFinite(p.x+p.y))bad++;}if(!isFinite(S.base+S.score))bad++;}
+  if(n%gap===0){const un=S.ens.filter(x=>G.seen(x)&&!S.drones.some(d=>d.lock&&d.lock.e===x)).sort((a,b)=>a.x-b.x);const q=un[0];
+   if(q){let o=q.veh?[1,4,3,2]:q.kind=='shield'?[4,2,3,1,0]:[0,2,4,3,1];if(!smart)o.sort(()=>Math.random()-.5);for(const i of o){if(S.charge[i]>=1&&L>=G.DR[i].lv){G.launch(i,{e:q});break;}}}}
+  if(n%240===0)G.draw();
+  const a=performance.now();G.tick(1/60);mx=Math.max(mx,performance.now()-a);n++;}
+ const S=G.s;return {L,D,state:S.state,secs:n/60|0,base:Math.round(S.base),s:S.stat.s,h:S.stat.h,k:S.stat.k,mx:Math.round(mx),bad,kinds:Object.keys(kinds)}}'''
+
+async def main(quick):
+    async with async_playwright() as p:
+        b = await p.chromium.launch(); errs = []
+        async def page(w, h, **k):
+            c = await b.new_context(viewport={'width': w, 'height': h}, **k); q = await c.new_page()
+            q.on('pageerror', lambda e: errs.append(str(e) + ' ' + (e.stack or '')[:300]))
+            await q.goto(URL, wait_until='domcontentloaded'); await q.wait_for_function('self.__game'); await q.evaluate(JS); return q
+        pg = await page(1000, 560); E = pg.evaluate
+
+        print('Drones against targets')
+        for i, who in enumerate(['bee', 'hammer', 'cluster', 'ghost', 'falcon']):
+            r = await E('''i=>["rifle","rpg","shield","jeep","tank","fpv","spy"].map(k=>{let w=0;for(let j=0;j<3;j++){const S=T.field(12);T.bare();T.G.guns.gun=T.G.guns.ciws=T.G.guns.sam=undefined;for(const q in T.G.guns)delete T.G.guns[q];const e=T.foe(k,60,{cd:1e9});if(e.air){e.y=8;e.alt=8;e.sp=0;}const h=e.hp;const d=T.G.launch(i,{e});T.run(1200,()=>{e.cd=1e9;return d.gone});T.run(60);if(e.hp<h)w++;}return k+":"+w})''', i)
+            ok(f'{who} damages every target', all(x.endswith(':3') for x in r), ' '.join(r))
+        r = await E('''()=>{const f=(i,k)=>{const S=T.field(6);T.bare();const e=T.foe(k,60,{cd:1e9});e.sp=0;const h=e.hp,d=T.G.launch(i,{e});T.run(1200,()=>{e.cd=1e9;return d.gone});return (h-e.hp)/h};return [f(0,'tank'),f(1,'tank'),f(0,'shield'),f(1,'shield')]}''')
+        ok('hammer hurts a tank much more than a bee', r[1] > r[0] * 4, [round(x, 2) for x in r])
+        ok('a shield stops a bee from the front, not a hammer', r[2] < 1 <= r[3])
+        r = await E('''()=>{const S=T.field(6);T.bare();const e=T.foe('tank',60,{cd:1e9});const d=T.G.launch(4,{e});let top=0,n=0;T.run(1500,()=>{const p=d.gone?null:d.b.getPosition();if(d.ammo&&p)top=Math.max(top,p.y);n=Math.max(n,T.G.bombs.filter(b=>b.m).length);return d.gone});return [top,n,d.ammo]}''')
+        ok('falcon climbs, fires 3 missiles, then dives', r[0] > 11 and r[1] == 3 and r[2] == 0, r)
+
+        print('Houses')
+        r = await E('''()=>[0,1,2,3].map(i=>[0,1].map(fl=>{let w=0;for(let k=0;k<4;k++){const S=T.field(6);const h=S.houses.find(h=>h.floors===2&&!h.shut);if(!h){k--;continue}const e=T.foe('rifle',h.x+4,{y:fl*4*1.15,st:'hide',hid:99,home:h,cd:1e9,hp:1});const d=T.G.launch(i,{e});let x=0;T.run(1200,()=>{if(!d.gone)x=d.b.getPosition().x;return d.gone});if(x>h.x+1&&e.dead)w++}return w}))''')
+        ok('bee, hammer, cluster and ghost fly in by door and window', r == [[4, 4]] * 4, r)
+        r = await E('''()=>{const S=T.field(1),h=S.houses[0],o=h.g['0,2'];let k=0;while(o.fixed&&k<12){S.charge[1]=1;const d=T.G.launch(1,{x:h.x+.6,y:2.9});T.run(900,()=>d.gone);k++}return [k,h.left]}''')
+        ok('a wall needs 2 or more hammers', 2 <= r[0] <= 4, r)
+        r = await E('''()=>{const S=T.field(6);T.run(400);return S.houses.every(h=>h.left===undefined||h.left>.99)&&S.cells.every(c=>c.fixed)}'''); ok('untouched houses stay up', r)
+        r = await E('''()=>{for(let k=0;k<30;k++){const S=T.field(6),h=S.houses.find(h=>h.shut);if(!h)continue;const e=T.foe('rifle',h.x+4,{st:'hide',hid:99,home:h,cd:1e9});let n=0;while(!e.dead&&n<6){S.charge[0]=1;const d=T.G.launch(0,{e});T.run(900,()=>d.gone);n++}return n}}''')
+        ok('shut door: first drone breaks it, a later one gets in', r and 2 <= r <= 4, r)
+
+        print('Heron and fog')
+        r = await E('''()=>{const S=T.field(2),e=T.foe('rifle',70,{sp:0,cd:1e9});T.run(30);const a=T.G.seen(e);T.G.scout(66);T.run(600);const b=T.G.seen(e);T.G.scout(10);T.run(600);return [a,b,T.G.seen(e),T.G.s.her.x]}''')
+        ok('enemy hidden, then revealed by the heron, then hidden again', r[:3] == [False, True, False], r)
+        r = await E('''()=>{const S=T.field(4);T.foe('rpg',60,{sp:0});T.foe('jeep',63,{sp:0});T.G.scout(60);const n=T.run(60*90,()=>!T.G.s.her);const a=T.G.s.herT;T.run(60*20);return [n>0,a,T.G.s.herT]}''')
+        ok('heron can be shot down and comes back', r[0] and r[1] < .1 and r[2] == 1, r)
+
+        print('Enemy aircraft and base defences')
+        r = await E('''()=>{const S=T.field(5);const e=T.foe('fpv',40);T.run(900,()=>e.dead);return T.G.s.base}'''); ok('an enemy drone that gets through hurts the base', r < 100, r)
+        r = await E('''()=>{const S=T.field(5);const e=T.foe('spy',50,{cd:0});T.run(60*25);return [T.G.s.base,e.dead||false]}'''); ok('the enemy heron calls missiles on the base', r[0] < 100 and not r[1], r)
+        r = await E('''()=>[[2,0],[3,1],[6,1],[7,2],[9,2],[10,3],[20,3]].every(([L,n])=>{T.field(L);return Object.keys(T.G.guns).length===n})'''); ok('defences arrive at stages 3, 7 and 10', r)
+        r = await E('''()=>{let w=0;for(let j=0;j<5;j++){T.field(3);const e=T.foe('rifle',24);T.run(60*25,()=>e.dead);if(e.dead)w++}return w}'''); ok('ground gun mows down soldiers', r == 5, r)
+        r = await E('''()=>{let w=0;for(let j=0;j<20;j++){T.field(8);const e=T.foe('fpv',45);T.run(900,()=>e.dead);if(T.G.s.base===100)w++}return w}'''); ok('anti-drone gun stops most enemy drones', 11 <= r <= 20, f'{r}/20')
+        r = await E('''()=>{T.field(11);const e=T.foe('spy',50,{cd:1e9});T.G.scout(48);const n=T.run(60*60,()=>e.dead);return n/60|0}'''); ok('air defence shoots down the enemy heron', 3 < r < 50, f'{r}s')
+        r = await E('''()=>{T.field(5);const e=T.foe('spy',50,{cd:1e9});T.G.scout(48);T.run(60*20);return e.dead||false}'''); ok('without air defence the enemy heron survives', r is False)
+        r = await E('''()=>[3,20].map(L=>{T.field(L);const e=T.foe('rifle',22,{hp:1e6});e.sp=0;T.run(60*20);return 1e6-e.hp|0})'''); ok('defences grow stronger with the stages', r[1] > r[0] * 1.4, r)
+
+        print('Enemy aim')
+        r = await E('''()=>{T.field(6);T.bare();for(let i=0;i<6;i++)T.foe('rifle',40+i,{sp:0,hp:1e9,bold:1});let s=0,h=0;for(let k=0;k<60;k++){T.G.s.charge[1]=1;const d=T.G.launch(1);d.hp=d.max=1e9;d.tx=36;d.ty=8;T.run(240);s=T.G.s.stat.s;h=T.G.s.stat.h;if(!d.gone)d.crash=true;T.run(5)}return [s,h,h/s]}''')
+        ok('soldiers hit about 30% of the time', r[0] > 500 and .26 < r[2] < .31, [r[0], round(r[2], 3)])
+
+        print('Screens and controls')
+        await pg.reload(wait_until='domcontentloaded'); await pg.evaluate(JS)
+        await pg.click('#all'); n = await pg.locator('#grid button:not([disabled])').count(); ok('all 20 stages are open', n == 20, n)
+        for L in range(1, 21):
+            if L > 1: await pg.click('#pz'); await E('__game.stages()')
+            await pg.click(f'#grid [data-l="{L}"]'); s = await E('[__game.s.state,__game.s.level]')
+            if s != ['play', L]: ok(f'stage {L} opens from the list', False, s)
+        ok('every stage opens from the list', True)
+        s = await E('[__game.maxL, Object.values(__game.own).reduce((a,b)=>a+b), Object.values(__game.up).reduce((a,b)=>a+b)]'); ok('jumping ahead lends upgrades without touching real progress', s == [1, 0, 19], s)
+        await pg.click('#pz'); a = await E('__game.s.state'); await pg.click('#dgo'); ok('pause and resume', [a, await E('__game.s.state')] == ['pause', 'play'])
+        await pg.click('#snd'); await pg.click('#snd')
+        await E('T.field(2)'); await pg.click('#her'); await pg.mouse.move(930, 250); await pg.mouse.down(); await pg.wait_for_timeout(1800); await pg.mouse.up(); x = await E('__game.s.her.x'); ok('holding the screen steers the heron', x > 14, round(x, 1))
+        bx = await pg.locator('#map').bounding_box(); await pg.mouse.click(bx['x'] + bx['width'] * .7, bx['y'] + 15); x = await E('__game.s.her.tx'); ok('tapping the mini map sends the heron there', 70 < x < 92, round(x, 1))
+        await E('()=>{T.field(2);T.G.scout(30);const e=T.foe("rifle",30,{sp:0,cd:1e9});window.e1=e;T.run(300)}'); await pg.wait_for_timeout(150)
+        pos = await E('''()=>{const s=Math.max(Math.min(innerWidth/30,innerHeight/19),9.5),band=Math.max(3.1*s,92);return [(e1.x-__game.s.cam)*s,innerHeight-band-s]}'''); await pg.mouse.click(*pos)
+        ok('tapping a revealed soldier sends a drone while the heron stays up', await E('__game.s.drones.some(d=>d.lock&&d.lock.e===e1)&&!!__game.s.her'))
+        await E('()=>{T.field(2);const e=T.foe("rifle",30,{sp:0,cd:1e9});window.e1=e;__game.view(30);e.seen=0}'); pos2 = await E('''()=>{const s=Math.max(Math.min(innerWidth/30,innerHeight/19),9.5),band=Math.max(3.1*s,92);__game.tap((e1.x-__game.s.cam)*s,innerHeight-band-s);return __game.s.drones.length}'''); ok('a hidden soldier cannot be targeted', pos2 == 0)
+        await E('T.field(5)'); await pg.keyboard.press('2'); await pg.keyboard.down('ArrowRight'); await pg.wait_for_timeout(900); await pg.keyboard.up('ArrowRight'); x = await E('__game.s.act.b.getPosition().x'); ok('keyboard launches and steers', x > 9, round(x, 1))
+        await pg.keyboard.press('Space'); await pg.wait_for_timeout(150); ok('the blast key sets the drone off', await E('__game.s.act===null'))
+        await E('T.field(5)'); await pg.keyboard.press('5'); await pg.wait_for_timeout(200); lab = await pg.inner_text('#boom'); await pg.click('#boom'); await pg.wait_for_timeout(60); ok('falcon button fires rockets first, drone survives', lab == 'صواريخ' and await E('!!__game.s.act&&__game.s.act.ammo===0'), lab)
+        await E('()=>{T.field(1);__game.s.queue.length=0;T.run(200)}'); await pg.wait_for_selector('#ups button'); ok('winning shows 3 upgrades', await pg.locator('#ups button').count() == 3); await pg.click('#ups button >> nth=0')
+        await pg.evaluate('__game.diff=2'); await E('__game.stages()'); await pg.click('#stg .df button >> nth=2'); await pg.reload(wait_until='domcontentloaded'); s = await pg.evaluate('[__game.maxL,Object.values(__game.own).reduce((a,b)=>a+b)]'); d = await pg.locator('#menu .df [aria-pressed=true]').inner_text(); ok('progress, upgrade and difficulty survive a reload', s == [2, 1] and d == 'صعب', [s, d])
+        await pg.evaluate(JS); await E('()=>{T.field(2);T.foe("tank",9,{sp:0});for(let i=0;i<9;i++)T.foe("rifle",12,{sp:0});T.run(60*90,()=>__game.s.state!=="play")}'); ok('losing the base ends the stage', await E('__game.s.state') == 'lost' and await pg.is_visible('#dgo')); await pg.click('#dgo'); ok('retry works', await E('__game.s.state') == 'play')
+
+        print('Layouts')
+        for w, h, touch in [(1280, 720, 0), (700, 640, 0), (844, 390, 1), (667, 375, 1), (390, 780, 1), (360, 640, 1)]:
+            q = await page(w, h, has_touch=bool(touch), is_mobile=bool(touch)); bad = []
+            CHECK = '''sel=>[...document.querySelectorAll(sel)].filter(e=>e.offsetParent!==null||getComputedStyle(e).position==='fixed').filter(e=>{const r=e.getBoundingClientRect();return r.left<-1||r.right>innerWidth+1||e.scrollWidth>e.clientWidth+2&&e.tagName==='BUTTON'}).map(e=>e.id||e.textContent.slice(0,14))'''
+            bad += await q.evaluate(CHECK, '#menu button,#menu h1'); await q.evaluate('__game.stages()'); bad += await q.evaluate(CHECK, '#stg button')
+            await q.evaluate('()=>{T.field(8);T.run(10);__game.draw()}'); await q.wait_for_timeout(250); bad += await q.evaluate(CHECK, '#top>*,#bot button'); 
+            small = await q.evaluate("[...document.querySelectorAll('#bot button,#top button')].filter(e=>e.offsetWidth<40||e.offsetHeight<40).length")
+            if touch:
+                await q.tap('#her'); await q.wait_for_timeout(100)
+                if not await q.evaluate('!!__game.s.her'): bad.append('touch')
+            ok(f'{w}x{h}: nothing cut off, buttons easy to tap', not bad and not small, bad); await q.context.close()
+
+        if not quick:
+            print('Full playthroughs: 20 stages x 3 difficulties, careful player')
+            tot = [0, 0]; slow = 0; kinds = set()
+            for D in range(3):
+                line = []
+                for L in range(1, 21):
+                    await E('()=>{__game.own=Object.fromEntries(Object.keys(__game.own).map(k=>[k,0]))}'); r = await E(BOT, [L, D, 100, 1]); tot[0] += r['s']; tot[1] += r['h']; slow = max(slow, r['mx']); kinds |= set(r['kinds']); line.append(f"{L}:{r['state'][0]}{r['base']}")
+                    if r['bad'] or r['state'] not in ('won', 'lost'): ok(f'stage {L} difficulty {D} finishes cleanly', False, r)
+                print('   ', ['easy', 'medium', 'hard'][D], ' '.join(line), flush=True)
+                ok(f'all 20 stages finish on difficulty {D}', True)
+            ok('enemy hit rate over all games', .2 < tot[1] / tot[0] < .31, round(tot[1] / tot[0], 3)); ok('every enemy type appeared', len(kinds) == 9, sorted(kinds)); ok('slowest physics tick under 34 ms', slow < 34, slow)
+            print('Slow, careless player, medium')
+            print('   ', ' '.join([f"{L}:{(r := await E(BOT, [L, 1, 190, 0]))['state'][0]}{r['base']}" for L in range(1, 21)]))
+        ok('no script errors', not errs, errs[:3]); await b.close()
+    print(f'\n{count - len(fails)}/{count} passed' + (', FAILED: ' + ', '.join(fails) if fails else '')); sys.exit(bool(fails))
+asyncio.run(main('quick' in sys.argv))

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>سرب الدرون</title>
-<meta name="claude:search" content="لعبة درون 2D بالعربي: جيش مهاجم يتقدّم من بعيد، واللاعب يختار درون ويوجّهها بإصبعه لتنفجر بالجنود والجيبات والدبابات والبيوت التي يختبئون فيها. A 2D side-view drone strike and base defence browser game with destructible houses, ragdoll physics, upgrades and painted dusk and dawn landscapes.">
+<meta name="claude:search" content="لعبة درون 2D بالعربي: جيش مهاجم يتقدّم وسط الغبار، واللاعب يوجّه طيارة استطلاع لتكشفه ثم يرسل الدرونز لتنفجر بالجنود والدبابات والبيوت. للقاعدة دفاعات أرضية وجوية، وللعدو درونز. 20 مرحلة وثلاث مستويات صعوبة. A 2D side-view drone strike and base defence browser game with fog of war, a scout plane, destructible houses, ragdoll physics, boss tanks, base turrets, enemy drones, upgrades and painted landscapes.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;700;800&display=swap">
 <style>
@@ -36,13 +36,13 @@ h1,h2{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;line-height:1.05;ma
 #bot button{pointer-events:auto;position:relative;flex:0 1 104px;height:74px;border-radius:14px;background:#38203fee;overflow:hidden;padding:0 0 5px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:14px;box-shadow:inset 0 0 0 2px #ffffff1f}
 #bot button.on{box-shadow:inset 0 0 0 3px var(--sun)}
 #bot button.no{opacity:.55}
-#bot canvas{position:absolute;top:2px;left:50%;margin-left:-46px;width:92px;height:46px}
+#bot canvas{position:absolute;top:2px;left:0;right:0;margin:auto;width:100%;max-width:92px;height:auto}
 #bot em{position:absolute;top:4px;right:7px;font:800 14px Tajawal,sans-serif;color:var(--sun)}
 #bot i{position:absolute;bottom:0;right:0;height:4px;background:var(--mint);width:0}
 #bot #boom{background:var(--hot);color:#2a0f08;justify-content:center;font:400 24px Lalezar,Tajawal,sans-serif;padding:0;flex-basis:92px}
-#tip{position:fixed;left:50%;transform:translateX(-50%);bottom:94px;background:#fff6e6;color:#2a1633;border-radius:12px;padding:7px 14px;font-weight:700;width:max-content;max-width:92vw;text-align:center;pointer-events:none}
-#big{position:fixed;left:0;right:0;top:22%;text-align:center;font:400 clamp(30px,6vw,54px)/1.1 Lalezar,Tajawal,sans-serif;pointer-events:none;opacity:0;transition:opacity .35s;text-shadow:0 3px 0 #2a1633}
-@media(max-width:560px){#top{flex-wrap:wrap;gap:6px}#base{flex:1 1 90px}#map{order:9;flex-basis:100%;max-width:none}#bot{gap:6px;padding:0 6px}#bot{gap:4px}#bot button{font-size:13px}#bot canvas{width:64px;height:32px;margin-left:-32px;top:14px}#bot #boom{font-size:17px}#sc{display:none}}
+#tip{position:fixed;left:50%;transform:translateX(-50%);top:62px;background:#fff6e6;color:#2a1633;border-radius:12px;padding:7px 14px;font-weight:700;width:max-content;max-width:92vw;text-align:center;pointer-events:none}
+#big{position:fixed;left:0;right:0;top:26%;text-align:center;font:400 clamp(30px,6vw,54px)/1.1 Lalezar,Tajawal,sans-serif;pointer-events:none;opacity:0;transition:opacity .35s;text-shadow:0 3px 0 #2a1633}
+@media(max-width:560px){#top{flex-wrap:wrap;gap:6px}#base{flex:1 1 90px}#map{order:9;flex-basis:100%;max-width:none}#bot{gap:6px;padding:0 6px}#bot{gap:4px}#bot button{font-size:13px}#bot #boom{font-size:17px}#sc{display:none}#tip{top:112px}}
 </style>
 <div id="hud" hidden>
   <div id="top">
@@ -84,14 +84,39 @@ h1,h2{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;line-height:1.05;ma
 <div class="ov" id="menu"><div>
   <h1>سرب الدرون</h1>
   <p>الجيش جايي من بعيد. نقّي الدرون، وجّهها، وفجّرها فيه قبل ما يوصل لقاعدتك.</p>
-  <div class="row"><button class="go" id="play">يلّا نلعب</button><button class="alt" id="cont" hidden></button></div>
-  <ul class="how"><li><b>كبسة عالهدف:</b> الدرون بتروح عليه لحالها</li><li><b>ضلّك كابس:</b> بتسوقها بإيدك، حتى من الشبّاك</li></ul>
+  <div class="row"><button class="go" id="play">يلّا نلعب</button><button class="alt" id="all">المراحل</button><div class="df" role="group" aria-label="الصعوبة"></div></div>
+  <ul class="how"><li><b>هيرون:</b> وجّهه فوق الغبار ليكشف العدو</li><li><b>كبسة عالهدف:</b> الدرون بتروح عليه لحالها</li><li><b>ضلّك كابس:</b> بتسوقها بإيدك، حتى من الشبّاك</li></ul>
 </div></div>
 <div class="ov" id="dlg" hidden><div>
   <h2 id="dt"></h2><p id="dp"></p>
   <canvas id="evo"></canvas>
   <div id="ups"></div>
   <div class="row"><button class="go" id="dgo"></button><button class="alt" id="dalt" hidden></button></div>
+</div></div>
+
+<style>
+.df{display:flex;background:#2a1633b8;border-radius:14px;padding:4px}
+.df button{background:none;border-radius:11px;padding:0 16px;min-height:44px}
+.df [aria-pressed=true]{background:var(--sun);color:#2a1633}
+#stg{background:#2a1633f2;padding:max(14px,2.5vh) max(4vw,14px)}
+#stg>div{width:100%;max-width:1100px;margin:auto}
+#stg h2{font-size:36px;margin-inline-end:auto}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:9px;margin:12px 0 0}
+#grid button{background:var(--panel);border-radius:14px;padding:9px 12px;text-align:start;min-height:92px;display:flex;flex-direction:column}
+#grid button:nth-child(5n){background:#7d2b45}
+#grid .now{background:var(--hot)!important;color:#2a0f08}
+#grid :disabled{opacity:.42;cursor:default}
+#grid b{font:400 27px/1 Lalezar,Tajawal,sans-serif}
+#grid span{line-height:1.25;margin-top:2px}
+#grid i{margin-top:auto;font-style:normal;font-size:13px;display:flex;gap:2px}
+#grid svg{width:16px;height:16px;fill:#ffffff30}#grid svg.f{fill:var(--sun)}#grid .now svg{fill:#2a0f0830}#grid .now svg.f{fill:#fff6e6}
+#bot #her{background:#174f52f2}#bot #her.new{box-shadow:inset 0 0 0 3px var(--mint)}
+#map{cursor:pointer;touch-action:none}
+@media(max-width:560px){#bot button,#bot #boom{flex:1 1 0;font-size:12.5px}#bot #boom{font-size:13px}#bot canvas{top:20px}}
+</style>
+<div class="ov" id="stg" hidden><div>
+  <div class="row"><h2>المراحل</h2><div class="df" role="group" aria-label="الصعوبة"></div><button class="alt" id="new">لعبة جديدة</button><button class="alt" id="back">رجوع</button></div>
+  <div id="grid"></div>
 </div></div>
 
 <script src="planck.min.js"></script>
