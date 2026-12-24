@@ -242,7 +242,7 @@ function dropRag(q) { q.bs.forEach(b => world.destroyBody(b)); rags.splice(rags.
 function roll() { if (!bag.length) { bag = [1, 1, 1, 0, 0, 0, 0, 0, 0, 0]; for (let i = 9; i > 0; i--) { const j = R() * (i + 1) | 0; [bag[i], bag[j]] = [bag[j], bag[i]]; } } return bag.pop(); }   // exactly 3 in 10
 function shoot(e, mx, my, d, rocket) {
   const p = d.b.getPosition(), v = d.b.getLinearVelocity(), sp = rocket ? 21 : 52, t = Math.hypot(p.x - mx, p.y - my) / sp, hit = roll();
-  stat.s++;
+  stat.s++; if (d.scout) { d.foe = e; d.hot = 3.5; }           // hit or miss, the heron knows who shot at it
   let a = Math.atan2(p.y + v.y * t - my, p.x + v.x * t - mx); if (!hit) a += pick([-1, 1]) * rr(.12, .3);
   shots.push({x: mx, y: my, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, sp, d: hit ? d : null, dmg: e.veh ? 2 : 1, rocket, t: rocket ? 2.2 : .9});
   P('flash', mx, my, 0, 0, .05, rocket ? .9 : .45); rocket ? sfx.rocket() : sfx.gun();
@@ -409,13 +409,13 @@ function damage(d, n) {
   if (d.hp <= 0 && !d.dead) { d.dead = true; d.t = 0; d.touch = -9; d.b.setAngularVelocity(rr(-9, 9)); if (act === d) act = null; pop(p.x, p.y + 1, 'وقّعوها!', '#ff8f6b', 1.2); }
 }
 
-/* ---------- heron: the unarmed scout that lifts the fog ---------- */
+/* ---------- heron: the scout that lifts the fog; its 4 missiles are for self defence only ---------- */
 const HY = 12.9, eyeR = () => 19 * (1 + up.eye * .2) * (stage(level).eye || 1);
 function scout(x) {                                              // send the heron to x, launching it if it is ready
   if (state !== 'play') return;
   if (!her) {
     if (herT < 1) { tip('الهيرون عم يتجهّز', 1.4); return; }
-    const o = {x: 3, y: 5, vx: 6, vy: 3, tx: 34, hp: 12 + level, max: 12 + level, scout: 1, dir: 1, flash: 0, t: 0};
+    const o = {x: 3, y: 5, vx: 6, vy: 3, tx: 34, hp: 12 + level, max: 12 + level, scout: 1, dir: 1, flash: 0, t: 0, msl: MSL.n, foe: null, hot: 0, mcd: 0, rl: 0};
     o.b = {getPosition: () => o, getLinearVelocity: () => ({x: o.vx, y: o.vy})}; her = o; sfx.go();
     if (level === 1) tip('ضلّك كابس لتوجّه الهيرون فوق العدو، وهو بيبعت لكل هدف الدرون المناسبة', 7);
   }
@@ -429,6 +429,20 @@ function stepScout(dt) {
   if (act === h && keys.x) h.tx = cl(h.x + keys.x * 9, 6, WORLD - 2);
   const want = cl((h.tx - h.x) * 1.3, -15, 15) + Math.sin(h.t * .7) * 1.4;
   h.vx += cl(want - h.vx, -14 * dt, 14 * dt); h.vy = (HY + Math.sin(h.t * 1.3) * .2 - h.y) * 1.6; h.x += h.vx * dt; h.y += h.vy * dt; if (Math.abs(h.vx) > 2.2) h.dir = Math.sign(h.vx);
+}
+const MSL = {n: 4, cd: 1.6, rl: 4, home: 18, rad: 3, vm: 1.6, pow: () => 190 * (1 + (level - 1) * .06 + up.pow * .2)};   // rl = seconds to reload one, only while x < home
+function selfDefend(dt) {                                        // answer whoever shoots at the heron, in automatic and manual alike
+  const h = her; if (!h || h.dead) return;
+  h.mcd -= dt; h.hot -= dt;
+  if (h.msl < MSL.n && h.x < MSL.home) { h.rl += dt; if (h.rl >= MSL.rl) { h.rl = 0; h.msl++; } } else h.rl = 0;
+  const e = h.foe; if (!e) return;
+  if (e.dead || h.hot <= 0 || !ens.includes(e)) { h.foe = null; return; }
+  if (h.msl < 1 || h.mcd > 0) return;
+  const due = bombs.reduce((a, b) => a + (b.m && b.e === e ? b.pow * (e.veh ? b.vm : 1) : 0), 0); if (due >= e.hp) return;   // enough on the way already
+  h.msl--; h.mcd = MSL.cd;
+  bombs.push({m: 1, her: 1, life: 4, t: 9, e, gx: e.x, gy: e.y + 1, x: h.x, y: h.y - .6, vx: h.vx + Math.sign(e.x - h.x) * 5, vy: -4, rad: MSL.rad, pow: MSL.pow(), vm: MSL.vm}); sfx.rocket();
+  if (!h.said) { h.said = 1; pop(h.x, h.y - 2.4, 'الهيرون عم يدافع عن حالو', '#ffd166', 1); }
+  if (!h.msl) tip('خلصوا صواريخ الهيرون. رجّعو فوق القاعدة ليتسلّح', 4);
 }
 function look() {                                                // which stretches of the field are visible right now
   const e = stage(level).eye || 1; vis = [[-9, 27 * e]];
@@ -556,7 +570,7 @@ function step(dt) {
     if (!ens.length && queue.length && queue[0].t > spawnT + 1.5) spawnT = queue[0].t - 1.5;
     DR.forEach((d, i) => { const q = spec(i); if (charge[i] < q.cap) charge[i] = Math.min(q.cap, charge[i] + dt / q.rt); });
     for (const e of [...ens]) if (!e.dead && state === 'play') stepEnemy(e, dt);
-    stepScout(dt); look(); command(dt); defend(dt); if (state !== 'play') return;
+    stepScout(dt); selfDefend(dt); look(); command(dt); defend(dt); if (state !== 'play') return;
     if (!ens.length && !queue.length && !drones.some(d => d.dead) && !(step.w > now)) { if (!step.w) step.w = now + 1.4; else { step.w = 0; win(); return; } } else if (ens.length) step.w = 0;
   }
   for (const d of [...drones]) stepDrone(d, dt);
@@ -722,11 +736,12 @@ function fog() {                                                 // dust over ev
     if (!calm) for (let k = Math.ceil(x0 / 4.5); k * 4.5 < x1; k++) { const x = k * 4.5 + Math.sin(now * .4 + k) * 1.2, w = Math.min(1, (x - x0) / 5, (x1 - x) / 5); if (w <= 0) continue; g.globalAlpha = .5 * w; disc(g, c, x, 6 + Math.sin(k * 2.1 + now * .5), 4.2, 1.9); disc(g, theme.h[0], x + 1, 2.2 + Math.sin(k * 1.3), 3.4, .9); g.globalAlpha = 1; } };
   if (state === 'menu') return; for (const v of vis) { veil(a, v[0]); a = v[1]; } veil(a, WORLD + 60);
 }
-function plane(c, t, flash, A0 = '#e9edf2', B = '#9aa7b8', eye = '#5ce0c0') {                                    // long wings, bulb nose, twin tail, pusher propeller
+function plane(c, t, flash, A0 = '#e9edf2', B = '#9aa7b8', eye = '#5ce0c0', msl = 0) {                                    // long wings, bulb nose, twin tail, pusher propeller
   const A = flash ? '#fff' : A0, D = '#2b2433';
   line(c, B, .1, -.7, .02, -2, .1); poly(c, B, -2.15, .08, -1.8, .08, -1.95, .85, -2.3, .85); poly(c, A, -2, .06, -1.62, .06, -1.8, .78, -2.12, .78);
   poly(c, B, -.55, .2, .5, .24, -1.5, 1.35, -1.85, 1.3); poly(c, B, -.4, -.02, .45, 0, 1.15, -1.05, .75, -1.1);
   rnd(c, B, -1.05, -.26, 2.5, .5, .22); rnd(c, A, -1.05, -.12, 2.55, .42, .2); disc(c, A, 1.2, .08, .46, .32); rect(c, eye, -.5, .05, .8, .08);
+  for (let i = 0; i < msl; i++) { const x = -.75 + (i & 1) * .95 + (i >> 1) * .2, y = -.42 - (i >> 1) * .24; rnd(c, D, x - .42, y - .1, .84, .2, .08); rnd(c, '#fff6e6', x - .36, y - .06, .5, .12, .04); rnd(c, '#ff5d8f', x + .12, y - .06, .26, .12, .05); }
   poly(c, A, -.5, .22, .5, .26, -1.4, 1.22, -1.7, 1.18); disc(c, D, .85, -.32, .2); disc(c, eye, .92, -.36, .09);
   c.globalAlpha *= .5; disc(c, '#fff', -1.16, .06, .06, .55); c.globalAlpha *= 2; line(c, D, .06, -1.16, .06 - Math.cos(t * 50) * .5, -1.16, .06 + Math.cos(t * 50) * .5);
 }
@@ -739,14 +754,14 @@ function drawScout() {
     g.setLineDash([.35, .45]); g.lineDashOffset = -now * 5; for (const d of drones) if (d.cmd && !d.dead) { const p = d.b.getPosition(); g.globalAlpha = .55; line(g, '#5ce0c0', .06, h.x, h.y - .4, p.x, p.y + .4); g.globalAlpha = 1; } g.setLineDash([]);
     if (h.say > 0) { g.globalAlpha = h.say; g.strokeStyle = '#5ce0c0'; g.lineWidth = .09; g.beginPath(); g.arc(h.x, h.y, 1.4 + (1 - h.say) * 2.2, 0, 6.29); g.stroke(); g.globalAlpha = 1; }
   }
-  g.save(); g.translate(h.x, h.y); g.rotate(h.dead ? -.6 * h.dir : cl(h.vy * .03, -.2, .2)); g.scale(h.dir, 1); plane(g, h.t, h.flash > 0); g.restore();
+  g.save(); g.translate(h.x, h.y); g.rotate(h.dead ? -.6 * h.dir : cl(h.vy * .03, -.2, .2)); g.scale(h.dir, 1); plane(g, h.t, h.flash > 0, undefined, undefined, undefined, h.msl); g.restore();
   if (h.hp < h.max && !h.dead) { rect(g, '#00000066', h.x - 1.2, h.y + 1.7, 2.4, .16); rect(g, '#5ce0c0', h.x - 1.2, h.y + 1.7, 2.4 * h.hp / h.max, .16); }
 }
 function mark(x, y, r, c) { g.strokeStyle = c; g.lineWidth = .11; for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(x, y, r, i * 1.571 + now * 1.5, i * 1.571 + .8 + now * 1.5); g.stroke(); } }
 
 /* ---------- HUD ---------- */
 function cards() {
-  $('bot').innerHTML = DR.map((d, i) => level >= d.lv ? `<button data-i="${i}" aria-label="${d.n}"><canvas width="184" height="92"></canvas><em></em>${d.n}<i></i></button>` : '').join('') + '<button id="her" aria-label="هيرون"><canvas width="184" height="92"></canvas>هيرون<i></i></button><button id="boom">فجّر</button>';
+  $('bot').innerHTML = DR.map((d, i) => level >= d.lv ? `<button data-i="${i}" aria-label="${d.n}"><canvas width="184" height="92"></canvas><em></em>${d.n}<i></i></button>` : '').join('') + '<button id="her" aria-label="هيرون"><canvas width="184" height="92"></canvas><span class="ms"><b></b><b></b><b></b><b></b></span>هيرون<i></i></button><button id="boom">فجّر</button>';
   $('bot').querySelectorAll('[data-i]').forEach(b => { const c = b.querySelector('canvas').getContext('2d'); c.setTransform(54, 0, 0, -54, 92, 50); drawDrone(c, +b.dataset.i, gen(), .4); });
   const c = $('her').querySelector('canvas').getContext('2d'); c.setTransform(36, 0, 0, -36, 96, 56); plane(c, .4);
 }
@@ -755,6 +770,7 @@ function hud() {
   $('hpn').textContent = Math.ceil(base); $('hpb').style.width = base + '%'; $('hpb').style.background = base < 35 ? '#ff6b35' : '#5ce0c0'; $('lv').textContent = 'مرحلة ' + level + ' · ' + DIFF[diff].n; $('sc').textContent = score;
   $('bot').querySelectorAll('[data-i]').forEach(b => { const i = +b.dataset.i, c = charge[i]; b.className = (i === sel ? 'on ' : '') + (c < 1 ? 'no' : ''); b.children[1].textContent = Math.floor(c); b.lastElementChild.style.width = (c >= spec(i).cap ? 0 : c % 1 * 100) + '%'; });
   $('her').className = act?.scout ? 'on' : her || herT < 1 && !her ? (her ? '' : 'no') : 'new'; $('her').lastElementChild.style.width = her ? her.hp / her.max * 100 + '%' : herT < 1 ? herT * 100 + '%' : 0;
+  const ms = her ? her.dead ? 0 : her.msl : herT < 1 ? 0 : MSL.n; $('her').querySelectorAll('.ms b').forEach((b, i) => b.className = i < ms ? 'f' : '');
   const C = act?.scout; if (C) { $('boom').className = 'cmd' + (auto ? ' yes' : ''); $('boom').textContent = auto ? 'آلي' : 'يدوي'; $('boom').setAttribute('aria-label', 'قيادة الهيرون'); return map(); } $('boom').removeAttribute('aria-label');
   $('boom').className = act && !act.scout ? '' : 'no'; $('boom').textContent = act?.ammo ? 'صواريخ' : 'فجّر';
   map();
@@ -830,7 +846,7 @@ function boot(d) {
   document.querySelectorAll('.df').forEach(q => q.onclick = e => { const b = e.target.closest('button'); if (b) { diff = +b.dataset.d; diffs(); store.set(pack()); } });
   diffs(); requestAnimationFrame(frame);
 }
-self.__game = {get s() { return {state, level, ens, drones, houses, cells, base, charge, stat, cam, act, score, queue, her, herT, vis, sel, auto}; }, set auto(v) { auto = v; }, suits, scout, seen, spawn, look, hurt, kill, DR, DEF, ST, stages, set own(v) { own = v; }, get own() { return own; }, get maxL() { return maxL; }, get guns() { return guns; }, get bombs() { return bombs; }, set diff(v) { diff = v; }, start, launch, tick, draw, tap, setLock, get up() { return up; }, set up(v) { up = v; }, view(x) { cam = x - viewW / 2; focusX = x; holdCam = 9; }};
+self.__game = {get s() { return {state, level, ens, drones, houses, cells, base, charge, stat, cam, act, score, queue, her, herT, vis, sel, auto}; }, set auto(v) { auto = v; }, suits, scout, seen, spawn, look, hurt, kill, DR, DEF, ST, stages, set own(v) { own = v; }, get own() { return own; }, get maxL() { return maxL; }, get guns() { return guns; }, get bombs() { return bombs; }, get pops() { return pops; }, get shots() { return shots; }, get now() { return now; }, MSL, damage, shoot, hud, set diff(v) { diff = v; }, start, launch, tick, draw, tap, setLock, get up() { return up; }, set up(v) { up = v; }, view(x) { cam = x - viewW / 2; focusX = x; holdCam = 9; }};
 const hot = self.claude?.hot; hot?.snapshot?.(pack);
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 }
