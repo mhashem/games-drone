@@ -46,7 +46,7 @@ const TH = [
 /* ---------- state ---------- */
 let W, H, dpr, s, band, viewW, cam = 0, shake = 0, slow = 0, now = 0, state = 'menu', theme = TH[0], sky;
 let world, cells = [], houses = [], ens = [], drones = [], bombs = [], shots = [], parts = [], rags = [], scars = [], trees = [], queue = [], pops = [];
-let act = null, follow = null, holdCam = 0, focusX = 0, base = 100, sel = 0, charge = [], spawnT = 0, tipT = 0, bigT = 0, level = 1, score = 0;
+let act = null, follow = null, holdCam = 0, focusX = 0, base = 100, sel = 0, auto = true, charge = [], spawnT = 0, tipT = 0, bigT = 0, level = 1, score = 0;
 let her = null, herT = 1, vis = [], diff = 1, maxL = 1, stars = {}, bag = [], stat = {s: 0, h: 0, k: 0}, up = fresh(), own = fresh(), guns = {}, muted = false;
 const keys = {}, ptr = {down: false, id: null, x: 0, y: 0, t: 0, moved: 0, mode: ''};
 function fresh() { return {sp: 0, pow: 0, rad: 0, hp: 0, rt: 0, cap: 0, eye: 0, def: 0}; }
@@ -375,7 +375,7 @@ function stepDrone(d, dt) {
   if (d.lock && d.ammo && !d.way.length) salvo(d);
   const L = d.lock;
   if (L) {
-    if (L.e && L.e.dead) { d.lock = null; d.way = []; d.tx = p.x; d.ty = Math.max(p.y, 6); if (!act || act.dead) { act = d; follow = d; } tip('الهدف راح، نقّيلها هدف جديد', 2); }
+    if (L.e && L.e.dead) { d.lock = null; d.way = []; d.tx = p.x; d.ty = Math.max(p.y, 6); if (d.cmd && auto && her && !her.dead) her.think = Math.min(her.think, .2); else if (!act || act.dead) { act = d; follow = d; } tip('الهدف راح، نقّيلها هدف جديد', 2); }
     else if (d.way.length) { const w = d.way[0]; if (w.over) w.x = w.over.x - 4; tx = w.x; ty = w.y; if (Math.hypot(tx - p.x, ty - p.y) < (w.slow ? .7 : 1.6)) d.way.shift(); }
     else { ram = true; const e = L.e; tx = e ? e.x - (e.veh ? 0 : 0) : L.x; ty = e ? e.y + (e.veh ? e.h * .6 : d.enter ? (e.y > 1 ? .55 + S * .55 : 1.1) : 1) : L.y;
       if (d.enter && p.x < d.enter.x + 1) ty = d.way.length ? ty : (e.y > 1 ? 6 * S : 1.15); }
@@ -417,7 +417,7 @@ function scout(x) {                                              // send the her
     if (herT < 1) { tip('الهيرون عم يتجهّز', 1.4); return; }
     const o = {x: 3, y: 5, vx: 6, vy: 3, tx: 34, hp: 12 + level, max: 12 + level, scout: 1, dir: 1, flash: 0, t: 0};
     o.b = {getPosition: () => o, getLinearVelocity: () => ({x: o.vx, y: o.vy})}; her = o; sfx.go();
-    if (level === 1) tip('ضلّك كابس لتوجّه الهيرون. وين ما بيطير بينكشف العدو', 6);
+    if (level === 1) tip('ضلّك كابس لتوجّه الهيرون فوق العدو، وهو بيبعت لكل هدف الدرون المناسبة', 7);
   }
   if (x !== undefined) her.tx = cl(x, 6, WORLD - 2);
   act = follow = her; her.sel = true;
@@ -442,6 +442,39 @@ function look() {                                                // which stretc
   }
 }
 const seen = e => e.seen > now;
+/* ---------- heron command: it reads the ground under it and sends the right drone at each target ----------
+   You fly the heron; everything inside its beam is the strike zone. Every `beat` seconds it gives one order:
+   1. rank the targets (threat to the base, type, a target you tapped comes first),
+   2. skip those that already have enough firepower on the way,
+   3. pick the drone that suits the target, reusing one that is already in the air if it can. */
+const zone = () => eyeR() * .8, beat = 1.15;
+const NAME = {rifle: 'جندي', rpg: 'قاذف', shield: 'درع', jeep: 'جيب', tank: 'دبابة', boss: 'الوحش', fpv: 'درون', spy: 'هيرون العدو'};
+const RANK = {rifle: 10, rpg: 22, shield: 14, jeep: 30, tank: 45, boss: 60, fpv: 34, spy: 40};
+function suits(e) {                                              // best drone first
+  if (e.kind === 'tank' || e.kind === 'boss') return [1, 4, 3]; if (e.kind === 'jeep') return [1, 4, 2]; if (e.kind === 'shield') return [4, 1, 2]; if (e.kind === 'spy') return [3, 4, 0]; if (e.kind === 'fpv') return [0, 3];
+  const crowd = ens.filter(q => !q.veh && !q.air && Math.abs(q.x - e.x) < 3 && Math.abs(q.y - e.y) < 2).length;
+  return crowd > 3 && e.st !== 'hide' ? [2, 0, 3] : e.kind === 'rpg' ? [0, 3, 2] : [0, 2];
+}
+function punch(i, e) { const q = spec(i); return q.pow * (e.veh ? DR[i].vm : e.kind === 'shield' ? (i === 1 ? .5 : .3) : 1) * (i === 4 ? 2.2 : i === 2 ? 1.6 : 1) * .85; }
+const coming = e => drones.reduce((a, d) => a + (!d.dead && d.lock?.e === e ? punch(d.i, e) : 0), 0);
+function order(e, i) {                                           // launch from the base without touching the player's own pick
+  const keep = sel, d = launch(i, {e}); sel = keep; if (!d) return null;
+  d.cmd = true; if (her) { her.say = 1; pop(her.x, her.y - 1.6, DR[i].n + ' على ' + NAME[e.kind], '#5ce0c0', .95); } tone(760, 1180, .09, .1); return d;
+}
+function command(dt) {
+  if (!auto || !her || her.dead) return;
+  her.think = (her.think || 0) - dt; her.say = Math.max(0, (her.say || 0) - dt); if (her.think > 0) return; her.think = beat;
+  const z = zone(), list = ens.filter(e => NAME[e.kind] && seen(e) && Math.abs(e.x - her.x) < z).map(e => ({e, v: RANK[e.kind] + (1 - e.x / WORLD) * 40 + (e.x < 24 ? 30 : 0) + (e.focus ? 500 : 0)})).sort((a, b) => b.v - a.v);
+  const idle = drones.filter(d => d.cmd && !d.dead && !d.lock && d !== act);
+  for (const {e} of list) {
+    if (coming(e) >= e.hp) continue; const fit = suits(e);
+    const near = idle.filter(d => fit.includes(d.i)).sort((a, b) => fit.indexOf(a.i) - fit.indexOf(b.i))[0];
+    if (near) { setLock(near, {e}); her.say = 1; return; }
+    for (const i of fit) if (level >= DR[i].lv && charge[i] >= 1) { order(e, i); return; }
+    if (e.x < 34 && charge[0] >= 1 && e.kind !== 'boss') { order(e, 0); return; }   // last resort close to the base
+  }
+  for (const d of idle) { d.tx = her.x - 3 + d.i * 1.5; d.ty = 9; }   // nothing to hit: keep formation under the heron
+}
 
 /* ---------- particles and labels ---------- */
 function P(k, x, y, vx, vy, t, r) { if (parts.length > 420) parts.shift(); parts.push({k, x, y, vx, vy, t, T: t, r, a: R() * 6}); }
@@ -479,9 +512,9 @@ function start(L) {
   queue.slice(0, 3).forEach((q, i) => { spawn(q.k); ens[ens.length - 1].x = 64 + i * 2.2; }); queue.splice(0, 3);
   $('menu').hidden = $('dlg').hidden = $('stg').hidden = true; $('hud').hidden = false; cam = 0; focusX = 20; holdCam = 2;
   cards(); $('tip').hidden = true; big(stage(L).n); saveNow();
-  if (L === 1) tip('العدو مخبّى بالغبار. كبوس «هيرون» ليكشفه، وبعدين كبوس على جندي', 8); else { const nw = DR.find(d => d.lv === L), df = Object.values(DEF).find(d => d.lv === L); if (df) tip('وصل للقاعدة ' + df.n + '. ' + df.info, 6); else if (L === 8) tip('العدو صار عندو درونات! مضاد الدرونات بيساعدك، وفيك تكبس عليهن', 7); else if (L === 11) tip('هيرون العدو عم يوجّه صواريخ على قاعدتك. وقّعو', 7); else if (nw) tip('درون جديدة: ' + nw.n + '. ' + nw.info, 6); if (L === 3) setTimeout(() => state === 'play' && tip('حامل الدرع ما بتأثّر فيه من قدّام. انزل عليه من فوق', 6), 7000); }
+  if (L === 1) tip('العدو مخبّى بالغبار. كبوس «هيرون» ليكشفه ويقود الدرونز عليه', 8); else { const nw = DR.find(d => d.lv === L), df = Object.values(DEF).find(d => d.lv === L); if (df) tip('وصل للقاعدة ' + df.n + '. ' + df.info, 6); else if (L === 8) tip('العدو صار عندو درونات! مضاد الدرونات بيساعدك، وفيك تكبس عليهن', 7); else if (L === 11) tip('هيرون العدو عم يوجّه صواريخ على قاعدتك. وقّعو', 7); else if (nw) tip('درون جديدة: ' + nw.n + '. ' + nw.info, 6); if (L === 3) setTimeout(() => state === 'play' && tip('حامل الدرع ما بتأثّر فيه من قدّام. انزل عليه من فوق', 6), 7000); }
 }
-const pack = () => ({level: maxL, up: own, score, sel, diff, stars});
+const pack = () => ({level: maxL, up: own, score, sel, diff, stars, auto});
 function saveNow() { store.set(pack()); }
 const UP = [['sp', 'محرّك أقوى', 'سرعة كل الدرونز +12%'], ['pow', 'متفجّرات أتقل', 'قوة التدمير +20%'], ['rad', 'موجة أوسع', 'مدى الانفجار +13%'], ['hp', 'درع', 'بتتحمّل رصاصتين زيادة'], ['rt', 'شحن أسرع', 'الدرونز بترجع أسرع بربع'], ['cap', 'منصّة أكبر', 'درون زيادة جاهزة من كل نوع'], ['eye', 'كاميرا أقوى', 'الهيرون بيكشف 20% أبعد'], ['def', 'دفاع أشرس', 'دفاعات القاعدة أقوى بربع']];
 function win() {
@@ -523,7 +556,7 @@ function step(dt) {
     if (!ens.length && queue.length && queue[0].t > spawnT + 1.5) spawnT = queue[0].t - 1.5;
     DR.forEach((d, i) => { const q = spec(i); if (charge[i] < q.cap) charge[i] = Math.min(q.cap, charge[i] + dt / q.rt); });
     for (const e of [...ens]) if (!e.dead && state === 'play') stepEnemy(e, dt);
-    stepScout(dt); look(); defend(dt); if (state !== 'play') return;
+    stepScout(dt); look(); command(dt); defend(dt); if (state !== 'play') return;
     if (!ens.length && !queue.length && !drones.some(d => d.dead) && !(step.w > now)) { if (!step.w) step.w = now + 1.4; else { step.w = 0; win(); return; } } else if (ens.length) step.w = 0;
   }
   for (const d of [...drones]) stepDrone(d, dt);
@@ -701,6 +734,11 @@ function drawScout() {
   const h = her, q = eyeR();
   if (!h.dead) { const gd = g.createLinearGradient(0, h.y, 0, 0); gd.addColorStop(0, '#d8fff533'); gd.addColorStop(1, '#d8fff512'); poly(g, gd, h.x, h.y - .4, h.x - q * .8, 0, h.x + q * .8, 0); const sw = h.x + Math.sin(h.t * 1.6) * q * .75; line(g, '#5ce0c066', .06, h.x, h.y - .4, sw, 0); disc(g, '#5ce0c055', sw, 0, 1.3, .16);
     for (const e of ens) if (seen(e) && Math.abs(e.x - h.x) < q) { const w = (e.w || 1.3) / 2 + .15, y1 = e.y + (e.h || 2.1) + .15; g.globalAlpha = .75; for (const k of [-1, 1]) { line(g, '#5ce0c0', .07, e.x + k * w, y1 - .4, e.x + k * w, y1, e.x + k * (w - .35), y1); } g.globalAlpha = 1; } }
+  if (!h.dead && auto) {                                         // strike zone on the ground and a data link to every drone it leads
+    const z = zone(); for (const k of [-1, 1]) line(g, '#5ce0c0', .12, h.x + k * z, .9, h.x + k * z, .05, h.x + k * (z - 1.2), .05);
+    g.setLineDash([.35, .45]); g.lineDashOffset = -now * 5; for (const d of drones) if (d.cmd && !d.dead) { const p = d.b.getPosition(); g.globalAlpha = .55; line(g, '#5ce0c0', .06, h.x, h.y - .4, p.x, p.y + .4); g.globalAlpha = 1; } g.setLineDash([]);
+    if (h.say > 0) { g.globalAlpha = h.say; g.strokeStyle = '#5ce0c0'; g.lineWidth = .09; g.beginPath(); g.arc(h.x, h.y, 1.4 + (1 - h.say) * 2.2, 0, 6.29); g.stroke(); g.globalAlpha = 1; }
+  }
   g.save(); g.translate(h.x, h.y); g.rotate(h.dead ? -.6 * h.dir : cl(h.vy * .03, -.2, .2)); g.scale(h.dir, 1); plane(g, h.t, h.flash > 0); g.restore();
   if (h.hp < h.max && !h.dead) { rect(g, '#00000066', h.x - 1.2, h.y + 1.7, 2.4, .16); rect(g, '#5ce0c0', h.x - 1.2, h.y + 1.7, 2.4 * h.hp / h.max, .16); }
 }
@@ -717,7 +755,11 @@ function hud() {
   $('hpn').textContent = Math.ceil(base); $('hpb').style.width = base + '%'; $('hpb').style.background = base < 35 ? '#ff6b35' : '#5ce0c0'; $('lv').textContent = 'مرحلة ' + level + ' · ' + DIFF[diff].n; $('sc').textContent = score;
   $('bot').querySelectorAll('[data-i]').forEach(b => { const i = +b.dataset.i, c = charge[i]; b.className = (i === sel ? 'on ' : '') + (c < 1 ? 'no' : ''); b.children[1].textContent = Math.floor(c); b.lastElementChild.style.width = (c >= spec(i).cap ? 0 : c % 1 * 100) + '%'; });
   $('her').className = act?.scout ? 'on' : her || herT < 1 && !her ? (her ? '' : 'no') : 'new'; $('her').lastElementChild.style.width = her ? her.hp / her.max * 100 + '%' : herT < 1 ? herT * 100 + '%' : 0;
+  const C = act?.scout; if (C) { $('boom').className = 'cmd' + (auto ? ' yes' : ''); $('boom').textContent = auto ? 'آلي' : 'يدوي'; $('boom').setAttribute('aria-label', 'قيادة الهيرون'); return map(); } $('boom').removeAttribute('aria-label');
   $('boom').className = act && !act.scout ? '' : 'no'; $('boom').textContent = act?.ammo ? 'صواريخ' : 'فجّر';
+  map();
+}
+function map() {
   const w = mc.clientWidth, h = mc.clientHeight; if (mc.width !== w * 2 | 0) { mc.width = w * 2; mc.height = h * 2; } mg.setTransform(2, 0, 0, 2, 0, 0); mg.clearRect(0, 0, w, h); const X = x => 8 + x / (WORLD + 3) * (w - 16);
   rect(mg, '#ffffff1f', X(cam), 4, viewW / (WORLD + 3) * (w - 16), h - 8); rect(mg, '#ffffff55', 8, h - 9, w - 16, 1.5); rect(mg, '#5ce0c0', X(0), h - 17, 8, 8);
   for (const q of houses) if ((q.left ?? 1) > .3) poly(mg, '#d9a688', X(q.x), h - 9, X(q.x), h - 15, X(q.x + 4), h - 20, X(q.x + 8), h - 15, X(q.x + 8), h - 9);
@@ -732,9 +774,12 @@ function tap(x, y) {
   const X = wx(x), Y = wy(y), reach = Math.max(1.6, 26 / s); let best = null, bd = reach;
   for (const e of ens) { if (!seen(e)) continue; const d = e.veh ? Math.hypot(Math.max(0, Math.abs(e.x - X) - e.w / 2), Math.max(0, Math.abs(Y - e.h / 2) - e.h / 2)) : Math.hypot(e.x - X, e.y + 1 - Y); if (d < bd) { bd = d; best = e; } }
   const mine = drones.find(d => !d.dead && Math.hypot(d.b.getPosition().x - X, d.b.getPosition().y - Y) < 1.4); if (mine && !best) { act = follow = mine; mine.lock = null; mine.way = []; mine.tx = mine.b.getPosition().x; mine.ty = mine.b.getPosition().y; return; }
+  if (best && auto && act?.scout) {                              // point at a target: the heron picks the drone
+    best.focus = true; const i = suits(best).find(i => level >= DR[i].lv && charge[i] >= 1); if (i === undefined) tip('الهيرون بيبعت عليه أول ما تجهز درون', 1.8); else { order(best, i); } return;
+  }
   let L = best && {e: best}; if (!L) { const h = houses.find(h => X > h.x - .6 && X < h.x + 8.6 && Y < h.top * S + 2 && Y > -.5 && (h.left ?? 1) > .15); if (h) L = {x: X, y: Math.max(.5, Y)}; }
   const free = act && !act.scout && !act.dead && !act.lock ? act : null;
-  if (L) { if (free) { setLock(free, L); follow = free; act = null; } else { launch(sel, L); holdCam = 5; focusX = cam + viewW / 2; } }
+  if (L) { if (free) { setLock(free, L); follow = free; act = null; } else { launch(!L.e && auto && act?.scout && charge[1] >= 1 ? 1 : sel, L); holdCam = 5; focusX = cam + viewW / 2; } }
   else if (act?.scout) act.tx = cl(X, 6, WORLD - 2);
   else if (free) { free.tx = X; free.ty = cl(Y, .7, CEIL); }
 }
@@ -748,8 +793,9 @@ function hold() {
   if (ptr.mode === 'fly' && act?.scout) { const dx = wx(ptr.x) - act.x; act.tx = cl(act.x + (Math.abs(dx) > 3 ? Math.sign(dx) * 15 : dx), 6, WORLD - 2); return; }
   if (ptr.mode === 'fly' && act) { act.tx = wx(ptr.x); act.ty = cl(wy(ptr.y), .45, CEIL); const p = act.b.getPosition(), dx = act.tx - p.x, dy = act.ty - p.y, n = Math.hypot(dx, dy); if (n > 2.5) { act.tx = p.x + dx / n * 14; act.ty = p.y + dy / n * 14; } }
 }
-$('bot').addEventListener('click', e => { audio(); const b = e.target.closest('button'); if (!b || state !== 'play') return; if (b.id === 'her') { scout(); return; } if (b.id === 'boom') { if (act && !act.scout) fire(act); else tip('نقّي درون بالأول', 1.5); return; } const i = +b.dataset.i; sel = i; if (launch(i) && level === 1) tip('ضلّك كابس عالشاشة لتسوقها، أو كبوس على هدف', 4); });
-addEventListener('keydown', e => { if (e.repeat && e.code !== 'Space') return; const k = e.code; if (/^(Arrow|Space)/.test(k) && state === 'play') e.preventDefault(); if (k === 'KeyP' || k === 'Escape') pause(); if (/^Digit[1-5]$/.test(k)) { audio(); launch(+k[5] - 1); } if (k === 'Space' && state === 'play' && act && !act.scout) fire(act); if (k === 'KeyH' || k === 'Digit6') { audio(); scout(); } key(k, 1); });
+function swap() { auto = !auto; tip(auto ? 'قيادة آلية: الهيرون بيختار الدرون وبيبعتها' : 'قيادة يدوية: الهيرون بيكشف، وإنت بتبعت', 3); store.set(pack()); hud(); }
+$('bot').addEventListener('click', e => { audio(); const b = e.target.closest('button'); if (!b || state !== 'play') return; if (b.id === 'her') { scout(); return; } if (b.id === 'boom') { if (act?.scout) { swap(); return; } if (act && !act.scout) fire(act); else tip('نقّي درون بالأول', 1.5); return; } const i = +b.dataset.i; sel = i; if (launch(i) && level === 1) tip('ضلّك كابس عالشاشة لتسوقها، أو كبوس على هدف', 4); });
+addEventListener('keydown', e => { if (e.repeat && e.code !== 'Space') return; const k = e.code; if (/^(Arrow|Space)/.test(k) && state === 'play') e.preventDefault(); if (k === 'KeyP' || k === 'Escape') pause(); if (/^Digit[1-5]$/.test(k)) { audio(); launch(+k[5] - 1); } if (k === 'Space' && state === 'play' && act && !act.scout) fire(act); if (k === 'KeyC' && state === 'play') swap(); if (k === 'KeyH' || k === 'Digit6') { audio(); scout(); } key(k, 1); });
 addEventListener('keyup', e => key(e.code, 0)); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; ptr.down = false; });
 function key(k, v) { keys[k] = v; keys.x = (keys.ArrowRight || keys.KeyD || 0) - (keys.ArrowLeft || keys.KeyA || 0); keys.y = (keys.ArrowUp || keys.KeyW || 0) - (keys.ArrowDown || keys.KeyS || 0); }
 mc.addEventListener('pointerdown', e => { audio(); const q = mc.getBoundingClientRect(); scout((e.clientX - q.left - 8) / (q.width - 16) * (WORLD + 3)); });
@@ -776,7 +822,7 @@ function tick(dt) {
 addEventListener('resize', () => { resize(); if (!$('dlg').hidden && !$('evo').hidden) evo(); });
 function boot(d) {
   resize(); build(1); const sv = d?.level ? d : store.get();
-  if (sv) { own = {...fresh(), ...sv.up}; score = sv.score || 0; maxL = sv.level || 1; diff = sv.diff ?? 1; stars = sv.stars || {}; sel = sv.sel || 0; }
+  if (sv) { own = {...fresh(), ...sv.up}; score = sv.score || 0; maxL = sv.level || 1; diff = sv.diff ?? 1; stars = sv.stars || {}; auto = sv.auto ?? true; sel = sv.sel || 0; }
   if (maxL > 1) $('play').textContent = 'كمّل: ' + stage(maxL).n;
   $('play').onclick = () => { audio(); start(maxL); }; $('all').onclick = stages; $('back').onclick = () => { $('stg').hidden = true; $('menu').hidden = false; $('play').textContent = maxL > 1 ? 'كمّل: ' + stage(maxL).n : 'يلّا نلعب'; };
   $('grid').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) { audio(); start(+b.dataset.l); } };
@@ -784,7 +830,7 @@ function boot(d) {
   document.querySelectorAll('.df').forEach(q => q.onclick = e => { const b = e.target.closest('button'); if (b) { diff = +b.dataset.d; diffs(); store.set(pack()); } });
   diffs(); requestAnimationFrame(frame);
 }
-self.__game = {get s() { return {state, level, ens, drones, houses, cells, base, charge, stat, cam, act, score, queue, her, herT, vis}; }, scout, seen, spawn, look, hurt, kill, DR, DEF, ST, stages, set own(v) { own = v; }, get own() { return own; }, get maxL() { return maxL; }, get guns() { return guns; }, get bombs() { return bombs; }, set diff(v) { diff = v; }, start, launch, tick, draw, tap, setLock, get up() { return up; }, set up(v) { up = v; }, view(x) { cam = x - viewW / 2; focusX = x; holdCam = 9; }};
+self.__game = {get s() { return {state, level, ens, drones, houses, cells, base, charge, stat, cam, act, score, queue, her, herT, vis, sel, auto}; }, set auto(v) { auto = v; }, suits, scout, seen, spawn, look, hurt, kill, DR, DEF, ST, stages, set own(v) { own = v; }, get own() { return own; }, get maxL() { return maxL; }, get guns() { return guns; }, get bombs() { return bombs; }, set diff(v) { diff = v; }, start, launch, tick, draw, tap, setLock, get up() { return up; }, set up(v) { up = v; }, view(x) { cam = x - viewW / 2; focusX = x; holdCam = 9; }};
 const hot = self.claude?.hot; hot?.snapshot?.(pack);
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 }
