@@ -6,7 +6,7 @@
      SET='{"hp":1.4,"vest":2,"vhp":2,"gap":0.5}'  MUL='{"num":1.8}'  node tests/sim.js lead 1 21-40
    node tests/sim.js campaign good 1 3        one save from stage 1 to 40 with what was really earned, up to 4 tries a stage; here 3 campaigns on medium
    node tests/sim.js edge lead 1 21-30,31-40 10         for tuning: the strength k at which this player wins half of the games, 10 games a stage
-   EDIT='beat = 1=>>beat = 2' changes the text of the game before it runs; several with ;; in between.
+   EDIT='beat = 1=>>beat = 2' changes the text of the game before it runs; several with ;; in between. BOT does the same to the players.
    PATCH='any code' runs inside the game after it has loaded. DMG=1 prints where the damage to the enemy came from, in percent.
    SEED=5 repeats the same luck.
    One line a stage: wins/runs, seconds of game time, health of the base, slowest tick in ms of processor time. */
@@ -34,7 +34,8 @@ const G = w.__game, tick = G.tick; G.draw = () => {};
 G.tick = dt => { simT += dt * 1000; for (let i = timers.length; i--;) if (timers[i]?.[0] <= simT) timers.splice(i, 1)[0][1](); tick(dt); };
 run(`{ const a = ${process.env.SET || '{}'}, m = ${process.env.MUL || '{}'}; for (let i = 20; i < ST.length; i++) { Object.assign(ST[i], a); for (const k in m) ST[i][k] = (ST[i][k] ?? (k === 'num' ? 1 : 0)) * m[k]; } }`);
 if (process.env.PATCH) run(process.env.PATCH);
-const bot = run(fs.readFileSync(path.join(__dirname, 'bot.js'), 'utf8')), [,, who = 'lead', Ds = '1', Ls = '21-40', reps = '1'] = process.argv;
+let botText = fs.readFileSync(path.join(__dirname, 'bot.js'), 'utf8'); for (const q of (process.env.BOT || '').split(';;').filter(Boolean)) { const [a, b] = q.split('=>>'); if (!botText.includes(a)) throw Error('BOT: not in bot.js: ' + a); botText = botText.replace(a, b); }
+const bot = run(botText), [,, who = 'lead', Ds = '1', Ls = '21-40', reps = '1'] = process.argv;
 if (who === 'edge') { edge(Ds, +Ls || 1, reps.split(','), +process.argv[6] || 10); process.exit(); }
 if (who === 'campaign') { campaign(Ds, +Ls || 1, +reps); process.exit(); }
 /* the strength k (ST.k in game.js, on top of what is there) at which this player wins half of the games: up after a win, down after a loss, smaller steps each time */
