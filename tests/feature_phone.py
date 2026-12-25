@@ -38,7 +38,7 @@ async def test(pg, page, E, ok):
                 if what and r['text'] != ('فجّر' if what == 'fly' else 'يدوي'): bad.append([L, what, r['text']])
                 if tall and r['dock'] > 100: bad.append([L, 'dock', r['dock']])
                 if not tall and r['mid']: bad.append([L, 'middle'])
-        ok('stages 1 to 40, idle, leading, flying: nothing cut off or on top of something else, no control over the ground or a soldier, buttons only when there is something to do', not bad, bad[:6])
+        ok('stages 1 to 40, idle, leading, flying: nothing cut off or on top of something else, no control over the ground or a soldier, on a low screen none over the lowest 6 m of the right half, buttons only when there is something to do', not bad, bad[:6])
         ok('the controls take little of the screen', max(share) <= (.16 if tall else .2), round(max(share), 3))
         ok('the field fills it: the highest aircraft is right under the top row on a low screen, 18 to 22 m wide on a tall one', min(sky) >= 0 and ((18 <= min(wide) and max(wide) <= 22 and max(sky) < .42) if tall else max(sky) < .08), [[round(min(l), 2), round(max(l), 2)] for l in (wide, sky)])
 
@@ -70,9 +70,9 @@ async def test(pg, page, E, ok):
         # guns
         out = []
         for i in range(3):
-            await F("()=>{phF(31);phPut('her',70);T.foe('tank',70,{sp:0,cd:1e9,hp:1e9});T.run(3);T.G.view(70);T.G.hud()}"); await q.tap('[data-tab=guns]'); await q.wait_for_timeout(190)
+            await F("()=>{phF(31);phPut('her',55);T.foe('tank',55,{sp:0,cd:1e9,hp:1e9});T.run(150);T.G.hud()}"); await q.tap('[data-tab=guns]'); await q.wait_for_timeout(190)
             if i == 0: out += await F(M.PHFIT)
-            await q.tap(f'[data-gu="{i}"]'); await F('T.G.hud()'); r = await F("[T.G.guArmed,T.G.phOn,document.querySelector('[data-tab=guns]').classList.contains('aim')]"); await F("()=>{T.G.view(55)}"); p = await F('phXY(55,3)'); await q.touchscreen.tap(*p); n = await F('T.G.guShells().length')
+            await q.tap(f'[data-gu="{i}"]'); await F('T.G.hud()'); r = await F("[T.G.guArmed,T.G.phOn,document.querySelector('[data-tab=guns]').classList.contains('aim')]"); p = await F('phXY(55,3)'); await q.touchscreen.tap(*p); n = await F('T.G.guShells().length')
             if r != [i, False, True] or n != 1: out.append([i, r, n])
         await q.tap('[data-tab=guns]'); await q.tap('[data-gu="2"]'); r = await F('T.G.guArmed'); ok('each of the 3 guns: card, then a tap on the field fires it; its card again puts it down', not out and r == -1, [out[:3], r])
 
@@ -81,7 +81,7 @@ async def test(pg, page, E, ok):
         await F('()=>{phF(6)}'); await q.tap('[data-tab=air]'); a = await F('T.G.phOn'); await q.tap('[data-tab=air]'); b = await F('T.G.phOn'); await q.tap('[data-tab=air]'); await q.tap('[data-tab=planes]'); c = await F('[T.G.phOn,T.G.bar]'); await q.tap('#map'); d = await F('[T.G.phOn,T.G.s.her?.tx>40]'); ok('the same button closes it, another one changes it, the mini map closes it and still sends the aircraft', [a, b, c, d] == [True, False, [True, 'planes'], [False, True]], [a, b, c, d])
         await F("()=>{phF(6);const d=T.G.launch(0);d.hp=1e9;d.tx=20;d.ty=8;T.run(90);T.G.hud()}"); x0 = await F('T.G.s.act.b.getPosition().x'); await q.tap('[data-tab=air]'); await press(q, w * .8, h * .4, 700); r = await F('[T.G.phOn,T.G.s.act.b.getPosition().x]'); ok('holding steers, also when that finger closed the tray', not r[0] and r[1] > x0 + 2, [x0, r])
         await q.tap('#boom'); await q.wait_for_timeout(80); r = await F('()=>{T.G.hud();return [T.G.s.act,T.G.s.drones.length,phSee("#boom")]}'); ok('blast by one tap, and the button goes', r == [None, 0, False], r)
-        await F("()=>{phF(6);const d=T.G.launch(4);d.tx=20;d.ty=9;T.G.hud()}"); t = await F("document.getElementById('boom').textContent"); await q.tap('#boom'); r = await F('T.G.s.act?.ammo'); ok('the falcon: the button says rockets and fires them first', t == 'صواريخ' and r == 0, [t, r])
+        await F("()=>{phF(6);const d=T.G.launch(4);d.tx=20;d.ty=9;T.G.hud()}"); t = await F('''()=>{const b=document.getElementById('boom'),r=document.createRange();r.selectNodeContents(b);const c=getComputedStyle(b);return [b.textContent,r.getBoundingClientRect().width<=b.offsetWidth-4,c.backgroundImage!=='none']}'''); await q.tap('#boom'); r = await F('T.G.s.act?.ammo'); ok('the falcon: the button is orange, says rockets inside its circle and fires them first', t == ['صواريخ', True, True] and r == 0, [t, r])
 
         # pause
         await F("()=>{phF(6);T.G.phTray('air')}"); await q.tap('#pz'); r = await F("[T.G.s.state,T.G.phOn,document.getElementById('phL').textContent,document.getElementById('phN').textContent===String(T.G.s.score),phSee('#phS')]"); a = await q.inner_text('#phS'); await q.tap('#phS'); b = await q.inner_text('#phS'); await q.tap('#phS')
@@ -117,6 +117,8 @@ async def test(pg, page, E, ok):
         ok('turned with a gun armed and an aircraft in hand, also over to a large window and back', a == [1, True, 'play'] and b == [1, True, '', True, True, 5, False, 'top'] and c == [1, True] and not bad, [a, b, c, bad[:4]])
         await q.tap('#phG'); await turn(q, h, w, 21); a = await F('T.G.phOpen'); bad = await F(M.PHFIT); await q.tap('#phX'); r = await F('T.G.s.state'); ok('turned in the shop', a and not bad and r == 'play', [a, bad[:4], r])
         if not tall:
+            await turn(q, w, h, ins)
+            r = await F("()=>{phF(40);phPut('her',30);T.G.hud();const x=s=>{const r=document.querySelector(s).getBoundingClientRect();return (r.left+r.right)/2/innerWidth};return ['[data-tab=air]','[data-tab=planes]','[data-tab=guns]','#boom','#ldB'].map(x)}"); ok('the three choices are at the left edge, over the base; mode and landing at the right one', max(r[:3]) < .15 and min(r[3:]) > .85, [round(x, 2) for x in r])
             await turn(q, w, h, ins, 47); await F("()=>{phF(40);phPut('her',30);T.G.hud()}"); r = await F("[...document.querySelectorAll('#top>*,#tabs button')].filter(e=>e.offsetWidth).filter(e=>{const r=e.getBoundingClientRect();return r.left<47||r.right>innerWidth-47}).map(e=>e.id||e.dataset.tab)"); await q.tap('[data-tab=air]'); await q.wait_for_timeout(190); bad = await F(M.PHFIT); ok('a notch at the side: everything stays clear of it', not r and not bad, [r, bad[:4]])
         await q.context.close()
 

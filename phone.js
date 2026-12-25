@@ -2,12 +2,13 @@
 /* ---------- phones: up to 560 px wide, or up to 480 px high (phone() in game.js) ----------
    The bar of the large screen would take 40% of a phone. Here the fight has the screen, and what is needed during it is a dock of round buttons:
    drones, aircraft, guns (each opens a tray with its cards over the field), and, only while there is something to do, blast / rockets,
-   automatic / manual, and landing. Portrait: the dock lies along the bottom, on the earth under the ground line. Landscape: two columns at the edges.
+   automatic / manual, and landing. Portrait: the dock lies along the bottom, on the earth under the ground line. Landscape: what the player
+   picks stands at the left edge, over the base; what acts now at the right one, high above the ground, because the enemy comes from there.
    Buying is not part of the fight: the gold opens the shop, a page that stops the game.
    The parts are those of game.js: #tabs is the dock, #row the tray, .card the cards, so whatever plug('cards') adds to a group shows up in its tray. */
-const PH = {top: 42, dock: 66, earth: 22, side: 14, foot: 2.4};
+const PH = {top: 42, dock: 66, earth: 22, side: 14, foot: 2.4, clear: 6};
 /* pixels: top = the row of chips, dock = a round button with its label, earth = ground to be seen above the dock, side = ground under a low screen.
-   foot = metres above the ground that the columns of a low screen leave free, so that they never cover a soldier */
+   foot, clear = metres above the ground that the left and the right column of a low screen leave free, so that they never cover a soldier, nor a house on the enemy's side */
 let phTop = PH.top, phWas = null, phOn = false, phOpen = false, phPart = 'base';   // phWas = the last layout, phOn = the tray is open, phOpen = the shop is open
 const phTall = () => phone() && !(H <= 480 && W > H);               // a phone held upright
 const phPx = (id, side) => parseFloat(getComputedStyle($(id))['padding' + side]) || 0;
@@ -27,7 +28,8 @@ function phFit() {                                               // the field: a
   s = Math.max(Math.min(zoom, (H - b - phTop) / sky), 9.5); band = b / s; viewW = W / s;
   if (phOn) requestAnimationFrame(() => phOn && phShow(true));   // turned with the tray open: the choice stays in sight
   if (phTall()) return; const at = b + PH.foot * s, z = cl((H - at - phTop - 12) / 3 - 14, 40, 52);
-  $('hud').style.setProperty('--at', at + 'px'); $('hud').style.setProperty('--z', z + 'px');
+  const ac = b + Math.max(PH.clear * s, 90), y = cl((H - ac - phTop - 30) / 2, 40, 52);   // 90 px: over the open tray too
+  for (const [k, v] of [['--at', at], ['--z', z], ['--ac', ac], ['--y', y]]) $('hud').style.setProperty(k, v + 'px');
 }
 
 /* ---------- the dock ---------- */
@@ -73,7 +75,7 @@ plug('hud', () => {
   const o = act?.scout && !act.dead ? act : null, p = o && evCard(o.pn), h = o ? cl(ldBar(o), 0, 1) : null; phFace('planes', p, p ? col(p) : '#fff6e6', '', h, p ? `${name(p)}، صحة ${Math.round(h * 100)}%` : '');
   const g1 = guArmed >= 0 && row.querySelector(`[data-gu="${guArmed}"]`) || null, m = String(guArmed >= 0 ? Math.floor(guList[guArmed].n + 1e-6) : guList.reduce((a, q) => a + Math.floor(q.n + 1e-6), 0));
   phFace('guns', g1, g1 ? col(g1) : '#fff6e6', guList.length ? m : '', null, (g1 ? name(g1) + ' جاهز للرماية، ' : '') + 'قذايف ' + m); $('tabs').querySelector('[data-tab=guns]')?.classList.toggle('aim', !!g1);
-  $('phG').classList.toggle('hot', phAny()); $('phG').setAttribute('aria-label', `المتجر، معك ${bdNow.m} ذهب`);
+  $('boom').dataset.long = act?.ammo ? 1 : ''; $('phG').classList.toggle('hot', phAny()); $('phG').setAttribute('aria-label', `المتجر، معك ${bdNow.m} ذهب`);
 });
 
 /* ---------- the pause dialog has what the top row of a large screen shows ---------- */
