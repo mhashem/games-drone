@@ -196,7 +196,7 @@ function blast(x, y, rad, pow, mine = true, vm = 1) {
   if (mine) ens.slice().forEach((e, i) => {
     const d = e.veh ? Math.max(0, Math.hypot(Math.max(0, Math.abs(e.x - x) - e.w / 2), Math.max(0, y - e.h))) : Math.max(0, far(e.x, e.y + .9) - .3);
     const f = fall(d); if (!f) return;
-    if (hurt(e, pow * f * (hidden[i] ? .12 : 1) * (e.veh ? vm : e.kind === 'shield' && x < e.x && y < e.y + 2 ? (vm > 1.5 ? .5 : .3) : 1) * boost(e), x, y)) kills++;
+    if (hurt(e, pow * f * (hidden[i] ? .12 : 1) * (e.veh ? e.soft ? 1 : vm : e.kind === 'shield' && x < e.x && y < e.y + 2 ? (vm > 1.5 ? .5 : .3) : 1) * boost(e), x, y)) kills++;
   });
   for (const q of rags) for (const b of q.bs) { const p = b.getPosition(), f = fall(far(p.x, p.y)); if (f) { const a = Math.atan2(p.y - y + .5, p.x - x), m = b.getMass(); b.applyLinearImpulse(V(Math.cos(a) * m * 9 * f, Math.sin(a) * m * 9 * f + m * 3), p, true); } }
   if (kills > 2 && !calm) slow = .35;
@@ -219,12 +219,13 @@ function kill(o) { if (o.dead) return; o.dead = true; world.destroyBody(o.b); ce
 
 /* ---------- enemies ---------- */
 function spawn(kind) {
-  const d = EN[kind], hp = d.hp * (1 + (level - 1) * (kind === 'boss' ? .05 : d.veh ? .09 : .06)) * DIFF[diff].hp;
+  const d = EN[kind], hp = d.hp * (1 + (level - 1) * (d.gr || (kind === 'boss' ? .05 : d.veh ? .09 : .06))) * DIFF[diff].hp;
   ens.push({kind, ...d, hp, max: hp, x: WORLD + 2, y: 0, st: 'march', cd: rr(.4, 1.4), see: 0, v: rr(.88, 1.12) * (1 + Math.min(.4, (level - 1) * .04)) * (stage(level).sp || 1), ph: R() * 6, stop: rr(11, 17) + (d.veh ? 5 : 0) + (kind === 'boss' ? 4 : 0), aim: Math.PI, home: null, hid: 0, flash: 0, vy: 0, bold: R()});
   if (d.air) Object.assign(ens[ens.length - 1], {y: kind === 'spy' ? 12 : rr(9.8, 11.6), alt: rr(9.8, 11.6), dir: -1, vx: 0, vy: 0, gx: 34});
 }
+const armor = (e, x, y) => run('armor', e, x, y).reduce((a, b) => a * b, 1);   // plug('armor', (e, x, y) => share of the damage that gets through)
 function hurt(e, dmg, x, y) {
-  if (e.dead || dmg <= 0) return false;
+  if (e.dead || dmg <= 0) return false; dmg *= armor(e, x, y);
   e.hp -= dmg; e.flash = .12;
   if (e.hp > 0) { if (dmg > 8) sfx.hit(); return false; }
   e.dead = true; ens.splice(ens.indexOf(e), 1); stat.k++; run('die', e); score += e.pts; pop(e.x, e.y + 2.6, '+' + e.pts, '#fff6e6', 1);
@@ -250,10 +251,10 @@ function ragdoll(e, x, y) {
 function dropRag(q) { q.bs.forEach(b => world.destroyBody(b)); rags.splice(rags.indexOf(q), 1); }
 function roll() { if (!bag.length) { bag = [1, 1, 1, 0, 0, 0, 0, 0, 0, 0]; for (let i = 9; i > 0; i--) { const j = R() * (i + 1) | 0; [bag[i], bag[j]] = [bag[j], bag[i]]; } } return bag.pop(); }   // exactly 3 in 10
 function shoot(e, mx, my, d, rocket) {
-  const p = d.b.getPosition(), v = d.b.getLinearVelocity(), sp = rocket ? 21 : 52, t = Math.hypot(p.x - mx, p.y - my) / sp, hit = roll();
+  const p = d.b.getPosition(), v = d.b.getLinearVelocity(), sp = rocket ? 21 : 52, t = Math.hypot(p.x - mx, p.y - my) / sp, A = run('aim', e)[0], hit = A ? A[0] : roll();   // plug('aim', e => [hit, damage]), nothing = the 30% bag
   stat.s++; if (d.scout) { d.foe = e; d.hot = 3.5; }           // hit or miss, the heron knows who shot at it
   let a = Math.atan2(p.y + v.y * t - my, p.x + v.x * t - mx); if (!hit) a += pick([-1, 1]) * rr(.12, .3);
-  shots.push({x: mx, y: my, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, sp, d: hit ? d : null, dmg: e.veh ? 2 : 1, rocket, t: rocket ? 2.2 : .9});
+  shots.push({x: mx, y: my, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, sp, d: hit ? d : null, dmg: A ? A[1] : e.veh ? 2 : 1, rocket, t: rocket ? 2.2 : .9});
   P('flash', mx, my, 0, 0, .05, rocket ? .9 : .45); rocket ? sfx.rocket() : sfx.gun();
 }
 function stepFoe(e, dt) {                                        // enemy aircraft; e.y + 1 is the middle of the body
@@ -273,7 +274,8 @@ function stepFoe(e, dt) {                                        // enemy aircra
 function defend(dt) {
   const mul = q => (1 + (q.tier - 1) * .35) * (1 + up.def * .25);
   for (const k in guns) {
-    const q = guns[k]; q.cd -= dt; q.fl = (q.fl || 0) - dt;
+    const q = guns[k]; if (q.own) continue; q.cd -= dt;   // own: its feature file runs and draws it
+    q.fl = (q.fl || 0) - dt;
     const mid = e => e.air ? e.y + 1 : e.veh ? e.h * .6 : e.y + 1, d = e => Math.hypot(e.x - q.x, mid(e) - q.y);
     const ok = k === 'gun' ? e => !e.air && seen(e) && d(e) < 21 && e.st !== 'hide' : k === 'ciws' ? e => e.air && e.kind !== 'spy' && d(e) < 20 : e => e.air && e.kind !== 'dart' && seen(e) && d(e) < 58;
     const rank = k === 'sam' ? e => (e.kind === 'spy' ? 0 : 100) + d(e) : k === 'gun' ? e => (e.veh ? 30 : 0) + d(e) : d;
@@ -290,7 +292,7 @@ function defend(dt) {
 }
 function drawGuns() {
   for (const k in guns) {
-    const q = guns[k]; g.save(); g.translate(q.x, q.y);
+    const q = guns[k]; if (q.own) continue; g.save(); g.translate(q.x, q.y);
     if (k === 'sam') { rnd(g, '#2a1f33', -.7, -.35, 1.4, .4, .1); g.rotate(1); for (let i = 0; i < 2; i++) { rnd(g, '#8c6f96', -.3, -.42 + i * .44, 1.9, .38, .08); disc(g, q.cd < 0 ? '#ff6b35' : '#2a1f33', 1.6, -.23 + i * .44, .1, .15); } }
     else { poly(g, '#2a1f33', -.5, -.4, .5, -.4, .25, .1, -.25, .1); if (k === 'ciws') { rnd(g, '#e9edf2', -.32, -.05, .64, .95, .3); disc(g, '#5ce0c0', 0, .6, .14); } else { rnd(g, '#8c6f96', -.35, -.15, .7, .6, .12); }
       g.rotate(q.a); rnd(g, '#2a1f33', 0, -.12, 1.25, .1, .03); rnd(g, '#2a1f33', 0, .04, 1.25, .1, .03); if (q.fl > 0) disc(g, '#fff0b0', 1.4, 0, .28, .18); }
@@ -338,7 +340,7 @@ function stepEnemy(e, dt) {
     const p = near.b.getPosition(); if (!e.veh || e.st === 'march') if (ray(mx, my, p.x, p.y).f < .97) { e.cd = .3; return; }
     shoot(e, mx, my, near, e.kind === 'rpg'); e.cd = rr(...e.rate);
   } else if (!near && e.x <= e.stop + .1 && e.st === 'march') {
-    base = Math.max(0, base - DIFF[diff].dmg * (e.kind === 'boss' ? 14 : e.kind === 'tank' ? 7 : e.kind === 'rpg' ? 4 : 1.6)); e.cd = e.kind === 'tank' || e.kind === 'boss' ? 2 : rr(1, 1.8);
+    base = Math.max(0, base - DIFF[diff].dmg * (e.siege || (e.kind === 'boss' ? 14 : e.kind === 'tank' ? 7 : e.kind === 'rpg' ? 4 : 1.6))); e.cd = e.siege || e.kind === 'tank' || e.kind === 'boss' ? 2 : rr(1, 1.8);
     P('flash', mx, my, 0, 0, .06, e.veh && e.kind !== 'jeep' ? 1.6 : .5); P('spark', rr(3, 7), rr(.6, 3), rr(-2, 4), rr(2, 6), .4, .06); e.veh && e.kind !== 'jeep' ? (sfx.boom(2), P('smoke', 6, 2, 0, 1, 1, 1)) : sfx.gun();
     if (base <= 0) lose();
   }
@@ -498,11 +500,12 @@ const NAME = {rifle: 'جندي', rpg: 'قاذف', shield: 'درع', jeep: 'جي�
 const RANK = {rifle: 10, rpg: 22, shield: 14, jeep: 30, tank: 45, boss: 60, fpv: 34, spy: 40};
 const suits = e => run('suits', e).find(Boolean) || fits(e);     // best drone first; plug('suits', e => list) can answer before the usual picks
 function fits(e) {
+  if (e.fit) return e.fit;
   if (e.kind === 'tank' || e.kind === 'boss') return [1, 4, 3]; if (e.kind === 'jeep') return [1, 4, 2]; if (e.kind === 'shield') return [4, 1, 2]; if (e.kind === 'spy') return [3, 4, 0]; if (e.kind === 'fpv') return [0, 3];
   const crowd = ens.filter(q => !q.veh && !q.air && Math.abs(q.x - e.x) < 3 && Math.abs(q.y - e.y) < 2).length;
   return crowd > 3 && e.st !== 'hide' ? [2, 0, 3] : e.kind === 'rpg' ? [0, 3, 2] : [0, 2];
 }
-function punch(i, e) { const q = spec(i); return q.pow * (e.veh ? DR[i].vm : e.kind === 'shield' ? (i === 1 ? .5 : .3) : 1) * (i === 4 ? 2.2 : i === 2 ? 1.6 : 1) * .85 * boost(e); }
+function punch(i, e) { const q = spec(i); return q.pow * armor(e, i === 4 ? e.x : e.x - 9, i === 4 ? 9 : 1) * (e.veh ? e.soft ? 1 : DR[i].vm : e.kind === 'shield' ? (i === 1 ? .5 : .3) : 1) * (i === 4 ? 2.2 : i === 2 ? 1.6 : 1) * .85 * boost(e); }
 const coming = e => drones.reduce((a, d) => a + (!d.dead && d.lock?.e === e ? punch(d.i, e) : 0), 0) + run('coming', e).reduce((a, b) => a + b, 0);
 function order(e, i, by = her) {                                           // launch from the base without touching the player's own pick
   const keep = sel, d = launch(i, {e}); sel = keep; if (!d) return null;
@@ -511,7 +514,7 @@ function order(e, i, by = her) {                                           // la
 function command(dt, h = her) {
   if (!auto || !h || h.dead) return;
   h.think = (h.think || 0) - dt; h.say = Math.max(0, (h.say || 0) - dt); if (h.think > 0) return; h.think = pace(h);
-  const G = guard(h), [z0, z1] = span(h), list = ens.filter(e => NAME[e.kind] && seen(e) && e.x > z0 && e.x < z1).map(e => ({e, v: (G ? 200 - e.x : RANK[e.kind] + (1 - e.x / WORLD) * 40 + (e.x < 24 ? 30 : 0)) + (e.focus ? 500 : 0)})).sort((a, b) => b.v - a.v);
+  const G = guard(h), [z0, z1] = span(h), list = ens.filter(e => NAME[e.kind] && seen(e) && (e.x > z0 && e.x < z1 || e.rev > now && !alone(h))).map(e => ({e, v: (G ? 200 - e.x : RANK[e.kind] + (1 - e.x / WORLD) * 40 + (e.x < 24 ? 30 : 0)) + (e.rev > now ? 60 : 0) + (e.focus ? 500 : 0)})).sort((a, b) => b.v - a.v);
   const idle = drones.filter(d => d.cmd && !d.dead && !d.lock && d !== act && lead(d) === h);
   for (const {e} of list) {
     if (coming(e) >= e.hp) continue; const fit = suits(e);

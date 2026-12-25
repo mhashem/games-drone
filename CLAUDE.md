@@ -46,6 +46,8 @@ A feature file adds data (`DR.push`, `Object.assign(EN, ...)`, `DEF.x = ...`, `U
 | `drone` | d, dt | first in each live drone's tick; return true to take it over |
 | `suits` | e | return a list of drones for this target, best first, or null for the usual ones |
 | `die`, `wreck` | e / e, x, y | an enemy died; `wreck` returns true to replace the default remains |
+| `aim` | e | an enemy shoots at one of ours: return [hit, damage]; nothing = the 30% bag |
+| `armor` | e, x, y | share of the damage from that point that gets through (1 = all) |
 | `spotters` | | return a list of live aircraft {x, y, r, name, o} |
 | `sights` | vis | push [x0, x1] stretches that are visible |
 | `drawFoe` | e | return true if you drew it |
