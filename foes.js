@@ -90,7 +90,7 @@ function foAA(e, dt) {
   if (e.cd > 0) return;
   e.twin = !e.twin; const o = e.twin ? .16 : -.16, mx = e.x + .7 + Math.cos(e.aim) * 1.9 - Math.sin(e.aim) * o, my = 2.2 + Math.sin(e.aim) * 1.9 + Math.cos(e.aim) * o;
   if (near && e.see > .3) { const p = near.b.getPosition(); if (ray(mx, my, p.x, p.y).f < .97) { e.cd = .3; return; } shoot(e, mx, my, near); e.kick = .06; e.cd = rr(...e.rate); }
-  else if (!near && set && e.x < 26) { e.cd = rr(1, 1.8); P('flash', mx, my, 0, 0, .06, .6); sfx.gun(); if (ask('siege', e, DIFF[diff].dmg * e.siege)) return; base = Math.max(0, base - DIFF[diff].dmg * e.siege); P('spark', rr(3, 7), rr(.6, 3), rr(-2, 4), rr(2, 6), .4, .06); if (base <= 0) lose(); }
+  else if (!near && set && e.x < 26) { e.cd = rr(1, 1.8); P('flash', mx, my, 0, 0, .06, .6); sfx.gun(); if (ask('siege', e, DIFF[diff].dmg * push(level, 'dmg') * e.siege)) return; base = Math.max(0, base - DIFF[diff].dmg * push(level, 'dmg') * e.siege); P('spark', rr(3, 7), rr(.6, 3), rr(-2, 4), rr(2, 6), .4, .06); if (base <= 0) lose(); }
 }
 plug('foe', (e, dt) => { if (e.arty) { foGun(e, dt); return true; } if (e.kind === 'aa') { foAA(e, dt); return true; } });
 

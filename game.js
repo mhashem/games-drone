@@ -34,18 +34,18 @@ const OPEN = true;                                               // every stage 
 const DIFF = [{n: 'سهل', num: .85, hp: .9, rt: .8, dmg: .6, k: [1, 1]}, {n: 'وسط', num: 1.55, hp: 1.2, rt: 1, dmg: 1, k: [1, 1]}, {n: 'صعب', num: 1.95, hp: 1.35, rt: 1.2, dmg: 1.4, k: [1, 1]}];
 // stages: num = crowd size, tank/jeep = extra vehicles per squad, rpg/sh = share of the squad, hs = houses, eye = how far you can see, sp = speed
 const ST = [
-  {n: 'أول موجة'}, {n: 'صواريخ عالكتف', rpg: .4}, {n: 'حيطان من حديد', sh: .45}, {n: 'سباق الجيبات', jeep: 1, num: .8}, {n: 'الوحش', boss: 1, num: .8},
-  {n: 'الضيعة', hs: 4, num: 1.1}, {n: 'رتل المدرّعات', tank: 1, num: .6}, {n: 'سرب العدو', fpv: 2}, {n: 'عتمة', eye: .7}, {n: 'الوحش رجع', boss: 1, tank: .4},
-  {n: 'عين العدو', spy: 1, rpg: .4}, {n: 'بيت بيت', hs: 4, num: 1.2}, {n: 'هجوم خاطف', sp: 1.35, jeep: 1, num: .85}, {n: 'ليل ودروع', eye: .75, sh: .5}, {n: 'وحشين', boss: 2, num: .8},
-  {n: 'مدينة محاصرة', hs: 4, tank: .5}, {n: 'كل شي سوا', rpg: .3, sh: .3, jeep: .5, tank: .5, num: .9}, {n: 'العاصفة', eye: .6, fpv: 1}, {n: 'زحف المشاة', num: 1.35, spy: 1}, {n: 'المعركة الكبيرة', boss: 3, tank: .5, spy: 1, fpv: 1},
+  {n: 'أول موجة', k: 0.49}, {n: 'صواريخ عالكتف', rpg: .4, k: 0.51}, {n: 'حيطان من حديد', sh: .45, k: 1.19}, {n: 'سباق الجيبات', jeep: 1, num: .8, k: 1.43}, {n: 'الوحش', boss: 1, num: .8, k: 2.05},
+  {n: 'الضيعة', hs: 4, num: 1.1, k: 1.68}, {n: 'رتل المدرّعات', tank: 1, num: .6, k: 1.65}, {n: 'سرب العدو', fpv: 2, k: 1.95}, {n: 'عتمة', eye: .7, k: 2.27}, {n: 'الوحش رجع', boss: 1, tank: .4, k: 2.11},
+  {n: 'عين العدو', spy: 1, rpg: .4, k: 1.6}, {n: 'بيت بيت', hs: 4, num: 1.2, k: 2.1}, {n: 'هجوم خاطف', sp: 1.35, jeep: 1, num: .85, k: 2.2}, {n: 'ليل ودروع', eye: .75, sh: .5, k: 2.05}, {n: 'وحشين', boss: 2, num: .8, k: 2.86},
+  {n: 'مدينة محاصرة', hs: 4, tank: .5, k: 2.59}, {n: 'كل شي سوا', rpg: .3, sh: .3, jeep: .5, tank: .5, num: .9, k: 2.95}, {n: 'العاصفة', eye: .6, fpv: 1, k: 3.28}, {n: 'زحف المشاة', num: 1.35, spy: 1, k: 3.03}, {n: 'المعركة الكبيرة', boss: 3, tank: .5, spy: 1, fpv: 1, k: 3.98},
   // 21-30: reaper. 31-40: reaper and bayraktar, longer fields. fm, fh, fr = enemy mortars, howitzers, rocket trucks. heavy, light = share of heavy and light tanks per squad. aa = anti-air trucks
-  {n: 'الريبر وصل', len: 150, num: .7}, {n: 'سباق مع الوقت', len: 150, num: .7, jeep: 1, sp: 1.2}, {n: 'هاون العدو', len: 150, num: .75, fm: 2}, {n: 'دبابات تقيلة', len: 150, num: .6, heavy: .6, light: .5}, {n: 'مدى أبعد', len: 170, num: .7, fm: 1, boss: 1},
-  {n: 'ضيعة محصّنة', len: 160, num: .8, hs: 4, heavy: .4, fm: 1}, {n: 'سما مقفولة', len: 160, num: .7, aa: 2, fpv: 1}, {n: 'مدافع عالتلّة', len: 170, num: .7, fh: 2, light: .5}, {n: 'عين على المدافع', len: 170, num: .7, fm: 2, fh: 1, eye: .8, spy: 1}, {n: 'وحوش ومدافع', len: 170, num: .7, boss: 2, fh: 1, aa: 1},
-  {n: 'البيرقدار وصل', len: 200, num: .7, light: .5, fm: 1}, {n: 'من بعيد لبعيد', len: 210, num: .7, fh: 3, aa: 1}, {n: 'راجمات', len: 200, num: .7, fr: 2, fm: 1}, {n: 'رتل مصفّح', len: 200, num: .5, heavy: 1, light: 1, tank: .5, aa: 1}, {n: 'تلات وحوش', len: 200, num: .7, boss: 3, fh: 1},
-  {n: 'ليل المدافع', len: 210, num: .7, eye: .7, fm: 3, fh: 2}, {n: 'سرب مقابل سرب', len: 200, num: .7, fpv: 3, spy: 1, aa: 1}, {n: 'سما ونار', len: 210, num: .75, aa: 2, fr: 2, heavy: .4}, {n: 'الحصار', len: 210, num: .85, hs: 4, fm: 2, fh: 2, heavy: .5, fpv: 1}, {n: 'المعركة الأخيرة', len: 220, num: .85, boss: 3, fm: 2, fh: 2, fr: 1, aa: 2, heavy: .6, fpv: 1, spy: 1}];
-/* k = how hard a stage is, one number each, 1 = as the tables say: it makes the squads bigger, tougher and closer together, all three at once (PUSH).
+  {n: 'الريبر وصل', len: 150, num: .7, k: 4.52}, {n: 'سباق مع الوقت', len: 150, num: .7, jeep: 1, sp: 1.2, k: 4.65}, {n: 'هاون العدو', len: 150, num: .75, fm: 2, k: 5.51}, {n: 'دبابات تقيلة', len: 150, num: .6, heavy: .6, light: .5, k: 6.75}, {n: 'مدى أبعد', len: 170, num: .7, fm: 1, boss: 1, k: 6.4},
+  {n: 'ضيعة محصّنة', len: 160, num: .8, hs: 4, heavy: .4, fm: 1, k: 6.07}, {n: 'سما مقفولة', len: 160, num: .7, aa: 2, fpv: 1, k: 7.2}, {n: 'مدافع عالتلّة', len: 170, num: .7, fh: 2, light: .5, k: 4.15}, {n: 'عين على المدافع', len: 170, num: .7, fm: 2, fh: 1, eye: .8, spy: 1, k: 6.36}, {n: 'وحوش ومدافع', len: 170, num: .7, boss: 2, fh: 1, aa: 1, k: 8.14},
+  {n: 'البيرقدار وصل', len: 200, num: .7, light: .5, fm: 1, k: 7.77}, {n: 'من بعيد لبعيد', len: 210, num: .7, fh: 3, aa: 1, k: 8.5}, {n: 'راجمات', len: 200, num: .7, fr: 2, fm: 1, k: 10.57}, {n: 'رتل مصفّح', len: 200, num: .5, heavy: 1, light: 1, tank: .5, aa: 1, k: 9.78}, {n: 'تلات وحوش', len: 200, num: .7, boss: 3, fh: 1, k: 12.26},
+  {n: 'ليل المدافع', len: 210, num: .7, eye: .7, fm: 3, fh: 2, k: 9.57}, {n: 'سرب مقابل سرب', len: 200, num: .7, fpv: 3, spy: 1, aa: 1, k: 11.6}, {n: 'سما ونار', len: 210, num: .75, aa: 2, fr: 2, heavy: .4, k: 11.77}, {n: 'الحصار', len: 210, num: .85, hs: 4, fm: 2, fh: 2, heavy: .5, fpv: 1, k: 9.41}, {n: 'المعركة الأخيرة', len: 220, num: .85, boss: 3, fm: 2, fh: 2, fr: 1, aa: 2, heavy: .6, fpv: 1, spy: 1, k: 10.62}];
+/* k = how hard a stage is, one number each, 1 = as the tables say: it makes the squads bigger, tougher and closer together, and what reaches the base hurts it more, all at once (PUSH).
    DIFF.k = the same for the whole difficulty, stages 1 to 20 and from 21 on. Both were measured with tests/sim.js; the shares are in README.md */
-const PUSH = {num: .5, hp: .5, vhp: .5, gap: -.35}, push = (L, f) => ((stage(L).k || 1) * DIFF[diff].k[L > 20 ? 1 : 0]) ** PUSH[f];
+const PUSH = {num: .5, hp: .5, vhp: .5, gap: -.35, dmg: .5}, push = (L, f) => ((stage(L).k || 1) * DIFF[diff].k[L > 20 ? 1 : 0]) ** PUSH[f];
 const stage = L => ST[L - 1] || {...ST[25 + (L * 7) % 15], n: 'بلا نهاية ' + (L - ST.length)};
 const TH = [
   {sky: ['#3d3a78', '#f2845c', '#ffd08a'], h: ['#c9707a', '#8f4c70', '#5b3260'], gr: ['#b0683f', '#6d3a35'], sun: '#fff0b8', sx: .74, sy: .5, lt: 0},
@@ -349,7 +349,7 @@ function stepEnemy(e, dt) {
     const p = near.b.getPosition(); if (!e.veh || e.st === 'march') if (ray(mx, my, p.x, p.y).f < .97) { e.cd = .3; return; }
     shoot(e, mx, my, near, e.kind === 'rpg'); e.cd = rr(...e.rate);
   } else if (siege) {
-    const pain = DIFF[diff].dmg * (e.siege || (e.kind === 'boss' ? 14 : e.kind === 'tank' ? 7 : e.kind === 'rpg' ? 4 : 1.6)); e.cd = e.siege || e.kind === 'tank' || e.kind === 'boss' ? 2 : rr(1, 1.8);
+    const pain = DIFF[diff].dmg * push(level, 'dmg') * (e.siege || (e.kind === 'boss' ? 14 : e.kind === 'tank' ? 7 : e.kind === 'rpg' ? 4 : 1.6)); e.cd = e.siege || e.kind === 'tank' || e.kind === 'boss' ? 2 : rr(1, 1.8);
     P('flash', mx, my, 0, 0, .06, e.veh && e.kind !== 'jeep' ? 1.6 : .5); if (ask('siege', e, pain)) return; base = Math.max(0, base - pain); P('spark', rr(3, 7), rr(.6, 3), rr(-2, 4), rr(2, 6), .4, .06); e.veh && e.kind !== 'jeep' ? (sfx.boom(2), P('smoke', 6, 2, 0, 1, 1, 1)) : sfx.gun();
     if (base <= 0) lose();
   }
