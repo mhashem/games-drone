@@ -40,6 +40,7 @@ BOT = '''([L,D,gap,smart,off])=>{const G=__game;G.wing=true;G.auto=gap===0;G.dif
   const a=performance.now();G.tick(1/60);mx=Math.max(mx,performance.now()-a);n++;}
  const S=G.s;return {L,D,state:S.state,secs:n/60|0,base:Math.round(S.base),s:S.stat.s,h:S.stat.h,k:S.stat.k,mx:Math.round(mx),bad,kinds:Object.keys(kinds)}}'''
 
+PLAY = open(os.path.join(ROOT, 'tests', 'bot.js')).read()   # the players of stages 21 to 40, shared with tests/sim.js
 async def main(quick):
     async with async_playwright() as p:
         b = await p.chromium.launch(); errs = []
@@ -212,12 +213,12 @@ async def main(quick):
             print(f'Feature: {name}'); m = {}; exec(compile(open(f).read(), f, 'exec'), m)
             await pg.reload(wait_until='domcontentloaded'); await pg.wait_for_function('self.__game'); await E(JS); await m['test'](pg, page, E, ok)
         if not quick:
-            print('Full playthroughs: 40 stages x 3 difficulties, careful player')
+            print('Full playthroughs: 40 stages x 3 difficulties, careful player up to 20, good player (tests/bot.js) from 21')
             tot = [0, 0]; slow = 0; kinds = set()
             for D in range(3):
                 line = []
                 for L in range(1, 41):
-                    await E('()=>{__game.own=Object.fromEntries(Object.keys(__game.own).map(k=>[k,0]))}'); r = await E(BOT, [L, D, 100, 1]); tot[0] += r['s'] * (L < 21); tot[1] += r['h'] * (L < 21); slow = max(slow, r['mx']); kinds |= set(r['kinds']); line.append(f"{L}:{r['state'][0]}{r['base']}")
+                    await E('()=>{__game.own=Object.fromEntries(Object.keys(__game.own).map(k=>[k,0]))}'); r = await E(BOT, [L, D, 100, 1]) if L < 21 else await E(PLAY, [L, D, 'good']); tot[0] += r['s'] * (L < 21); tot[1] += r['h'] * (L < 21); slow = max(slow, r['mx']); kinds |= set(r['kinds']); line.append(f"{L}:{r['state'][0]}{r['base']}")
                     if r['bad'] or r['state'] not in ('won', 'lost'): ok(f'stage {L} difficulty {D} finishes cleanly', False, r)
                 print('   ', ['easy', 'medium', 'hard'][D], ' '.join(line), flush=True)
                 ok(f'all 40 stages finish on difficulty {D}', True)

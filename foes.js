@@ -23,7 +23,7 @@ const foAIM = {rifle: .3, shield: .3, rpg: .25, jeep: .35, light: .35, tank: .25
 const foDMG = {rifle: 1, shield: 1, rpg: 5, jeep: 2, light: 2, tank: 3, heavy: 6, boss: 4, aa: 2};
 /* shelling. foRate = damage to the base per second (medium) when every gun of the stage fires and nobody answers: the base lasts 60 to 90 s.
    With a dome there is more fire, for the share that it stops; what the player buys for it (foBoost) is a real gain. The guns of a stage share it by weight, so each one that falls takes its share away. */
-const foRate = () => guns.dome ? 1.15 / (1 - .53 * (1 + .07 * (guns.dome.tier - 1))) : 1.3, foW = {fmort: 1, fhow: 1.5, frock: 1.7}, foSALVO = 6;
+let foRate = () => guns.dome ? 1.15 / (1 - .53 * (1 + .07 * (guns.dome.tier - 1))) : 1.3, foW = {fmort: 1, fhow: 1.5, frock: 1.7}, foSALVO = 6;
 const foDome = q => ({p: Math.min(.9, .55 * (1 + .07 * (q.tier - 1)) * (1 + .2 * foBoost.dome)), cd: 1.5 / ((1 + .12 * (q.tier - 1)) * (1 + up.def * .25) * (1 + .2 * foBoost.dome)), r: 25});
 const foShow = q => (3.2 + .5 * (q.tier - 1)) * (1 + .2 * foBoost.radar);   // seconds a gun stays revealed
 const foEye = () => Math.min(24, 27 * (stage(level).eye || 1) - 4);         // where the base itself sees

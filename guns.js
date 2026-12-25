@@ -89,7 +89,7 @@ function guPick(i) {
   return best;
 }
 function guCommand(dt) {
-  if (!auto || !spotters().length) return; const k = guHeld() ? 1 : .5;   // nobody at the controls: half the rate
+  if (!auto || !spotters().length) return; const k = guHeld() ? 1 : .25;   // nobody at the controls: a quarter of the rate
   guList.forEach((q, i) => {
     q.au -= dt * k; q.look -= dt; if (q.au > 0 || q.look > 0 || q.n < 1) return; q.look = .25;
     const e = guPick(i); if (!e || guFire(i, e.x, .3, e, false) !== 'fire') return; q.au = guRate(q.t);

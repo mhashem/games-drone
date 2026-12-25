@@ -27,6 +27,9 @@ async def test(pg, page, E, ok):
     r = await E('''()=>{const f=(i,d)=>{const G=tgF(33);tgStill('aa',60,{cd:0,hp:1e9});const o=G.launch(i),v=new planck.Vec2(0,0);o.hp=1e9;return T.run(120,()=>{o.b.setPosition(new planck.Vec2(60-d,3));o.b.setLinearVelocity(v);(o.wings||[]).forEach(w=>{w.dead=true;w.b.setPosition(new planck.Vec2(9,9))});return G.s.stat.s>0})};return {bee:f(0,23),racer:f(5,23),near:f(5,15),bee2:f(0,15)}}''')
     ok('anti-air notices a racer from less far, and later', r['bee'] > 0 and r['racer'] == -1 and r['near'] > r['bee2'] * 1.5 > 0, r)
 
+    r = await E('''()=>{const G=tgF(31),a=tgPut('heron',14),b=tgPut('reaper',60),c=tgPut('tb2',90);const led=[a,b,c].map(o=>G.pace(o));G.pnTake('tb2');const free=[a,b,c].map(o=>G.pace(o));b.dead=true;return [led,free,G.pace(a)]}'''); ok('aircraft left alone share one beat; the one you lead keeps its own', r == [[6, 6, .85], [9, 9, 9], 6], r)
+    r = await E('''()=>[true,false].map(led=>{const G=tgF(31);G.auto=true;const o=tgPut('reaper',60);if(!led)G.pnTake('reaper');tgStill('tank',62,{hp:1e9});const s=new Set();T.run(60*24,()=>{o.think=1e9;o.tx=60;G.guList.forEach(q=>q.au=1e9);for(const b of G.bombs)if(b.pn)s.add(b)});G.auto=false;return s.size})'''); ok('the reaper fires its own missiles a third as often when nobody leads it', r[0] == 8 and 3 <= r[1] <= 4, r)
+
     print(' Radar, dome and our guns')
     r = await E('''()=>{const G=tgF(33,{},['radar']);const e=tgStill('fhow',160);T.run(5);const a=G.guFire(2,160,.3,e);e.cd=0;T.run(30);e.cd=1e9;const b=[G.seen(e),G.guFire(2,160,.3,e),G.guShells().length];T.run(60*8);G.guList[2].n=2;const c=G.guFire(2,160,.3,e);return [a,...b,c,e.hp<e.max]}''')
     ok('a gun the radar shows can be shelled with nobody over it, a silent one cannot', r == ['spot', True, 'fire', 1, 'spot', True], r)

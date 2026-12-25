@@ -11,6 +11,7 @@ const PN = {
   tb2: {lv: 31, n: 'بيرقدار', label: 'البيرقدار', key: 'KeyT', col: '#b6f35c', alt: 11.4, vmax: 10, see: 20, hp: .65, home: 17, wait: 45, back: 10,
     ms: 4, hv: 0, cd: 3, rl: 6, rlh: 1, pow: 80, rad: 1.8, vm: 1.4, k: .95,
     lost: 'وقّعوا البيرقدار! بيرجع بسرعة', tip: 'وصل البيرقدار! وقّفو فوق العدو: كل هدف تحت ليزرو بياكل ضربة أقوى بالتلت'}};
+const PN_ALONE = 3;                                                // it takes this many times longer between its own shots while nobody leads it
 const PNK = Object.keys(PN), pnUp = 1.35, pnBase = 20;             // pnUp = damage on a lased target, pnBase = reloads only left of this x
 let pnF = {};                                                     // per aircraft: {o: in the air or null, T: 0 to 1 ready, w: seconds ready on the ground, first}
 const pnFly = k => { const o = pnF[k]?.o; return o && !o.dead ? o : null; };
@@ -58,7 +59,7 @@ function pnArms(o, dt) {
   if (o.x < pnBase) {                                              // missiles first, then the heavy ones
     if (o.ms < d.ms) { o.rl += dt; if (o.rl >= d.rl) { o.rl = 0; o.ms++; } } else if (o.hv < d.hv) { o.rh += dt; if (o.rh >= d.rlh) { o.rh = 0; o.hv++; } }
   } else o.rl = o.rh = 0;
-  if (auto && o.ms > 0 && o.mcd <= 0 && o.y > o.alt - 2) { const e = pnBest(o); if (e) pnFire(o, {e}); }
+  if (auto && o.ms > 0 && o.mcd <= 0 && o.y > o.alt - 2) { const e = pnBest(o); if (e) { pnFire(o, {e}); if (alone(o)) o.mcd *= PN_ALONE; } }
 }
 plug('strike', L => {                                                 // the player tapped L while leading: true if the aircraft's own weapon took it
   const o = act, e = L.e; if (!o?.pn || o.dead || !pnIn(o, e ? e.x : L.x)) return false;

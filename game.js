@@ -193,9 +193,9 @@ function blast(x, y, rad, pow, mine = true, vm = 1) {
   }
   for (const h of houses) h.back = h.back.filter(b => far(h.x + (b.c + .5) * S, (b.r + .5) * S) > rad * .5 || pow < 100);
   hit.forEach(settle);
-  let kills = 0;
+  let kills = 0; const vest = stage(level).vest || 1;             // soldiers in vests: a blast must come closer to them
   if (mine) ens.slice().forEach((e, i) => {
-    const d = e.veh ? Math.max(0, Math.hypot(Math.max(0, Math.abs(e.x - x) - e.w / 2), Math.max(0, y - e.h))) : Math.max(0, far(e.x, e.y + .9) - .3);
+    const d = e.veh ? Math.max(0, Math.hypot(Math.max(0, Math.abs(e.x - x) - e.w / 2), Math.max(0, y - e.h))) : Math.max(0, far(e.x, e.y + .9) - .3) * vest;
     const f = fall(d); if (!f) return;
     if (hurt(e, pow * f * (hidden[i] ? .12 : 1) * (e.veh ? e.soft ? 1 : vm : e.kind === 'shield' && x < e.x && y < e.y + 2 ? (vm > 1.5 ? .5 : .3) : 1) * boost(e), x, y)) kills++;
   });
@@ -220,7 +220,7 @@ function kill(o) { if (o.dead) return; o.dead = true; world.destroyBody(o.b); ce
 
 /* ---------- enemies ---------- */
 function spawn(kind) {
-  const d = EN[kind], hp = d.hp * (1 + (level - 1) * (d.gr || (kind === 'boss' ? .05 : d.veh ? .09 : .06))) * DIFF[diff].hp;
+  const d = EN[kind], hp = d.hp * (1 + (level - 1) * (d.gr || (kind === 'boss' ? .05 : d.veh ? .09 : .06))) * DIFF[diff].hp * (d.air ? 1 : (d.veh ? stage(level).vhp : stage(level).hp) || 1);
   ens.push({kind, ...d, hp, max: hp, x: WORLD + 2, y: 0, st: 'march', cd: rr(.4, 1.4), see: 0, v: rr(.88, 1.12) * (1 + Math.min(.4, (level - 1) * .04)) * (stage(level).sp || 1), ph: R() * 6, stop: rr(11, 17) + (d.veh ? 5 : 0) + (kind === 'boss' ? 4 : 0), aim: Math.PI, home: null, hid: 0, flash: 0, vy: 0, bold: R()});
   if (d.air) Object.assign(ens[ens.length - 1], {y: kind === 'spy' ? 12 : rr(9.8, 11.6), alt: rr(9.8, 11.6), dir: -1, vx: 0, vy: 0, gx: 34});
 }
@@ -494,7 +494,7 @@ const seen = e => e.seen > now;
    Over the base it guards: the zone starts at the base, the closest enemy comes first, and its orders are slower
    while the player is elsewhere (`guardBeat`), so the base still needs the player: at 1.15 the guard alone won nearly every stage. */
 const zone = (h = her) => sees(h) * .8, beat = .85, guardBeat = 3, span = (h = her) => [guard(h) ? -9 : h.x - zone(h), h.x + zone(h)];
-const alone = (h = her) => h !== her ? !h.sel : guard() && act !== her || flyers().some(q => q !== her && q.sel && !q.dead), pace = (h = her) => alone(h) ? guardBeat : beat;   // the guard is slower when the player is not with it
+const alone = (h = her) => h !== her ? !h.sel : guard() && act !== her || flyers().some(q => q !== her && q.sel && !q.dead), pace = (h = her) => alone(h) ? guardBeat * Math.max(1, flyers().filter(q => !q.dead && alone(q)).length) : beat;   // the guard is slower when the player is not with it, and aircraft left alone share one beat: more of them see more, but do not send more
 const need = (i, e) => act?.scout || e.x < 30 || spec(i).cap < 2 ? 1 : 2;   // while the player flies a drone, the last one ready of each type stays for them
 const NAME = {rifle: 'جندي', rpg: 'قاذف', shield: 'درع', jeep: 'جيب', tank: 'دبابة', boss: 'الوحش', fpv: 'درون', spy: 'هيرون العدو'};
 const RANK = {rifle: 10, rpg: 22, shield: 14, jeep: 30, tank: 45, boss: 60, fpv: 34, spy: 40};
@@ -569,6 +569,7 @@ function start(L) {
     run('wave', M, add, q, squads, L);
     t += Math.max(2, 7.5 - L * .5);
   }
+  if (M.gap) queue.forEach(q => q.t *= M.gap);                    // under 1: the squads press on closer together
   // the first squad is already on the field
   queue.slice(0, 3).forEach((q, i) => { spawn(q.k); ens[ens.length - 1].x = 64 + i * 2.2; }); queue.splice(0, 3);
   $('menu').hidden = $('dlg').hidden = $('stg').hidden = true; $('hud').hidden = false; cam = 0; focusX = 20; holdCam = 2;
