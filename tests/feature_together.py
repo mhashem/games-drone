@@ -106,7 +106,8 @@ async def test(pg, page, E, ok):
     r = await E('''()=>{const G=T.G;T.field(12,1,true);T.bare();G.scout(40);T.run(240);const e=T.foe('dart',45,{sp:0});e.y=9;T.run(5);e.y=9;const s=G.scale;G.tap((e.x-G.s.cam)*s.s,innerHeight-(s.band+e.y+1)*s.s);return [G.s.drones.some(d=>d.lock&&d.lock.e===e),G.pops.filter(p=>p.s.includes('undefined')).length]}''')
     ok('a tap on a missile of the enemy heron sends a drone, with a proper name on the label', r == [True, 0], r)
     r = await E('''()=>{const G=T.G,n=()=>Object.values(G.own).reduce((a,b)=>a+b),z=()=>{G.own=Object.fromEntries(Object.keys(G.own).map(k=>[k,0]))};z();G.maxL=3;T.field(3);G.s.queue.length=0;for(let i=0;i<400&&G.s.state==='play';i++)G.tick(1/60);const a=[G.s.state,n()];document.getElementById('dstg').click();const b=[G.s.state,n(),Object.values(JSON.parse(localStorage.getItem('drone-swarm')).up).reduce((a,b)=>a+b)];z();G.maxL=1;return [...a,...b]}''')
-    ok('leaving a won stage for the stage list does not lose the upgrade, and gives it once', r[:5] == ['won', 0, 'menu', 1, 1], r)
+    # it counts from the moment the stage is won, so closing the page there loses nothing either
+    ok('leaving a won stage for the stage list does not lose the upgrade, and gives it once', r[:5] == ['won', 1, 'menu', 1, 1], r)
     r = await E("()=>{const G=T.G;G.start(3);const a=G.hints.length;G.start(1);return [a>0,G.hints.some(h=>h.s.startsWith('حامل الدرع'))]}")
     ok('the shield tip of stage 3 stays in stage 3', r == [True, False], r)
     r = await E("()=>{T.G.stages();const b=document.querySelector('#grid [data-l=\"21\"]').getAttribute('aria-label');return [b,document.getElementById('map').getAttribute('aria-label')]}")
