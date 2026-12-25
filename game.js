@@ -60,10 +60,11 @@ const keys = {}, ptr = {down: false, id: null, x: 0, y: 0, t: 0, moved: 0, mode:
 function fresh() { return {sp: 0, pow: 0, rad: 0, hp: 0, rt: 0, cap: 0, eye: 0, def: 0}; }
 const store = {get() { try { return JSON.parse(localStorage.getItem('drone-swarm') || 'null'); } catch { return null; } }, set(o) { try { localStorage.setItem('drone-swarm', JSON.stringify(o)); } catch {} }};
 const gen = () => Math.min(5, 1 + (level - 1 >> 1));            // visual generation
-const BOOST = {rt: 1};                                            // recharge speed bought at the base (build.js)
+// what gold bought: rt = recharge speed (build.js); lv(i) = level of a drone, air(k) = level of an aircraft (shop.js)
+const BOOST = {rt: 1, lv: () => 0, air: () => 0}, LVP = .12, LVS = .06;   // power and speed for each level of a drone
 function spec(i) {                                               // every level makes each drone faster and stronger
   const d = DR[i], L = level - 1;
-  return {sp: Math.min(d.top || 1e9, d.sp * (1 + (Math.min(L * .04, .4) + up.sp * .12) * (d.gr ?? 1))), pow: d.pow * (1 + L * .06 + up.pow * .2), rad: d.rad * (1 + Math.min(L * .035, .4) + up.rad * .13),
+  return {sp: Math.min(d.top || 1e9, d.sp * (1 + (Math.min(L * .04, .4) + up.sp * .12) * (d.gr ?? 1)) * (1 + LVS * BOOST.lv(i))), pow: d.pow * (1 + L * .06 + up.pow * .2) * (1 + LVP * BOOST.lv(i)), rad: d.rad * (1 + Math.min(L * .035, .4) + up.rad * .13),
     hp: d.hp + (L >> 1) + up.hp * 2, rt: d.rt * DIFF[diff].rt / (1 + L * .02 + up.rt * .25) / BOOST.rt, cap: d.cap + up.cap};
 }
 
@@ -382,7 +383,7 @@ function stepDrone(d, dt) {
   if (d.dead) { if (d.touch > now - .1 || p.y < .5 || d.t > 6) { blastDrone(d, .5); } else if (R() < .5) P('smoke', p.x, p.y, rr(-.5, .5), 1, 1, .5); return; }
   if (ask('drone', d, dt)) return;
   let tx = d.tx, ty = d.ty, ram = false;
-  if (d.lock?.e?.dead && d.i === 4) { const e = ens.filter(e => Math.abs(e.x - p.x) < 16).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0]; if (e) setLock(d, {e}); }
+  if (d.lock?.e?.dead && d.i === 4) { const e = ens.filter(e => Math.abs(e.x - p.x) < 16 && shFair(d, e)).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0]; if (e) setLock(d, {e}); }
   if (d.lock && d.ammo && !d.way.length && msAimed(d, dt)) salvo(d);
   const L = d.lock;
   if (L) {
@@ -422,7 +423,7 @@ function damage(d, n) {
 }
 
 /* ---------- heron: the scout that lifts the fog; its 4 missiles are for self defence only ---------- */
-const HY = 12.9, eyeR = () => 19 * (1 + up.eye * .2) * (stage(level).eye || 1);
+const HY = 12.9, airHp = k => 1 + .25 * BOOST.air(k), airEye = k => 1 + .08 * BOOST.air(k), eyeR = () => 19 * (1 + up.eye * .2) * (stage(level).eye || 1) * airEye('her');   // a level of an aircraft: +25% health, +8% view, more missiles
 /* every aircraft the player can lead: the heron, and those that plug('flyers') returns. Same fields as the heron, and its own
    label (name in tips), lost (tip when shot down), sees() (view to each side), alt, vmax, col, paint(). `sel` = the player leads it, one at a time. */
 const flyers = () => [...(her ? [her] : []), ...run('flyers').flat()], sees = h => h.sees ? h.sees() : eyeR() * (h.sharp ?? 1);   // sharp: a little less from high up (evade.js)
@@ -431,8 +432,8 @@ const lead = d => d.by && !d.by.dead && !d.by.gone ? d.by : her;    // the aircr
 const boost = e => run('boost', e).reduce((a, b) => a * b, 1);      // extra damage on a marked target
 const POST = 14, guard = (h = her) => !!h && !h.dead && h.x < 22;  // its place over the base, where it defends by itself
 function takeOff(tx) {                                           // up it goes; the player's drone and camera stay as they are
-  const o = {x: 3, y: 5, vx: 6, vy: 3, tx, hp: 12 + level, max: 12 + level, scout: 1, dir: 1, flash: 0, t: 0, msl: MSL.n, foe: null, hot: 0, mcd: 0, rl: 0};
-  o.b = {getPosition: () => o, getLinearVelocity: () => ({x: o.vx, y: o.vy})}; her = o; herW = 0; sfx.go();
+  const o = {x: 3, y: 5, vx: 6, vy: 3, tx, hp: Math.round((12 + level) * airHp('her')), scout: 1, dir: 1, flash: 0, t: 0, msl: mslN(), foe: null, hot: 0, mcd: 0, rl: 0};
+  o.max = o.hp; o.b = {getPosition: () => o, getLinearVelocity: () => ({x: o.vx, y: o.vy})}; her = o; herW = 0; sfx.go();
 }
 function scout(x) {                                              // the player takes the heron, and sends it to x if given; a second press sends it home
   if (state !== 'play' || x === undefined && ldCard(her)) return;
@@ -458,18 +459,19 @@ function glide(h, dt) {                                          // one tick of 
   return false;
 }
 const MSL = {n: 4, cd: 1.6, rl: 10, home: 18, rad: 3, vm: 1.6, pow: () => 190 * (1 + (level - 1) * .06 + up.pow * .2)};   // rl = seconds to reload one, only while x < home
-function selfDefend(dt) {                                        // answer whoever shoots at the heron, in automatic and manual alike
-  const h = her; if (!h || h.dead || ldDown(h)) return;
+const mslN = () => MSL.n + BOOST.air('her');
+function selfDefend(dt, h = her) {                               // answer whoever shoots at the heron, in automatic and manual alike
+  if (!h || h.dead || ldDown(h)) return;
   h.mcd -= dt; h.hot -= dt;
-  if (h.msl < MSL.n && h.x < MSL.home) { h.rl += dt; if (h.rl >= MSL.rl) { h.rl = 0; h.msl++; } } else h.rl = 0;
+  if (h.msl < mslN() && h.x < MSL.home) { h.rl += dt; if (h.rl >= MSL.rl) { h.rl = 0; h.msl++; } } else h.rl = 0;
   const e = h.foe; if (!e) return;
   if (e.dead || h.hot <= 0 || !ens.includes(e)) { h.foe = null; return; }
   if (h.msl < 1 || h.mcd > 0) return;
   const due = bombs.reduce((a, b) => a + (b.m && b.e === e ? b.pow * (e.veh ? b.vm : 1) : 0), 0); if (due >= e.hp) return;   // enough on the way already
   h.msl--; h.mcd = MSL.cd;
   bombs.push({m: 1, her: 1, life: 4, t: 9, e, gx: e.x, gy: e.y + 1, x: h.x, y: h.y - .6, vx: h.vx + Math.sign(e.x - h.x) * 5, vy: -4, rad: MSL.rad, pow: MSL.pow(), vm: MSL.vm}); sfx.rocket();
-  if (!h.said) { h.said = 1; pop(h.x, h.y - 2.4, 'الهيرون عم يدافع عن حالو', '#ffd166', 1); }
-  if (!h.msl) tip('خلصوا صواريخ الهيرون. رجّعو فوق القاعدة ليتسلّح', 4);
+  if (!h.said) { h.said = 1; pop(h.x, h.y - 2.4, (h.label || 'الهيرون') + ' عم يدافع عن حالو', '#ffd166', 1); }
+  if (!h.msl) tip(`خلصوا صواريخ ${h.label || 'الهيرون'}. رجّعو فوق القاعدة ليتسلّح`, 4);
 }
 /* live aircraft of ours that can point a target out: {x, y, r (metres seen to each side), dead, name} */
 const spotters = () => [...(her && !her.dead ? [{x: her.x, y: her.y, r: sees(her), name: 'heron', o: her}] : []), ...run('spotters').flat()].filter(q => !ldDown(q.o));   // not one that stands on the ground
@@ -518,7 +520,7 @@ function command(dt, h = her) {
   const G = guard(h), [z0, z1] = span(h), list = evRank(ens.filter(e => NAME[e.kind] && seen(e) && (e.x > z0 && e.x < z1 || e.rev > now && !alone(h))), G);   // evade.js: the most dangerous first
   const idle = drones.filter(d => d.cmd && !d.dead && !d.lock && d !== act && lead(d) === h);
   for (const {e} of list) {
-    if (coming(e) >= e.hp) continue; const fit = suits(e);
+    if (coming(e) >= e.hp || ask('taken', e, h)) continue; const fit = suits(e);
     const near = idle.filter(d => fit.includes(d.i)).sort((a, b) => fit.indexOf(a.i) - fit.indexOf(b.i))[0];
     if (near) { setLock(near, {e}); h.say = 1; return; }
     for (const i of fit) if (level >= DR[i].lv && charge[i] >= need(i, e)) { order(e, i, h); return; }
@@ -675,7 +677,7 @@ const rnd = (c, f, x, y, w, h, r) => { c.fillStyle = f; c.beginPath(); c.roundRe
 function resize() {
   dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr;
   // tabs make the bar taller: the sky must still fit the highest aircraft under the top bar
-  s = Math.max(Math.min(W / 30, H / 19, tabbed() ? (H - 186) / 16.2 : 1e9), 9.5); band = Math.max(3.1 * s, tabbed() ? (W <= 560 && many() ? 194 : 138) : 92) / s; viewW = W / s; makeSky();
+  s = Math.max(Math.min(W / 30, H / 19, tall() ? (H - 186) / 16.2 : 1e9), 9.5); band = Math.max(3.1 * s, tall() ? (W <= 560 && many() ? 194 : 138) : 92) / s; viewW = W / s; makeSky();
 }
 function makeSky() {
   if (!W) return; sky = document.createElement('canvas'); sky.width = W; sky.height = H; const c = sky.getContext('2d'), t = theme, gd = c.createLinearGradient(0, 0, 0, H - band * s);
@@ -701,7 +703,7 @@ function tree(t) {
   else { const r = t.h * .3; disc(g, dark, t.x, t.h * .5, r * 1.25, r * .8); disc(g, dark, t.x - r * .6, t.h * .42, r * .8, r * .55); disc(g, mid, t.x + r * .35, t.h * .56, r * .75, r * .42); }
 }
 function drawDrone(c, i, tier, t, flash, ammo = 3) {
-  if (DR[i].draw) return DR[i].draw(c, i, tier, t, flash, ammo, arguments.length < 6);
+  if (DR[i].draw) return DR[i].draw(c, i, tier, t, flash, ammo, arguments.length < 6);   // racers call shTrim themselves
   const d = DR[i], w = d.hw, col = flash ? '#fff' : d.c, dk = '#2b2433';
   c.save(); const rot = (x, y, r) => { line(c, dk, .07, x, y - .16, x, y + .04); c.globalAlpha = .4; disc(c, '#fff', x, y + .06, r, .055); c.globalAlpha = 1; line(c, dk, .05, x - Math.cos(t * 60) * r, y + .06, x + Math.cos(t * 60) * r, y + .06); };
   const ry = d.hh * .5 + .22;
@@ -718,7 +720,7 @@ function drawDrone(c, i, tier, t, flash, ammo = 3) {
   if (tier > 3) rect(c, '#fff6e6', -w * .35, -.08, .09, .28), rect(c, '#fff6e6', -w * .35 + .16, -.08, .09, .28);
   if (tier > 4) { c.globalAlpha = .75; poly(c, '#5fd8ff', -w * .66, .08, -w * .66 - .45 - R() * .3, 0, -w * .66, -.1); c.globalAlpha = 1; }
   if (Math.sin(t * 9) > 0) disc(c, '#ff4d3d', -w * .5, .24, .06);
-  c.restore();
+  shTrim(c, i, w); c.restore();
 }
 function drawSoldier(e) {
   if (ask('drawFoe', e)) return;
@@ -837,23 +839,23 @@ function drawScout(o = her) {
 function mark(x, y, r, c) { g.strokeStyle = c; g.lineWidth = .11; for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(x, y, r, i * 1.571 + now * 1.5, i * 1.571 + .8 + now * 1.5); g.stroke(); } }
 
 /* ---------- HUD ---------- */
-// the bar under the field. Up to stage 20 it is one row; from 21 on it has tabs. plug('cards', group => html) adds cards to a group.
-const GROUPS = [['air', 'درونز'], ['planes', 'طيارات'], ['guns', 'مدافع'], ['base', 'القاعدة']], tabbed = () => level > 20, many = () => DR.filter(d => level >= d.lv).length > 6;   // many: two rows of drone cards on a narrow screen
-const ICON = {air: '<path d="M3 7h6M15 7h6M6 7v3l4 2h4l4-2V7M10 12v3h4v-3"/>', planes: '<path d="M12 3v18M3 12l9-3 9 3M8 20l4-1.500 4 1.500"/>', guns: '<path d="M4 18a3 3 0 1 0 6 0 3 3 0 1 0-6 0M8 15l11-9 1.500 2L11 17"/>', base: '<path d="M4 20V9l3-2v2l5-3 5 3V7l3 2v11zM10 20v-5h4v5"/>'};
+// the bar under the field. The tabs stand over the cards; up to stage 20 on a wide screen beside them, so that the field keeps its size. plug('cards', group => html) adds cards to a group.
+const GROUPS = [['air', 'درونز'], ['planes', 'طيارات'], ['guns', 'مدافع'], ['base', 'القاعدة'], ['up', 'تطوير']], early = () => level < 21, tall = () => !early() || W <= 560, many = () => DR.filter(d => level >= d.lv).length > 6;   // many: two rows of drone cards on a narrow screen
+const ICON = {air: '<path d="M3 7h6M15 7h6M6 7v3l4 2h4l4-2V7M10 12v3h4v-3"/>', planes: '<path d="M12 3v18M3 12l9-3 9 3M8 20l4-1.500 4 1.500"/>', guns: '<path d="M4 18a3 3 0 1 0 6 0 3 3 0 1 0-6 0M8 15l11-9 1.500 2L11 17"/>', base: '<path d="M4 20V9l3-2v2l5-3 5 3V7l3 2v11zM10 20v-5h4v5"/>', up: '<path d="M12 3l7 7h-4v5H9v-5H5zM6 20h12"/>'};
 const card = (attr, name, color, inner = '') => `<button class="card" ${attr} aria-label="${name}" style="--c:${color}"><canvas width="184" height="92"></canvas><em></em>${inner}<span class="nm">${name}</span><i></i></button>`;
 function group(k) {
-  return (k === 'air' ? DR.map((d, i) => level >= d.lv ? card(`data-i="${i}"`, d.n, d.c) : '').join('') : k === 'planes' ? card('id="her"', 'هيرون', '#5ce0c0', '<span class="ms"><b></b><b></b><b></b><b></b></span>') : '') + run('cards', k).join('');
+  return (k === 'air' ? DR.map((d, i) => level >= d.lv ? card(`data-i="${i}"`, d.n, d.c) : '').join('') : '') + (k === (early() ? 'air' : 'planes') ? card('id="her"', 'هيرون', '#5ce0c0', `<span class="ms">${'<b></b>'.repeat(mslN())}</span>`) : '') + run('cards', k).join('');
 }
 function cards() {
   const G = GROUPS.map(([k, n]) => [k, n, group(k)]).filter(q => q[2]);
-  $('bot').className = tabbed() ? 'tabs' + (many() ? ' many' : '') : '';
-  $('bot').innerHTML = (tabbed() ? `<div id="tabs" role="tablist">${G.map(([k, n]) => `<button data-tab="${k}" role="tab"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${n}<u></u></button>`).join('')}</div>` : '') + `<div id="row">${G.map(q => `<div class="grp" data-g="${q[0]}">${q[2]}</div>`).join('')}<button id="boom">فجّر</button></div>`;
+  $('bot').className = 'tabs' + (early() ? ' early' : many() ? ' many' : '');
+  $('bot').innerHTML = `<div id="tabs" role="tablist">${G.map(([k, n]) => `<button data-tab="${k}" role="tab"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${n}<u></u></button>`).join('')}</div><div id="row">${G.map(q => `<div class="grp" data-g="${q[0]}">${q[2]}</div>`).join('')}<button id="boom">فجّر</button></div>`;
   $('bot').querySelectorAll('[data-i]').forEach(b => { const c = b.querySelector('canvas').getContext('2d'); c.setTransform(54, 0, 0, -54, 92, 50); drawDrone(c, +b.dataset.i, gen(), .4); });
   const c = $('her').querySelector('canvas').getContext('2d'); c.setTransform(36, 0, 0, -36, 96, 56); plane(c, .4);
   run('cardsReady'); tab(bar);
 }
 function tab(k) {
-  bar = k; if (!tabbed()) return;
+  bar = k; $('bot').dataset.bar = k;
   $('bot').querySelectorAll('.grp').forEach(q => q.hidden = q.dataset.g !== k); $('bot').querySelectorAll('[data-tab]').forEach(q => q.setAttribute('aria-selected', q.dataset.tab === k)); run('tab', k);
 }
 const role = (h = her) => ldRole(h) || (!auto || !h || h.dead ? '' : guard(h) ? 'حماية' : 'هجوم');
@@ -862,7 +864,7 @@ function hud() {
   $('hpn').textContent = Math.ceil(base); $('hpb').style.width = base + '%'; $('hpb').style.background = base < 35 ? '#ff6b35' : '#5ce0c0'; $('lv').textContent = 'مرحلة ' + level + ' · ' + DIFF[diff].n; $('sc').textContent = score;
   $('bot').querySelectorAll('[data-i]').forEach(b => { const i = +b.dataset.i, c = charge[i]; b.className = 'card ' + (i === sel ? 'on ' : '') + (c < 1 ? 'no' : ''); b.querySelector('em').textContent = Math.floor(c); b.lastElementChild.style.width = (c >= spec(i).cap ? 0 : c % 1 * 100) + '%'; });
   $('her').className = 'card ' + (act && act === her ? 'on' : her || herT < 1 && !her ? (her ? '' : 'no') : 'new'); run('hud'); $('her').lastElementChild.style.width = her ? ldBar(her) * 100 + '%' : herT < 1 ? herT * 100 + '%' : 0;
-  const ms = her ? her.dead ? 0 : her.msl : herT < 1 ? 0 : MSL.n; $('her').querySelectorAll('.ms b').forEach((b, i) => b.className = i < ms ? 'f' : '');
+  const ms = her ? her.dead ? 0 : her.msl : herT < 1 ? 0 : mslN(); $('her').querySelectorAll('.ms b').forEach((b, i) => b.className = i < ms ? 'f' : '');
   $('her').querySelector('em').textContent = role();
   const C = act?.scout; if (C) { $('boom').className = 'cmd' + (auto ? ' yes' : ''); $('boom').textContent = auto ? 'آلي' : 'يدوي'; $('boom').setAttribute('aria-label', 'قيادة ' + (act.label || 'الهيرون')); return map(); } $('boom').removeAttribute('aria-label');
   $('boom').className = act && !act.scout ? '' : 'no'; $('boom').textContent = act?.ammo ? 'صواريخ' : 'فجّر';
@@ -907,7 +909,7 @@ function hold() {
 }
 function swap() { auto = !auto; const n = act?.label || 'الهيرون'; tip(auto ? `قيادة آلية: ${n} بيختار الدرون وبيبعتها` : `قيادة يدوية: ${n} بيكشف، وإنت بتبعت`, 3); store.set(pack()); hud(); }
 $('bot').addEventListener('click', e => { audio(); const b = e.target.closest('button'); if (!b || state !== 'play') return; if (b.dataset.tab) { tab(b.dataset.tab); return; } if (ask('click', b)) return; if (b.id === 'her') { scout(); return; } if (b.id === 'boom') { if (act?.scout) { swap(); return; } if (act && !act.scout) fire(act); else tip('نقّي درون بالأول', 1.5); return; } const i = +b.dataset.i; sel = i; if (launch(i) && level === 1) tip('ضلّك كابس عالشاشة لتسوقها، أو كبوس على هدف', 4); });
-addEventListener('keydown', e => { if (e.repeat && e.code !== 'Space') return; const k = e.code; if (k === 'Tab' && state === 'play' && tabbed()) { e.preventDefault(); const l = [...document.querySelectorAll('[data-tab]')].map(q => q.dataset.tab); tab(l[(l.indexOf(bar) + 1) % l.length]); return; } if (state === 'play' && ask('key', k)) return; if (/^(Arrow|Space)/.test(k) && state === 'play') e.preventDefault(); if (k === 'KeyP' || k === 'Escape') pause(); if (/^Digit[1-5]$/.test(k)) { audio(); launch(+k[5] - 1); } if (k === 'Space' && state === 'play' && act && !act.scout) fire(act); if (k === 'KeyC' && state === 'play') swap(); if (k === 'KeyH' || k === 'Digit6') { audio(); scout(); } key(k, 1); });
+addEventListener('keydown', e => { if (e.repeat && e.code !== 'Space') return; const k = e.code; if (k === 'Tab' && state === 'play') { e.preventDefault(); const l = [...document.querySelectorAll('[data-tab]')].map(q => q.dataset.tab); tab(l[(l.indexOf(bar) + 1) % l.length]); return; } if (state === 'play' && ask('key', k)) return; if (/^(Arrow|Space)/.test(k) && state === 'play') e.preventDefault(); if (k === 'KeyP' || k === 'Escape') pause(); if (/^Digit[1-5]$/.test(k)) { audio(); launch(+k[5] - 1); } if (k === 'Space' && state === 'play' && act && !act.scout) fire(act); if (k === 'KeyC' && state === 'play') swap(); if (k === 'KeyH' || k === 'Digit6') { audio(); scout(); } key(k, 1); });
 addEventListener('keyup', e => key(e.code, 0)); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; ptr.down = false; });
 function key(k, v) { keys[k] = v; keys.x = (keys.ArrowRight || keys.KeyD || 0) - (keys.ArrowLeft || keys.KeyA || 0); keys.y = (keys.ArrowUp || keys.KeyW || 0) - (keys.ArrowDown || keys.KeyS || 0); }
 mc.addEventListener('pointerdown', e => { audio(); const q = mc.getBoundingClientRect(); const x = (e.clientX - q.left - 8) / (q.width - 16) * (WORLD + 3); if (!ask('mapTap', x)) scout(x); });

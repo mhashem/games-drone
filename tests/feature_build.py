@@ -1,4 +1,4 @@
-"""Gold and base building (build.js), stages 21 and up."""
+"""Gold and base building (build.js), from stage 5 on (gold from stage 1)."""
 import __main__
 BOOSTS = "()=>{if(typeof guBoost==='undefined')window.guBoost={pow:0,rate:0};if(typeof foBoost==='undefined')window.foBoost={dome:0,radar:0}}"
 HELP = '''()=>{const G=T.G;
@@ -14,11 +14,14 @@ async def test(pg, page, E, ok):
     await ready(pg)
 
     print(' Stages 1 to 20')
-    r = await E('''()=>[1,3,8,14,20].map(L=>{T.field(L);const m=T.G.bd.now.m,e=T.foe('tank',60);T.G.hurt(e,1e9,50,1);T.run(5);T.G.hud();const b=JSON.stringify(T.G.guns.gun2||0);
-      return [T.G.bd.now.m-m,document.getElementById('bdGold').hidden,document.querySelectorAll('#tabs,[data-bd]').length,T.G.bdBuy('wall'),T.G.bd.up,T.G.BOOST.rt,b,document.getElementById('top').className].join()})''')
-    ok('no gold, no coin, no tab, nothing to buy before stage 21', r == ['0,true,0,false,false,1,0,'] * 5, r)
-    r = await E('''()=>{const G=T.G,f=own=>{Object.assign(G.bd.own,{wall:own,gun:own,shop:own,art:own,dome:own});T.field(20);return [G.spec(0).rt,Object.keys(G.guns).length,G.bd.up,guBoost.pow,foBoost.dome,G.bd.hp]};const a=f(0),b=f(3);Object.assign(G.bd.own,G.bdZero());return [a,b]}''')
-    ok('a built base changes nothing in stages 1 to 20', r[0] == r[1] and r[0][1:] == [3, False, 0, 0, 0], r)
+    # the rule changed: gold, the coin and the tabs are there from stage 1 on, and the base opens step by step (it used to start at stage 21)
+    r = await E('''()=>[1,4,5,7,8,20].map(L=>{T.field(L);const m=T.G.bd.now.m,e=T.foe('tank',60);T.G.hurt(e,1e9,50,1);T.run(5);T.G.hud();
+      return [T.G.bd.now.m-m,document.getElementById('bdGold').hidden,!!document.querySelector('[data-tab=base]'),[...document.querySelectorAll('[data-bd]')].map(b=>b.dataset.bd).join(),T.G.bar]})''')
+    ok('gold and coin from stage 1 at half pay; repair, wall and gun from 5, workshop from 8, drones tab open', r == [[30, False, L > 4, '' if L < 5 else 'fix,wall,gun' + (',shop' if L > 7 else ''), 'air'] for L in (1, 4, 5, 7, 8, 20)], r)
+    r = await E('''()=>{T.field(4);T.G.bd.now.m=5000;const a=['fix','wall','gun','shop','art','dome'].map(k=>T.G.bdBuy(k));T.field(20);T.G.bd.now.m=5000;return [a,T.G.bdBuy('art'),T.G.bdBuy('dome'),T.G.bd.now.m]}''')
+    ok('nothing of the base is sold before its stage', r == [[False] * 6, False, False, 5000], r)
+    r = await E('''()=>{const G=T.G,f=(L,own)=>{G.maxL=40;Object.assign(G.bd.own,{wall:own,gun:own,shop:own,art:own,dome:own});T.field(L);T.G.draw();return [G.spec(0).rt,Object.keys(G.guns).length,G.bd.up,guBoost.pow,foBoost.dome,G.bd.hp]};const a=[4,5,8,20].map(L=>{const x=f(L,0),y=f(L,3);return [+(x[0]/y[0]).toFixed(2),y[1]-x[1],...y.slice(2)]});Object.assign(G.bd.own,G.bdZero());G.maxL=1;return a}''')
+    ok('a built base works from its stage on and not before; artillery and dome never before 21', r == [[1, 0, False, 0, 0, 0], [1, 1, True, 0, 0, 520], [1.45, 1, True, 0, 0, 520], [1.45, 1, True, 0, 0, 520]], r)
     r = await E('''()=>[0,2].map(d=>{T.field(12,d);T.bare();bdGuns();T.G.base=100;const e=T.foe('rifle',30);T.run(60*40);return [e.x<17.1,e.bdStop===undefined,T.G.s.base<100]})''')
     ok('soldiers walk up to the base as before', r == [[True] * 3] * 2, r)
 
@@ -84,7 +87,7 @@ async def test(pg, page, E, ok):
     r = await E('''()=>{const t=lv=>{let s=0;for(const L of [21,30]){T.G.wing=T.G.auto=false;T.G.diff=1;T.G.bdLend=false;T.G.start(L);T.G.bdLend=true;for(const k of ['wall','gun','shop'])T.G.bd.now[k]=lv;T.G.bdHp=T.G.BD.hp[lv];T.G.bdApply();let n=0;while(T.G.s.state==='play'&&n++<60*400)T.G.tick(1/60);if(T.G.s.state!=='lost')return -1;s+=n/60}return Math.round(s)};return [t(0),t(3)]}'''); ok('a full base holds clearly longer, but never wins alone', 0 < r[0] * 1.25 < r[1], r)
 
     print(' What lasts')
-    r = await E('''()=>{const G=T.G;G.maxL=1;Object.assign(G.bd.own,G.bdZero(),{wall:1,m:900});const own=JSON.stringify(G.bd.own),sum=()=>['wall','gun','shop','art','dome'].reduce((a,k)=>a+G.bd.now[k],0),a=[];for(const L of [21,24,27,30,33,40]){G.start(L);a.push(sum())}const full=JSON.stringify(G.bd.now);G.bd.now.m=5000;G.bdBuy('wall');const same=JSON.stringify(G.bd.own)===own&&JSON.stringify(G.pack().bd)===own;G.start(3);return [a,same,JSON.stringify(G.bd.own)===own,G.bd.lent]}''')
+    r = await E('''()=>{const G=T.G;G.maxL=1;Object.assign(G.bd.own,G.bdZero(),{wall:1,m:900});const own=JSON.stringify(G.bd.own),sum=()=>['wall','gun','shop','art','dome'].reduce((a,k)=>a+G.bd.now[k],0),a=[];for(const L of [21,24,27,30,33,40]){G.start(L);a.push(sum())}const full=JSON.stringify(G.bd.now);G.bd.now.m=5000;G.bdBuy('wall');const same=JSON.stringify(G.bd.own)===own&&JSON.stringify(G.pack().bd)===own;G.start(1);return [a,same,JSON.stringify(G.bd.own)===own,G.bd.lent]}''')
     ok('jumping ahead lends a base that fits the stage; the real one stays as it was', r[0][0] == 1 and r[0] == sorted(r[0]) and r[0][3] in range(9, 13) and r[0][4:] == [15, 15] and r[1:] == [True, True, False], r)
     r = await E('''()=>{const G=T.G,q=L=>{const b=G.bdFloor(G.bdZero(),L);return ['wall','gun','shop','art','dome'].map(k=>b[k])};return [21,22,25,28,40].map(q)}'''); ok('the lent base is balanced', all(max(x) - min(x) <= 1 for x in r[:1] + r[2:]) and r[1][4] == 0, r)
     r = await E('''()=>{const G=T.G;G.maxL=1;Object.assign(G.bd.own,G.bdZero());G.start(5);G.start(26);G.bd.now.m=9000;const g=G.bd.now.gun;G.bdBuy('gun');const a=G.bd.now.gun-g;G.start(26);const b=G.bd.now.gun-g;G.start(27);const c=G.bd.now.gun>g;G.start(30);G.start(26);return [a,b,c,G.bd.now.gun-g,G.bd.own.gun]}'''); ok('the loan lasts over a retry and the next stage, not after another jump', r == [1, 1, True, 0, 0], r)
@@ -99,8 +102,8 @@ async def test(pg, page, E, ok):
 
     await pg.evaluate(__main__.JS); await ready(pg)
     print(' Tip')
-    T21 = 'صار فيك تعمّر القاعدة من تبويب «القاعدة»'
-    r = await E('''t=>{const f=(L,busy)=>{T.field(L);T.G.hints=T.G.hints.filter(h=>h.s===t);let at=0;document.getElementById('tip').hidden=true;T.run(60*24,()=>{if(busy&&T.G.bd.t<20)document.getElementById('tip').hidden=false,document.getElementById('tip').textContent='x';else if(busy)document.getElementById('tip').hidden=true,busy=0;if(bdTip()===t){at=T.G.bd.t;return true}});return +at.toFixed(1)};return [f(21),f(21,1),f(22)]}''', T21); ok('the tip comes 16 s into stage 21, waits for another tip, and only there', r[0] == 16 and 20 <= r[1] < 20.2 and r[2] == 0, r)
+    T5 = 'صار فيك تعمّر القاعدة من تبويب «القاعدة»'
+    r = await E('''t=>{const f=(L,busy)=>{T.field(L);T.G.hints=T.G.hints.filter(h=>h.s===t);let at=0;document.getElementById('tip').hidden=true;T.run(60*24,()=>{if(busy&&T.G.bd.t<20)document.getElementById('tip').hidden=false,document.getElementById('tip').textContent='x';else if(busy)document.getElementById('tip').hidden=true,busy=0;if(bdTip()===t){at=T.G.bd.t;return true}});return +at.toFixed(1)};return [f(5),f(5,1),f(6)]}''', T5); ok('the tip comes 16 s into stage 5, where the base opens, waits for another tip, and only there', r[0] == 16 and 20 <= r[1] < 20.2 and r[2] == 0, r)
 
     print(' Look and layouts')
     r = await E('''()=>{for(const w of [1,2,3])for(const h of [1,.6,.3,.1,0]){bdField(25,{wall:w,gun:w,shop:w,art:w,dome:w});T.G.bdHp=T.G.bd.max*h;T.G.view(12);T.run(1);T.G.draw();T.G.hud();const m=document.getElementById('cv').getContext('2d').getTransform();if(m.b||m.c||m.a!==m.d)return false}return true}'''); ok('every level and every state of the wall draws', r)
@@ -115,7 +118,7 @@ async def test(pg, page, E, ok):
               const t=[...document.querySelectorAll('#top>*')].filter(vis).map(e=>[e.id,e.getBoundingClientRect()]);for(let i=0;i<t.length;i++)for(let j=i+1;j<t.length;j++){const a=t[i][1],b=t[j][1];if(a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1)out.push('over '+t[i][0]+' '+t[j][0])}
               for(const id of ['bdGold','lv']){const e=document.getElementById(id);if(e.scrollWidth>e.clientWidth+1)out.push('text '+id)}
               if(document.getElementById('map').offsetWidth<60)out.push('map '+document.getElementById('map').offsetWidth);
-              const rows=new Set([...document.querySelectorAll('[data-bd]')].map(e=>Math.round(e.getBoundingClientRect().top/8)));if(rows.size>1)out.push('rows');return out}''')
+              const rows=new Set([...document.querySelectorAll('[data-bd]')].map(e=>Math.round(e.getBoundingClientRect().top/8)));if(rows.size>(innerWidth>560?1:2))out.push('rows');return out}''')
         if touch:
             await q.evaluate("()=>{bdField(26,{m:900});T.G.tab('base');T.G.hud()}"); await q.tap('[data-bd=wall]'); await q.tap('[data-bd=gun]')
             if await q.evaluate('[__game.bd.now.wall,__game.bd.now.gun,__game.bd.now.m].join()') != '1,1,400': bad.append('touch')

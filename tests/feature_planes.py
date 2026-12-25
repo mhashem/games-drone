@@ -16,9 +16,9 @@ async def test(pg, page, E, ok):
     await E(HELP)
 
     print(' Stages, take-off, tips')
-    r = await E('''()=>{const bad=[];for(let L=1;L<=20;L++){T.field(L,1,true);T.run(60*8);const G=T.G;if(G.flyers().length!==1||G.flyers()[0]!==G.s.her||Object.keys(G.pnF).length||document.querySelector('[data-pn],#tabs')||G.pnTake('reaper')||G.pnTake('tb2')||G.s.act||G.spotters().length!==1)bad.push(L);G.draw()}return bad}''')
-    ok('stages 1 to 20: no new aircraft, no cards, no tabs, no way to call them', r == [], r)
-    r = await E('''()=>[21,30,31,40,41,47].map(L=>{T.G.start(L);return [...document.querySelectorAll('[data-g=planes] .card')].map(b=>b.id).join()})''')
+    r = await E('''()=>{const bad=[];for(let L=1;L<=20;L++){T.field(L,1,true);T.run(60*8);const G=T.G;if(G.flyers().length!==1||G.flyers()[0]!==G.s.her||Object.keys(G.pnF).length||document.querySelector('[data-pn]')||G.pnTake('reaper')||G.pnTake('tb2')||G.s.act||G.spotters().length!==1)bad.push(L);G.draw()}return bad}''')
+    ok('stages 1 to 20: no new aircraft, no cards, no way to call them', r == [], r)
+    r = await E('''()=>[21,30,31,40,41,47].map(L=>{T.field(L);return [...document.querySelectorAll('[data-g=planes] .card[id]')].map(b=>b.id).join()})''')
     ok('reaper card from 21, bayraktar card from 31, endless stages too', r == ['her,pnreaper'] * 2 + ['her,pnreaper,pntb2'] * 4, r)
     r = await E('''()=>[21,31].map(L=>{T.field(L,1,true);T.G.auto=false;pnStill('rifle',T.G.WORLD-1,{hp:1e9});const t={},free=[];T.run(60*25,()=>{const S=T.G.s;for(const k in T.G.pnF)if(T.G.pnF[k].o&&!t[k])t[k]=S&&T.G.now;if(S.act||S.follow||T.G.flyers().some(o=>o.sel))free.push(1)});const n=T.G.now-25;return [free.length,...Object.keys(t).flatMap(k=>[+(t[k]-n).toFixed(1),Math.round(T.G.pnF[k].o.x)]),T.G.guard()]})''')
     ok('they take off by themselves after 4 s and wait at 30 and 45, not selected, heron on guard', all(x[0] == 0 and x[-1] for x in r) and 3.8 < r[0][1] < 4.3 and abs(r[0][2] - 30) < 3 and 3.8 < r[1][3] < 4.3 and abs(r[1][4] - 45) < 3, r)
