@@ -50,6 +50,9 @@ A feature file adds data (`DR.push`, `Object.assign(EN, ...)`, `DEF.x = ...`, `U
 | `drawBack`, `drawFront`, `map` | / / X, h | before the fog, after the fog, on the mini map |
 | `cards`, `cardsReady`, `tab`, `hud` | group / / k / | bottom bar: groups `air`, `planes`, `guns`, `base` |
 | `click`, `key` | button / code | return true if handled |
+| `flyers` | | return a list of live aircraft objects shaped like the heron (`flyers()` gives all of them) |
+| `aim`, `mapTap` | L / x | a target was tapped while leading an aircraft, the mini map was tapped; return true if handled |
+| `coming`, `boost` | e | return the damage already on its way to e, a damage factor for e (1 = none) |
 | `save`, `load` | / sv | return fields to store / read them back with defaults |
 
 Stages 21 to 40 are in `ST`: `len` is the field length in metres, `WORLD` holds the current one. `spotted(x)` tells if one of our aircraft sees that place.
