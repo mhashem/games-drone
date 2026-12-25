@@ -1,0 +1,55 @@
+# Win share of every player on every stage: tests/sim.js on four processes a job, one table at the end (job "table").
+# Runs on a push to the branch `balance`, or by hand: Actions > balance > Run workflow.
+name: balance
+on:
+  push:
+    branches: [balance]
+  workflow_dispatch:
+    inputs:
+      runs: {description: 'Runs of each stage', default: '10'}
+      patch: {description: 'Code to run inside the game first, to try numbers', default: ''}
+permissions: {contents: read}
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        who: ['off', careless, lead, good]
+        diff: [0, 1, 2]
+    env: {PATCH: "${{ inputs.patch }}", RUNS: "${{ inputs.runs || '10' }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: |
+          for r in 1-10 11-20 21-30 31-40; do node tests/sim.js ${{ matrix.who }} ${{ matrix.diff }} $r $RUNS > out-$r.txt 2>&1 & done; wait
+          cat out-*.txt | tee ${{ matrix.who }}-${{ matrix.diff }}.txt
+          grep -q TOTAL out-31-40.txt
+      - uses: actions/upload-artifact@v4
+        with: {name: "${{ matrix.who }}-${{ matrix.diff }}", path: "${{ matrix.who }}-${{ matrix.diff }}.txt"}
+  campaign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        who: [lead, good]
+    env: {PATCH: "${{ inputs.patch }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: for i in 1 2 3 4; do node tests/sim.js campaign ${{ matrix.who }} 1 2 > out-$i.txt 2>&1 & done; wait; cat out-*.txt | tee campaign-${{ matrix.who }}.txt
+      - uses: actions/upload-artifact@v4
+        with: {name: "campaign-${{ matrix.who }}", path: "campaign-${{ matrix.who }}.txt"}
+  table:
+    needs: [play, campaign]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {path: all, merge-multiple: true}
+      - run: node tests/table.js all/*.txt | tee -a $GITHUB_STEP_SUMMARY
