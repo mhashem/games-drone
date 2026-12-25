@@ -11,6 +11,7 @@ on:
 permissions: {contents: read}
 jobs:
   play:
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[sweep]')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -30,6 +31,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: {name: "${{ matrix.who }}-${{ matrix.diff }}", path: "${{ matrix.who }}-${{ matrix.diff }}.txt"}
   campaign:
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[sweep]')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -46,7 +48,7 @@ jobs:
         with: {name: "campaign-${{ matrix.who }}", path: "campaign-${{ matrix.who }}.txt"}
   table:
     needs: [play, campaign]
-    if: always()
+    if: always() && needs.play.result != 'skipped'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
