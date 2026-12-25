@@ -208,7 +208,7 @@ function bdHud() {
     const look = [q.act, q.lv].join(); if (b.dataset.look !== look) { b.dataset.look = look; bdPaint(k, q); }
     b.dataset.key = key; b.classList.remove('rich', 'poor', 'full', 'fine'); b.classList.add('bd', q.act === 'full' || q.act === 'fine' ? q.act : can ? 'rich' : 'poor');
     const say = q.act === 'full' ? 'كامل' : q.act === 'fine' ? 'سليمة' : String(q.price); b.querySelector('.nm').textContent = q.n; b.querySelector('.bdp bdi').textContent = say;
-    b.setAttribute('aria-label', q.n + '، ' + say + (q.price ? ' ذهب' : '')); b.querySelectorAll('.bdl b').forEach((p, i) => p.className = i < q.lv ? 'f' : '');
+    b.setAttribute('aria-label', q.n + '، ' + say + (q.price && /\d/.test(say) ? ' ذهب' : '')); b.querySelectorAll('.bdl b').forEach((p, i) => p.className = i < q.lv ? 'f' : '');
   }
   $('bot').querySelector('[data-tab=base]')?.classList.toggle('hot', hot && bar !== 'base');
 }
