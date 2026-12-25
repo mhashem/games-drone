@@ -30,6 +30,7 @@
 - The heron carries four heavy missiles, for self defence only. It reloads over the base, one every 10 s.
 - The base wall (`build.js`) stops ground enemies until they break it. Our drones and shells never touch it. Enemy code that hurts the base from the ground must ask `siege` first. A base alone, however strong, must not win a stage.
 - Guided missiles (`missiles.js`) turn at a limited rate and reach a soldier in a house by an open door or window, or through one clean hole in the roof and at most one floor. The house stays up: holes (`h.hole`, `o.gap`) still carry load in `settle()`.
+- The heron, the reaper and the bayraktar land on the strip behind the base (`landing.js`): by themselves only when nobody leads them, by the player with one tap at any time. On the ground nothing hurts them, and they see, command, spot and fire nothing (`ldDown(o)`). They take off when full, when called, or, unless the player holds them, with an enemy within 35 m. No win, loss or restart waits for a landing.
 - Falcon rockets are never guided: they leave along the nose and burst on the first thing they meet. Artillery shells stay plain arcs.
 - The heron, the reaper and the bayraktar climb out of reach by themselves (`evade.js`), weave when shot at and carry 4 flares each, against rockets only. Weaving is for show: it never changes who hits. A rocket fooled by a flare counts as a shot that missed. The player's steering always comes first.
 - The most dangerous target first (`evRank`): a bazooka before a rifle, a tank before a soldier; on guard the closest first, but the worst of those within 8 m. A target the player taps comes before all.
@@ -67,6 +68,8 @@ A feature file adds data (`DR.push`, `Object.assign(EN, ...)`, `DEF.x = ...`, `U
 | `aim`, `mapTap` | L / x | a target was tapped while leading an aircraft, the mini map was tapped; return true if handled |
 | `coming`, `boost` | e | return the damage already on its way to e, a damage factor for e (1 = none) |
 | `save`, `load` | / sv | return fields to store / read them back with defaults |
+
+An aircraft that is landing has `o.ld` (states at the top of `landing.js`). New code that lets an aircraft see, shoot or command must ask `ldDown(o)`; `spotters()` leaves those on the ground out already. The field starts at x = -1 for the camera, except while it looks at the strip (`ldEdge`).
 
 Stages 21 to 40 are in `ST`: `len` is the field length in metres, `WORLD` holds the current one. `spotted(x)` tells if one of our aircraft sees that place.
 

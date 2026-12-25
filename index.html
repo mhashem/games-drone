@@ -154,6 +154,10 @@ h1,h2{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;line-height:1.05;ma
 /* evade.js: flares left, round, across from the missiles */
 .card .fl{position:absolute;top:27px;left:6px;display:grid;grid-template-columns:5px 5px;gap:2px}.fl b{width:5px;height:5px;border-radius:50%;background:#8a7c8f;box-shadow:0 0 0 1px #1a0d20aa}.fl b.f{background:#ffa64d;box-shadow:0 0 0 1px #7d3410,0 0 5px 1px #ff7a2e}
 @media(max-width:560px){.card .fl{left:4px;gap:1.500px}}
+/* landing.js: the button floats at the edge, above where soldiers walk, and moves nothing when it comes */
+#ldB{position:absolute;left:10px;bottom:calc(100% + 96px);width:60px;height:60px;border-radius:18px;padding:0;background:#38203fee;color:var(--ink);box-shadow:inset 0 0 0 1.500px #ffffff40,0 3px 0 #1a0d20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:800 13px/16px Tajawal,sans-serif}#ldB[hidden]{display:none}#ldB:active{transform:translateY(3px)}
+#ldB svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.200;stroke-linecap:round}#ldB .a{fill:currentColor;stroke:none}#ldB.up{background:var(--sun);color:#2a1633}
+#bot .ldn em{font-size:11px;padding:0 4px;color:var(--sun);white-space:nowrap}#bot .ldn>i{background:var(--sun)}@media(max-width:560px){#bot .ldn em{font-size:clamp(9px,2.750vw,11px);left:1px;right:1px;padding:0}}
 /* planes.js cards */
 [data-pn] em{font-size:12px;color:var(--c)}[data-pn] .pm{position:absolute;top:27px;right:6px;display:grid;grid-template-columns:repeat(4,4px);gap:2px}[data-pn] .pm b{width:4px;height:7px;border-radius:2px 2px 1px 1px;background:#ffffff38}[data-pn] .pm .f{background:var(--sun)}[data-pn] .pm .hv{grid-column:span 2;width:10px;height:6px;border-radius:3px}[data-pn] .pm .hv.f{background:var(--hot)}
 @media(max-width:560px){#row,.grp{gap:4px}.grp{flex:1 1 0;display:contents}.grp[hidden]{display:none}.card,#boom{flex:1 1 0;width:0;font-size:12.5px}#boom{font-size:14px}.card canvas{top:20px}#her em,[data-pn] em{right:3px;left:3px;padding:0}#tabs{width:100%}#tabs button{flex:1;justify-content:center;padding:0 4px;gap:4px;font-size:13.5px}}
@@ -171,6 +175,7 @@ h1,h2{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;line-height:1.05;ma
 <script src="planes.js"></script>
 <script src="foes.js"></script>
 <script src="evade.js"></script>
+<script src="landing.js"></script>
 <script src="build.js"></script>
 <script src="main.js"></script>
 </body>

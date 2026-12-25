@@ -20,7 +20,7 @@ const pnSecs = k => PN[k].back * DIFF[diff].rt, pnPow = v => v * (1 + (level - 1
 plug('build', L => { pnF = {}; for (const k of PNK) if (L >= PN[k].lv) pnF[k] = {o: null, T: 1, w: 0, first: true}; });
 plug('flyers', () => PNK.map(k => pnF[k]?.o).filter(Boolean));
 plug('spotters', () => PNK.map(pnFly).filter(Boolean).map(o => ({x: o.x, y: o.y, r: o.sees(), name: o.pn, o})));
-plug('sights', vis => { for (const k of PNK) { const o = pnFly(k); if (o) { const q = o.sees() * cl(o.y / o.alt, .3, 1); vis.push([o.x - q, o.x + q]); } } });
+plug('sights', vis => { for (const k of PNK) { const o = pnFly(k); if (o && !ldDown(o)) { const q = o.sees() * cl(o.y / o.alt, .3, 1); vis.push([o.x - q, o.x + q]); } } });
 
 function pnTakeOff(k, tx) {
   const d = PN[k], hp = Math.round((12 + level) * d.hp), o = {pn: k, scout: 1, x: 3, y: 5, vx: 6, vy: 3, tx, hp, max: hp, dir: 1, flash: 0, t: 0, foe: null, hot: 0, ms: d.ms, hv: d.hv, mcd: 1, tcd: 0, rl: 0, rh: 0, spot: null,
@@ -29,7 +29,7 @@ function pnTakeOff(k, tx) {
   pnF[k].o = o; pnF[k].w = 0; pnF[k].first = false; sfx.go(); return o;
 }
 function pnTake(k, x) {                                          // same as scout() for the heron: take it, send it to x, or on a second press send it home
-  const f = pnF[k], d = PN[k]; if (state !== 'play' || !f) return;
+  const f = pnF[k], d = PN[k]; if (state !== 'play' || !f || x === undefined && ldCard(f.o)) return;
   if (f.o ? f.o.dead : f.T < 1) { tip(d.label + ' عم يتجهّز', 1.4); return; }
   if (x === undefined && f.o && act === f.o) { f.o.tx = d.home; f.o.sel = false; act = follow = null; tip(d.label + ' رجع عالقاعدة يتسلّح', 2.5); return; }
   const o = f.o || pnTakeOff(k, d.wait); if (x !== undefined) o.tx = cl(x, 6, WORLD - 2);
@@ -127,14 +127,14 @@ plug('drawFront', () => {
 plug('map', X => { for (const k in pnF) { const o = pnF[k].o; if (o) { const x = X(o.x), r = k === 'reaper' ? 1.15 : .85; poly(mg, o.col, x - 6 * r * o.dir, 11 - 4 * r, x + 7 * r * o.dir, 11, x - 6 * r * o.dir, 11 + 4 * r); } } });
 
 /* ---------- cards ---------- */
-const pnRole = k => { const o = pnFly(k); if (!o || !auto) return ''; return o.x < pnBase && (o.ms < PN[k].ms || o.hv < PN[k].hv) ? 'تسليح' : guard(o) ? 'حماية' : o.sel ? 'هجوم' : 'دورية'; };
+const pnRole = k => { const o = pnFly(k); if (ldOn(o)) return ldRole(o); if (!o || !auto) return ''; return o.x < pnBase && (o.ms < PN[k].ms || o.hv < PN[k].hv) ? 'تسليح' : guard(o) ? 'حماية' : o.sel ? 'هجوم' : 'دورية'; };
 plug('cards', q => q !== 'planes' ? '' : Object.keys(pnF).map(k => card(`id="pn${k}" data-pn="${k}"`, PN[k].n, PN[k].col, `<span class="pm">${'<b></b>'.repeat(PN[k].ms)}${'<b class="hv"></b>'.repeat(PN[k].hv)}</span>`)).join(''));
 plug('cardsReady', () => { for (const k in pnF) { const c = $('pn' + k).querySelector('canvas').getContext('2d'), z = k === 'reaper' ? 28 : 29; c.setTransform(z, 0, 0, -z, 80, 52); pnDraw(c, k, .4, false, 0, 0); } });
 plug('hud', () => {
   for (const k in pnF) {
     const b = $('pn' + k), f = pnF[k], o = f.o, d = PN[k]; if (!b) continue; const down = o ? o.dead : f.T < 1, full = !o && !down;
     b.className = 'card ' + (o && act === o ? 'on' : down ? 'no' : o ? '' : 'new');
-    b.lastElementChild.style.width = (o ? Math.max(0, o.hp / o.max) * 100 : f.T < 1 ? f.T * 100 : 0) + '%';
+    b.lastElementChild.style.width = (o ? ldBar(o) * 100 : f.T < 1 ? f.T * 100 : 0) + '%';
     b.querySelector('em').textContent = !o && down ? Math.ceil((1 - f.T) * pnSecs(k)) + ' ث' : pnRole(k);
     b.querySelectorAll('.pm b').forEach((q, i) => q.classList.toggle('f', full || !!o && !o.dead && (i < d.ms ? i < o.ms : i - d.ms < o.hv)));
   }
