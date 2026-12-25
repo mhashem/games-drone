@@ -36,8 +36,8 @@ run(`{ const a = ${process.env.SET || '{}'}, m = ${process.env.MUL || '{}'}; for
 if (process.env.PATCH) run(process.env.PATCH);
 let botText = fs.readFileSync(path.join(__dirname, 'bot.js'), 'utf8'); for (const q of (process.env.BOT || '').split(';;').filter(Boolean)) { const [a, b] = q.split('=>>'); if (!botText.includes(a)) throw Error('BOT: not in bot.js: ' + a); botText = botText.replace(a, b); }
 const bot = run(botText), [,, who = 'lead', Ds = '1', Ls = '21-40', reps = '1'] = process.argv;
-if (who === 'edge') { edge(Ds, +Ls || 1, reps.split(','), +process.argv[6] || 10); process.exit(); }
-if (who === 'campaign') { campaign(Ds, +Ls || 1, +reps); process.exit(); }
+if (who === 'edge') { edge(Ds, +Ls, reps.split(','), +process.argv[6] || 10); process.exit(); }
+if (who === 'campaign') { campaign(Ds, +Ls, +reps); process.exit(); }
 /* the strength k (ST.k in game.js, on top of what is there) at which this player wins half of the games: up after a win, down after a loss, smaller steps each time */
 function edge(who, D, sets, n) {
   for (const set of sets) {
