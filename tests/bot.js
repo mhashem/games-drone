@@ -5,7 +5,7 @@
      careless  every 3 s sends any drone that is ready at the closest enemy; twice a minute buys the cheapest thing on offer; leads nothing
      lead      every 1.5 s steers one aircraft over the front; now and then buys the cheapest thing on offer
      good      every 1.3 s does the most useful thing: repairs, lands a hurt or empty aircraft, takes the one that is needed,
-               steers, taps the worst enemy, spends gold with a plan */
+               steers, taps the worst enemy, points the guns, spends gold with a plan */
 ([L, D, who, cap, keep]) => {
   const G = __game, EVERY = {off: 0, careless: 180, lead: 90, good: 80}[who]; G.wing = G.auto = true; G.diff = D;
   if (!keep) { G.maxL = 1; G.own = Object.fromEntries(Object.keys(G.own).map(k => [k, 0])); Object.assign(G.bd.own, G.bdZero()); Object.assign(G.sh.own, G.shZero()); }
@@ -41,6 +41,15 @@
     }
     return false;
   };
+  const shell = () => {                                          // a loaded gun on enemy artillery, a tank or a crowd: its card, then the target
+    if (!G.guList) return false;
+    for (const i of G.guList.map((q, i) => i).reverse()) {
+      const q = G.guList[i]; if (q.n < 1) continue;
+      const v = ground().filter(e => G.spotted(e.x) && e.x > q.t.min + 6 && e.x < G.guMax(q.t) && G.coming(e) < e.hp && e.st !== 'hide').map(e => [e, e.arty || e.kind === 'boss' ? 9 : e.veh && e.kind !== 'jeep' ? 6 : ground().filter(p => !p.veh && Math.abs(p.x - e.x) < q.t.rad * .7).length]).sort((a, b) => b[1] - a[1])[0];
+      if (v && v[1] >= 4 && G.guFire(i, v[0].x, .3, v[0]) === 'fire') return true;
+    }
+    return false;
+  };
   const good = () => {
     turn++; const o = held(), v = ground().filter(e => !e.arty), near = v.length ? Math.min(...v.map(e => e.x)) : W, guns = ground().filter(e => e.arty), aa = ground().filter(e => e.kind === 'aa');
     if (S().base < 60 && G.bdHas('fix') && G.bdCan('fix')) { G.bdBuy('fix'); return; }
@@ -55,6 +64,7 @@
       x = Math.max(8, Math.min(W - 8, x)); if (Math.abs(o.tx - x) > 6 && turn % 2) { o.tx = x; return; }
     }
     if (turn % 8 === 0 && buy((a, b) => b.v - a.v)) return;
+    if (turn % 3 === 0 && shell()) return;
     if (!tapWorst()) buy((a, b) => b.v - a.v);
   };
   const act = {careless, lead, good}[who];

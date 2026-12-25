@@ -6,7 +6,7 @@
    ms / hv = guided missiles / heavy bombs, cd = seconds between its own shots, rl / rlh = seconds to reload one over the base. */
 const PN = {
   reaper: {lv: 21, n: 'ريبر', label: 'الريبر', key: 'KeyR', col: '#8fc4ff', alt: 14.5, vmax: 20, see: 30, hp: 1.8, home: 9, wait: 30, back: 30,
-    ms: 8, hv: 2, cd: 2.5, rl: 8, rlh: 20, pow: 200, rad: 2.6, vm: 1.6, bpow: 430, brad: 5, bvm: 1.8, k: 1.2,
+    ms: 8, hv: 2, cd: 2.5, rl: 8, rlh: 20, pow: 165, rad: 2.6, vm: 1.6, bpow: 430, brad: 5, bvm: 1.8, k: 1.2,
     lost: 'وقّعوا الريبر! بدّو نص دقيقة ليرجع', tip: 'وصل الريبر! خدو من «طيارات» لقدّام، بيصيد المدرّعات لحالو', use: 'كبسة على الوحش أو على بيت بترمي قنبلة تقيلة'},
   tb2: {lv: 31, n: 'بيرقدار', label: 'البيرقدار', key: 'KeyT', col: '#b6f35c', alt: 11.4, vmax: 10, see: 20, hp: .65, home: 17, wait: 45, back: 10,
     ms: 4, hv: 0, cd: 3, rl: 6, rlh: 1, pow: 80, rad: 1.8, vm: 1.4, k: .95,

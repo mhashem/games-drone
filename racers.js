@@ -6,8 +6,8 @@
    Extra fields in DR: rc = racer, acc = strongest push (m/s2), gr = share of the speed upgrades it gets, top = speed limit,
    lim = metres at which the enemy can notice it (others 19), nt = how fast the enemy notices it (others 1), hz = pitch of the buzz. */
 DR.push(
-  {n: 'برق', c: '#45bdff', d: '#1c5fa8', sp: 42, rad: 1.5, pow: 56, hw: .17, hh: .44, hp: 2, cap: 5, rt: 2.2, lv: 21, vm: .8, rc: 1, acc: 170, gr: .25, top: 60, lim: 13, nt: .5, hz: 1.9, draw: rcDraw, info: 'أسرع درون عنّا. للجنود والمدافع البعيدة'},
-  {n: 'سهم', c: '#e6ecf7', d: '#66748f', sp: 34, rad: 1.3, pow: 90, hw: .13, hh: .58, hp: 4, cap: 3, rt: 5, lv: 26, vm: 2.2, rc: 1, acc: 120, gr: .25, top: 52, lim: 15, nt: .6, hz: 1.6, draw: rcDraw, info: 'بيخرق المدرّعات وبيكسر الباب وبيكمّل. كل ما كان أسرع ضربتو أقوى'},
+  {n: 'برق', c: '#45bdff', d: '#1c5fa8', sp: 42, rad: 1.5, pow: 56, hw: .17, hh: .44, hp: 2, cap: 4, rt: 3, lv: 21, vm: .8, rc: 1, acc: 170, gr: .25, top: 60, lim: 13, nt: .5, hz: 1.9, draw: rcDraw, info: 'أسرع درون عنّا. للجنود والمدافع البعيدة'},
+  {n: 'سهم', c: '#e6ecf7', d: '#66748f', sp: 34, rad: 1.3, pow: 90, hw: .13, hh: .58, hp: 4, cap: 2, rt: 6.5, lv: 26, vm: 2.2, rc: 1, acc: 120, gr: .25, top: 52, lim: 15, nt: .6, hz: 1.6, draw: rcDraw, info: 'بيخرق المدرّعات وبيكسر الباب وبيكمّل. كل ما كان أسرع ضربتو أقوى'},
   {n: 'رعد', c: '#b4ea3d', d: '#5d8a1c', sp: 30, rad: 1.6, pow: 58, hw: .15, hh: .31, hp: 2, cap: 2, rt: 7, lv: 32, vm: .9, rc: 1, acc: 120, gr: .25, top: 48, lim: 16, nt: .7, hz: 1.75, draw: rcDraw, info: 'تلاتة بكبسة وحدة، كل وحدة على هدف'});
 const RC_DOOR = 22, RC_DIVE = 15, RC_LOW = 7;                    // speed through a door or window, distance where the dive starts, cruising height
 let rcTrails = [];
