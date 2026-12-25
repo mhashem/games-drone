@@ -133,3 +133,4 @@ async def test(pg, page, E, ok):
     ok('a pause (also when the page goes to the background) saves the gold of the stage', r == ['pause', 500, 'play'], r)
     r = await E('''()=>[1,22].map(m=>{const G=T.G;G.maxL=m;T.field(21);G.s.queue.length=0;for(let i=0;i<400&&G.s.state==='play';i++)G.tick(1/60);G.maxL=1;return [G.s.state,document.getElementById('dp').textContent.includes('ذهب تجربة')]})''')
     ok('after a jump ahead the win screen says that its gold is only on loan', r == [['won', True], ['won', False]], r)
+    await E('()=>{const G=T.G;G.maxL=1;Object.assign(G.bd.own,G.bdZero());G.start(1)}')   # the next files start from an empty save, as before
