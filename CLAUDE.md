@@ -12,7 +12,7 @@
 ## Definition of done
 
 - Each feature adds checks to `tests/test_game.py`: that it works, that it does nothing when it should not, and its edges (dead target, empty ammo, stage end, restart).
-- `python3 tests/test_game.py quick` passes while working. `python3 tests/test_game.py` (20 stages x 3 difficulties, about 4 minutes) passes before every push.
+- `python3 tests/test_game.py quick` passes while working. `python3 tests/test_game.py` (20 stages x 3 difficulties, about 8 minutes) passes before every push.
 - Look at a screenshot of anything drawn, at desktop size and at 390x780.
 - A bug that was found gets a check that would have caught it.
 
@@ -23,6 +23,9 @@
 - Every drone can fly into houses by the door or the window. Houses need two or more hammers to open a wall.
 - Bee is for soldiers, hammer for armour, falcon fires rockets from above and then dives.
 - The heron leads: the player steers it, it picks the drone for each target in its zone and sends it.
+- Left over the base, the heron defends it by itself while the player fights at the front. Its orders are slower then (`guardBeat`): on medium, a player who does nothing must not win the war.
+- The heron carries four heavy missiles, for self defence only. It reloads over the base, one every 10 s.
+- No stage may stall: every enemy must end up within reach (see 'No stalemates' in the tests).
 - All 20 stages stay open (`OPEN = true`) until the owner says otherwise.
 - Old saves in `localStorage` (`drone-swarm`) must keep loading: new fields need a default.
 

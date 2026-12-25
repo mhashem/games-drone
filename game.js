@@ -28,7 +28,7 @@ const EN = {
 const DEF = {gun: {lv: 3, x: 8.6, y: 1.75, n: 'رشاش أرضي', info: 'بيرشّ الجنود اللي بيقرّبوا'}, ciws: {lv: 7, x: 6.6, y: 3.35, n: 'مضاد درونات', info: 'بيوقّع درونات العدو'}, sam: {lv: 10, x: 2, y: 3.2, n: 'دفاع جوي صاروخي', info: 'بيضرب هيرون العدو'}};
 // difficulty changes numbers and strength only: the enemy's aim stays at 3 in 10 on every setting
 const OPEN = true;                                               // every stage can be picked, for testing; false = unlock one by one
-const DIFF = [{n: 'سهل', num: .75, hp: .85, rt: .8, dmg: .6}, {n: 'وسط', num: 1, hp: 1, rt: 1, dmg: 1}, {n: 'صعب', num: 1.3, hp: 1.2, rt: 1.1, dmg: 1.4}];
+const DIFF = [{n: 'سهل', num: .85, hp: .9, rt: .8, dmg: .6}, {n: 'وسط', num: 1.55, hp: 1.2, rt: 1, dmg: 1}, {n: 'صعب', num: 1.95, hp: 1.35, rt: 1.2, dmg: 1.4}];
 // stages: num = crowd size, tank/jeep = extra vehicles per squad, rpg/sh = share of the squad, hs = houses, eye = how far you can see, sp = speed
 const ST = [
   {n: 'أول موجة'}, {n: 'صواريخ عالكتف', rpg: .4}, {n: 'حيطان من حديد', sh: .45}, {n: 'سباق الجيبات', jeep: 1, num: .8}, {n: 'الوحش', boss: 1, num: .8},
@@ -250,7 +250,7 @@ function shoot(e, mx, my, d, rocket) {
 function stepFoe(e, dt) {                                        // enemy aircraft; e.y + 1 is the middle of the body
   e.t = (e.t || 0) + dt; const px = e.x, py = e.y;
   if (e.kind === 'spy') {
-    if (Math.abs(e.x - e.gx) < 2) e.gx = e.gx > 40 ? 33 : 54;
+    if (Math.abs(e.x - e.gx) < 2) e.gx = e.gx > 40 ? 24 : 54;
     e.vx += cl(Math.sign(e.gx - e.x) * e.sp - e.vx, -5 * dt, 5 * dt); e.x += e.vx * dt; e.y = 12 + Math.sin(e.t) * .25; e.dir = Math.sign(e.vx) || -1;
     if (e.cd < 0 && e.x < 62) { e.cd = rr(7, 9); spawn('dart'); const d = ens[ens.length - 1]; d.x = e.x - 1; d.y = e.y - 1; sfx.rocket(); }
     return;
@@ -274,9 +274,9 @@ function defend(dt) {
     if (q.cd > 0 || Math.abs(want - q.a) > .12) continue;
     if (k === 'sam') { q.cd = 6 / mul(q); q.fl = .2; bombs.push({m: 1, life: 6, t: 9, e, gx: e.x, gy: e.y + 1, x: q.x + .6, y: q.y + 1.3, vx: 6, vy: 16, rad: 2.2, pow: 50 * mul(q), vm: 1, sam: 1}); sfx.rocket(); continue; }
     q.burst++; q.cd = k === 'gun' ? .11 : .06; if (q.burst >= (k === 'gun' ? 10 : 16)) { q.burst = 0; q.cd = k === 'gun' ? 2.1 : 1; }
-    const hit = R() < (k === 'gun' ? .4 : .28), a = q.a + (hit ? 0 : rr(-.07, .07)), mx = q.x + Math.cos(q.a) * 1.2, my = q.y + Math.sin(q.a) * 1.2, D = d(e);
+    const hit = R() < (k === 'gun' ? .4 : .36), a = q.a + (hit ? 0 : rr(-.07, .07)), mx = q.x + Math.cos(q.a) * 1.2, my = q.y + Math.sin(q.a) * 1.2, D = d(e);
     shots.push({x: mx, y: my, vx: Math.cos(a) * 70, vy: Math.sin(a) * 70, sp: 70, d: null, t: D / 70, mine: 1}); q.fl = .04; sfx.gun();
-    if (hit) hurt(e, (k === 'gun' ? 9 : 7) * mul(q) * (e.veh ? .3 : e.kind === 'shield' ? .4 : 1), e.x - .3, mid(e));
+    if (hit) hurt(e, (k === 'gun' ? 9 : 10) * mul(q) * (e.veh ? .3 : e.kind === 'shield' ? .4 : 1), e.x - .3, mid(e));
   }
 }
 function drawGuns() {
@@ -312,12 +312,12 @@ function stepEnemy(e, dt) {
     if (Math.abs(e.tx - e.x) < .12) { e.st = e.fl ? 'climb' : 'hide'; e.hid = rr(12, 20); }
   } else if (e.st === 'climb') { e.y += 3.4 * dt; e.ph += dt * 9; if (e.y >= 4 * S) { e.y = 4 * S; e.st = 'hide'; } }
   else if (e.st === 'hide') {
-    if (!near) e.hid -= dt;
+    e.hid -= near ? dt * .4 : dt;                                // a drone hovering outside keeps them in longer, never for good
     if (e.y > 1 && !e.home.g[Math.floor((e.x - e.home.x) / S) + ',' + (Math.round(e.y / S) - 1)]) { e.st = 'fall'; e.vy = 0; }
     else if (e.hid < 0 || e.home.left < .4) { if (e.y > 0) { e.y = Math.max(0, e.y - 3.4 * dt); } else { e.st = 'march'; e.bold = Math.max(e.bold, .5); e.home = e.bold > .69 ? null : e.home; } }
   } else if (e.st === 'fall') { e.vy -= 12 * dt; e.y += e.vy * dt; if (e.y <= 0) { e.y = 0; e.st = 'march'; if (hurt(e, 34, e.x, -1)) return; } }
   else if (e.x > e.stop) {
-    const wait = near && e.see > .4 && !e.veh && e.kind !== 'shield' && nd < 9;
+    const wait = near && e.see > .4 && !e.veh && e.kind !== 'shield' && nd < 9 && (e.held = (e.held || 0) + dt) < 5;   // stops to shoot, but a hovering drone cannot pin it forever
     if (!wait) { e.x -= e.sp * e.v * dt; e.ph += dt * (e.veh ? e.sp * 1.6 : 7.5); e.walk = 1; } else e.walk = 0;
     e.dir = -1;
   } else e.walk = 0;
@@ -433,7 +433,7 @@ function stepScout(dt) {
   const want = cl((h.tx - h.x) * 1.3, -15, 15) + Math.sin(h.t * .7) * 1.4;
   h.vx += cl(want - h.vx, -14 * dt, 14 * dt); h.vy = (HY + Math.sin(h.t * 1.3) * .2 - h.y) * 1.6; h.x += h.vx * dt; h.y += h.vy * dt; if (Math.abs(h.vx) > 2.2) h.dir = Math.sign(h.vx);
 }
-const MSL = {n: 4, cd: 1.6, rl: 4, home: 18, rad: 3, vm: 1.6, pow: () => 190 * (1 + (level - 1) * .06 + up.pow * .2)};   // rl = seconds to reload one, only while x < home
+const MSL = {n: 4, cd: 1.6, rl: 10, home: 18, rad: 3, vm: 1.6, pow: () => 190 * (1 + (level - 1) * .06 + up.pow * .2)};   // rl = seconds to reload one, only while x < home
 function selfDefend(dt) {                                        // answer whoever shoots at the heron, in automatic and manual alike
   const h = her; if (!h || h.dead) return;
   h.mcd -= dt; h.hot -= dt;
@@ -466,7 +466,7 @@ const seen = e => e.seen > now;
    3. pick the drone that suits the target, reusing one that is already in the air if it can.
    Over the base it guards: the zone starts at the base, the closest enemy comes first, and its orders are slower
    while the player is elsewhere (`guardBeat`), so the base still needs the player: at 1.15 the guard alone won nearly every stage. */
-const zone = () => eyeR() * .8, beat = 1.15, guardBeat = 2.1, span = () => [guard() ? -9 : her.x - zone(), her.x + zone()];
+const zone = () => eyeR() * .8, beat = .85, guardBeat = 3, span = () => [guard() ? -9 : her.x - zone(), her.x + zone()];
 const alone = () => guard() && act !== her, pace = () => alone() ? guardBeat : beat;   // the guard is slower when the player is not with it
 const need = (i, e) => act === her || e.x < 30 || spec(i).cap < 2 ? 1 : 2;   // while the player flies a drone, the last one ready of each type stays for them
 const NAME = {rifle: 'جندي', rpg: 'قاذف', shield: 'درع', jeep: 'جيب', tank: 'دبابة', boss: 'الوحش', fpv: 'درون', spy: 'هيرون العدو'};
