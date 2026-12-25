@@ -74,12 +74,14 @@ async def main(quick):
             ok('enemy hidden, then revealed by the heron, then hidden again', r[:3] == [False, True, False], r)
             # no houses: a wall between them can keep the shooters from ever seeing the heron
             # msl = 0: with its own missiles the heron now wins this fight; this check is about falling and coming back
-            r = await E('''()=>{const S=T.field(4);T.bare();T.foe('rpg',60,{sp:0});T.foe('jeep',63,{sp:0});T.G.scout(60);T.G.s.her.msl=0;const n=T.run(60*90,()=>!T.G.s.her);const a=T.G.s.herT;T.run(60*20);return [n>0,a,T.G.s.herT]}''')
+            # pin = 1: it stays at its normal height; since evade.js it climbs out of their reach (tests/feature_evade.py)
+            r = await E('''()=>{const S=T.field(4);T.bare();T.foe('rpg',60,{sp:0});T.foe('jeep',63,{sp:0});T.G.scout(60);T.G.s.her.msl=0;T.G.s.her.pin=1;const n=T.run(60*90,()=>!T.G.s.her);const a=T.G.s.herT;T.run(60*20);return [n>0,a,T.G.s.herT]}''')
             ok('heron can be shot down and comes back', r[0] and r[1] < .1 and r[2] == 1, r)
 
             print('Heron missiles')
-            # window.H(L, x, auto): heron parked at x, no houses, no base guns. mis() = its missiles in flight. watch() counts launches and the gaps between them
-            await E('''()=>{const G=T.G;window.heronAt=(L,x=60,auto=false,d=1)=>{T.field(L,d,auto);T.bare();for(const q in G.guns)delete G.guns[q];G.scout(x);const h=G.s.her;h.x=x;h.y=12.9;h.vx=0;if(auto)h.think=1e9;return h};
+            # window.H(L, x, auto): heron parked at x, no houses, no base guns. mis() = its missiles in flight. watch() counts launches and the gaps between them.
+            # pin: it holds its normal height, so that they keep shooting at it; the climb has its own checks in tests/feature_evade.py
+            await E('''()=>{const G=T.G;window.heronAt=(L,x=60,auto=false,d=1)=>{T.field(L,d,auto);T.bare();for(const q in G.guns)delete G.guns[q];G.scout(x);const h=G.s.her;h.x=x;h.y=12.9;h.vx=0;h.pin=1;if(auto)h.think=1e9;return h};
               window.mis=()=>G.bombs.filter(b=>b.her);window.watch=(n,f)=>{const seen=new Set(),at=[],on=[];T.run(n,()=>{for(const b of mis())if(!seen.has(b)){seen.add(b);at.push(G.now);on.push(b.e)}return f&&f()});return {n:at.length,gap:Math.min(...at.slice(1).map((t,i)=>t-at[i])),on}}}''')
             r = await E("()=>{const a=heronAt(6).msl;T.G.s.her.msl=1;T.G.s.her.hp=0;T.G.damage(T.G.s.her,1);T.run(60*30,()=>!T.G.s.her&&T.G.s.herT===1);T.G.scout(40);return [a,T.G.s.her.msl]}"); ok('4 missiles on every launch, also after it was shot down', r == [4, 4], r)
             r = await E("()=>[false,true].map(a=>{const h=heronAt(8,60,a),e=T.foe('rpg',62,{sp:0});const w=watch(60*12,()=>e.dead);return [e.dead||false,w.n,w.on[0]===e,h.msl,T.G.s.drones.length]})"); ok('it shoots back at the shooter by itself, automatic and manual', r == [[True, 1, True, 3, 0]] * 2, r)
