@@ -32,17 +32,7 @@ const field=(L,d=1,auto=false)=>{G.auto=G.wing=auto;G.diff=d;G.even=true;G.bdLen
 const foe=(k,x,o={})=>{G.spawn(k);const e=G.s.ens[G.s.ens.length-1];Object.assign(e,{x},o);return e};
 const bare=()=>{G.s.houses.length=0;[...G.s.cells].forEach(c=>G.kill(c))};
 return {G,clear,run,field,foe,bare}})()'''
-BOT = '''([L,D,gap,smart,off])=>{const G=__game;G.even=false;G.wing=true;G.auto=gap===0;G.diff=D;G.start(L);let n=0,mx=0,bad=0,kinds={};
- while(G.s.state==='play'&&n<60*400){const S=G.s;
-  if(n%60===0){const v=S.ens.filter(e=>G.seen(e)&&!e.air).map(e=>e.x);if(!off&&(S.her?!S.her.dead&&S.act!==S.her:S.herT>=1))G.scout();if(!off&&S.her)S.her.tx=Math.min(100,v.length?Math.min(...v)+4:S.her.x+12);
-   for(const e of S.ens){kinds[e.kind]=1;if(!isFinite(e.x+e.y+e.hp))bad++;}for(const d of S.drones){const p=d.b.getPosition();if(!isFinite(p.x+p.y))bad++;}for(const c of S.cells){const p=c.b.getPosition();if(!isFinite(p.x+p.y))bad++;}if(!isFinite(S.base+S.score))bad++;}
-  if(gap&&n%gap===0){const un=S.ens.filter(x=>G.seen(x)&&!S.drones.some(d=>d.lock&&d.lock.e===x)).sort((a,b)=>a.x-b.x);const q=un[0];
-   if(q){let o=q.veh?[1,4,3,2]:q.kind=='shield'?[4,2,3,1,0]:[0,2,4,3,1];if(!smart)o.sort(()=>Math.random()-.5);for(const i of o){if(S.charge[i]>=1&&L>=G.DR[i].lv){G.launch(i,{e:q});break;}}}}
-  if(n%240===0)G.draw();
-  const a=performance.now();G.tick(1/60);mx=Math.max(mx,performance.now()-a);n++;}
- const S=G.s;return {L,D,state:S.state,secs:n/60|0,base:Math.round(S.base),s:S.stat.s,h:S.stat.h,k:S.stat.k,mx:Math.round(mx),bad,kinds:Object.keys(kinds)}}'''
-
-PLAY = open(os.path.join(ROOT, 'tests', 'bot.js')).read()   # the players of stages 21 to 40, shared with tests/sim.js
+PLAY = open(os.path.join(ROOT, 'tests', 'bot.js')).read()   # the players, shared with tests/sim.js
 async def main(quick):
     async with async_playwright() as p:
         b = await p.chromium.launch(); errs = []
@@ -237,7 +227,12 @@ async def main(quick):
             ok('999 of 1000 physics ticks under 34 ms, on the slowest stage', min(worst[0], again) < 34, [worst, again])
             # one game a stage, so the limits are wide; the exact shares are in README.md, measured with tests/sim.js
             print('Balance'); off, careless, lead = [await war(w, 1, every) for w in ('off', 'careless', 'lead')]
-            BALANCE_CHECKS
+            n = [won(off, 1, 20), won(off, 21, 40)]; ok('medium, hands off: the war is lost (at most 6 of the first 20 stages, 1 of the last 20)', n[0] <= 6 and n[1] <= 1, n)
+            n = [won(careless, 1, 20), won(careless, 21, 40)]; ok('medium, slow and careless: about half of the first 20 stages, a few of the last 20', 6 <= n[0] <= 16 and 1 <= n[1] <= 10, n)
+            n = [won(lead, 1, 20), won(lead, 21, 40)]; ok('medium, leading one aircraft: most of the first 20, two thirds of the last 20', n[0] >= 15 and 9 <= n[1] <= 18, n)
+            n = [won(good[1], 1, 20), won(good[1], 21, 40)]; ok('medium, a good player can win everywhere', n[0] >= 18 and n[1] >= 17, n)
+            n = [won(good[0]), won(good[2])]; ok('a good player wins on easy, and can win on hard', n[0] >= 38 and n[1] >= 26, n)
+            long = [r for q in [*good, off, careless, lead] for r in q if r['state'] == 'won' and not 30 <= r['secs'] <= 390]; ok('a stage that is won takes between half a minute and six and a half', not long, long[:3])
         ok('no script errors', not errs, errs[:3]); await b.close()
     print(f'\n{count - len(fails)}/{count} passed' + (', FAILED: ' + ', '.join(fails) if fails else '')); sys.exit(bool(fails))
 asyncio.run(main('quick' in sys.argv or bool(only)))

@@ -38,6 +38,8 @@
 - Falcon rockets are never guided: they leave along the nose and burst on the first thing they meet. Artillery shells stay plain arcs.
 - The heron, the reaper and the bayraktar climb out of reach by themselves (`evade.js`), weave when shot at and carry 4 flares each, against rockets only. Weaving is for show: it never changes who hits. A rocket fooled by a flare counts as a shot that missed. The player's steering always comes first.
 - The most dangerous target first (`evRank`): a bazooka before a rifle, a tank before a soldier; on guard the closest first, but the worst of those within 8 m. A target the player taps comes before all.
+- Balance: one number a stage, `k` in `ST`, and one a difficulty, `DIFF.k` (`PUSH` in `game.js` says what they do). Change those first, measure with `node tests/sim.js`, and keep the table in `README.md` true. A normal soldier must fall to two bees on easy and medium.
+- A blast hurts the closest two soldiers fully and each further one less (`CROWD`), and what is made for armour is weaker on soldiers. Hits on our drones grow with the stage (`FIRE`). An enemy that stands at the base sends every other shot at it even with a drone overhead: a stream of drones is no shield.
 - No stage may stall: every enemy must end up within reach (see 'No stalemates' in the tests).
 - All 40 stages stay open (`OPEN = true`) until the owner says otherwise.
 - Old saves in `localStorage` (`drone-swarm`) must keep loading: new fields need a default.
