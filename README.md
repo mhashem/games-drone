@@ -52,3 +52,5 @@ pip install playwright && playwright install chromium
 python3 tests/test_game.py          # كل شي
 python3 tests/test_game.py quick    # بلا لعب المراحل كاملة
 ```
+
+المواصفات التقنية كاملة: [SPEC.md](SPEC.md).
