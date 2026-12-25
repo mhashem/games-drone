@@ -5,6 +5,8 @@
    Try numbers without editing the game; both act on ST of the stages from 21 on:
      SET='{"hp":1.4,"vest":2,"vhp":2,"gap":0.5}'  MUL='{"num":1.8}'  node tests/sim.js lead 1 21-40
    node tests/sim.js campaign good 1 3        one save from stage 1 to 40 with what was really earned, up to 4 tries a stage; here 3 campaigns on medium
+   node tests/sim.js edge lead 1 21-30,31-40 10         for tuning: the strength k at which this player wins half of the games, 10 games a stage
+   EDIT='beat = 1=>>beat = 2' changes the text of the game before it runs; several with ;; in between.
    PATCH='any code' runs inside the game after it has loaded. DMG=1 prints where the damage to the enemy came from, in percent.
    SEED=5 repeats the same luck.
    One line a stage: wins/runs, seconds of game time, health of the base, slowest tick in ms of processor time. */
@@ -21,7 +23,9 @@ if (process.env.SEED) run(`{ let a = ${+process.env.SEED}; Math.random = () => {
 const files = [...fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
 let code = files.map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n;\n');
 const BOMB = 'blast(b.x, Math.max(.3, b.y), b.rad, b.pow, true, b.vm);';   // name each bomb before it goes off, for DMG
-if (process.env.DMG) { if (!code.includes(BOMB)) throw Error('DMG: the line that sets off bombs in step() has changed'); code = code.replace(BOMB, `SRC = b.gu ? 'gun ' + b.gu : b.pn || (b.her ? 'heron' : b.sam ? 'sam' : 'small bombs'), ${BOMB.slice(0, -1)}, SRC = 'rubble';`); }
+if (process.env.DMG) { if (!code.includes(BOMB)) throw Error('DMG: the line that sets off bombs in step() has changed'); code = code.replace(BOMB, `SRC = b.gu ? 'gun ' + b.gu : b.pn || (b.her ? 'heron' : b.sam ? 'sam' : 'small bombs'), ${BOMB.slice(0, -1)}, SRC = 'rubble';`);
+  const M = 'blast(b.x, y, b.rad, b.pow, true, b.vm, !b.free'; if (!code.includes(M)) throw Error('DMG: the line that sets off missiles in missiles.js has changed'); code = code.replace(M, `SRC = b.pn ? 'missiles ' + b.pn : b.her ? 'heron' : b.sam ? 'sam' : 'falcon rockets'; ${M}`); }
+for (const q of (process.env.EDIT || '').split(';;').filter(Boolean)) { const [a, b] = q.split('=>>'); if (!code.includes(a)) throw Error('EDIT: not in the code: ' + a); code = code.replace(a, b); }
 run(code); run('ragdoll = debris = P = pop = drawScout = hud = () => {};');
 if (process.env.DMG) run(`var SRC = 'rubble', DM = {}; { const h = hurt, b = blastDrone, d = defend;
   hurt = (e, n, x, y) => { const a = e.dead ? 0 : e.hp, r = h(e, n, x, y); DM[SRC] = (DM[SRC] || 0) + a - Math.max(0, e.hp); return r; };
@@ -31,7 +35,20 @@ G.tick = dt => { simT += dt * 1000; for (let i = timers.length; i--;) if (timers
 run(`{ const a = ${process.env.SET || '{}'}, m = ${process.env.MUL || '{}'}; for (let i = 20; i < ST.length; i++) { Object.assign(ST[i], a); for (const k in m) ST[i][k] = (ST[i][k] ?? (k === 'num' ? 1 : 0)) * m[k]; } }`);
 if (process.env.PATCH) run(process.env.PATCH);
 const bot = run(fs.readFileSync(path.join(__dirname, 'bot.js'), 'utf8')), [,, who = 'lead', Ds = '1', Ls = '21-40', reps = '1'] = process.argv;
+if (who === 'edge') { edge(Ds, +Ls || 1, reps.split(','), +process.argv[6] || 10); process.exit(); }
 if (who === 'campaign') { campaign(Ds, +Ls || 1, +reps); process.exit(); }
+/* the strength k (ST.k in game.js, on top of what is there) at which this player wins half of the games: up after a win, down after a loss, smaller steps each time */
+function edge(who, D, sets, n) {
+  for (const set of sets) {
+    let sum = 0, m = 0; const out = [];
+    for (const L of set.split('+').flatMap(q => { const [a, b = a] = q.split('-').map(Number); return Array.from({length: b - a + 1}, (_, i) => a + i); })) {
+      const k0 = run(`ST[${L - 1}].k || 1`); let x = +(process.env.K0 || 0), a = 0, c = 0;
+      for (let i = 0; i < n; i++) { timers.length = 0; run(`ST[${L - 1}].k = ${k0 * Math.exp(x)}`); const w = bot([L, D, who]).state === 'won', st = Math.max(.1, .8 * .72 ** i); if (i >= 3) { a += x + (w ? st / 2 : -st / 2); c++; } x += w ? st : -st; }
+      run(`ST[${L - 1}].k = ${k0}`); out.push(`${L}:${Math.exp(a / c).toFixed(2)}`); sum += a / c; m++;
+    }
+    console.log(`EDGE ${who} D${D} ${set} mean ${Math.exp(sum / m).toFixed(2)} | ${out.join(' ')}`);
+  }
+}
 /* like(u): which of the three upgrades the player takes after a win; lead takes the first one shown */
 function campaign(who, D, reps) {
   const LIKE = ['cap', 'pow', 'rt', 'def', 'sp', 'rad', 'hp', 'eye'];

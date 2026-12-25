@@ -5,7 +5,8 @@
 const guTYPES = [   // min, max: reach in m. rt: s per shell. cap: shells kept ready. t0, t1: flight time near and far. sc: scatter in m under an aircraft. x, len, sz: place and barrel
   {k: 'mortar', n: 'هاون', the: 'الهاون', km: '2 كم', lv: 21, c: '#7fd4ff', min: 18, max: 60, rad: 3, pow: 80, vm: .9, rt: 4, cap: 3, t0: 2, t1: 3, sc: .9, x: 5.95, len: 1.35, rest: 1.25, info: 'سريع، وبيوصل لنصّ الطريق'},
   {k: 'cannon', n: 'مدفع', the: 'المدفع', km: '20 كم', lv: 25, c: '#ffb347', min: 30, max: 130, rad: 4.2, pow: 190, vm: 1.4, rt: 8, cap: 2, t0: 2.2, t1: 3.6, sc: 1.2, x: 3.35, len: 2.1, rest: .85, info: 'قوي عالدبابات من بعيد'},
-  {k: 'long', n: 'مدفع بعيد', the: 'المدفع البعيد', km: '50 كم', lv: 31, c: '#ff7a5c', min: 45, max: 999, rad: 5.6, pow: 320, vm: 1.6, rt: 14, cap: 2, t0: 2.4, t1: 4, sc: 1.5, x: .35, len: 2.7, rest: .62, info: 'بيوصل لآخر الساحة وبيهدّ الحيطان'}];
+  {k: 'long', n: 'مدفع بعيد', the: 'المدفع البعيد', km: '50 كم', lv: 31, c: '#ff7a5c', min: 45, max: 999, rad: 5.2, pow: 280, vm: 1.6, rt: 14, cap: 2, t0: 2.4, t1: 4, sc: 1.5, x: .35, len: 2.7, rest: .62, info: 'بيوصل لآخر الساحة وبيهدّ الحيطان'}];
+const guAUTO = {held: .7, alone: .12};                            // speed of the guns when nobody points them: while the player leads an aircraft, and while nobody does
 const guBoost = {pow: 0, rate: 0, cap: 0};                       // raised by the base building: power +20% a step, speed +20% a step, one more shell ready a step
 let guList = [], guArmed = -1, guTap = null, guFresh = false;
 
@@ -89,7 +90,7 @@ function guPick(i) {
   return best;
 }
 function guCommand(dt) {
-  if (!auto || !spotters().length) return; const k = guHeld() ? 1 : .25;   // nobody at the controls: a quarter of the rate
+  if (!auto || !spotters().length) return; const k = guHeld() ? guAUTO.held : guAUTO.alone;
   guList.forEach((q, i) => {
     q.au -= dt * k; q.look -= dt; if (q.au > 0 || q.look > 0 || q.n < 1) return; q.look = .25;
     const e = guPick(i); if (!e || guFire(i, e.x, .3, e, false) !== 'fire') return; q.au = guRate(q.t);

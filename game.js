@@ -31,7 +31,7 @@ const EN = {
 const DEF = {gun: {lv: 3, x: 8.6, y: 1.75, n: 'رشاش أرضي', info: 'بيرشّ الجنود اللي بيقرّبوا'}, ciws: {lv: 7, x: 6.6, y: 3.35, n: 'مضاد درونات', info: 'بيوقّع درونات العدو'}, sam: {lv: 10, x: 2, y: 3.2, n: 'دفاع جوي صاروخي', info: 'بيضرب هيرون العدو'}};
 // difficulty changes numbers and strength only: the enemy's aim stays at 3 in 10 on every setting
 const OPEN = true;                                               // every stage can be picked, for testing; false = unlock one by one
-const DIFF = [{n: 'سهل', num: .85, hp: .9, rt: .8, dmg: .6}, {n: 'وسط', num: 1.55, hp: 1.2, rt: 1, dmg: 1}, {n: 'صعب', num: 1.95, hp: 1.35, rt: 1.2, dmg: 1.4}];
+const DIFF = [{n: 'سهل', num: .85, hp: .9, rt: .8, dmg: .6, k: [1, 1]}, {n: 'وسط', num: 1.55, hp: 1.2, rt: 1, dmg: 1, k: [1, 1]}, {n: 'صعب', num: 1.95, hp: 1.35, rt: 1.2, dmg: 1.4, k: [1, 1]}];
 // stages: num = crowd size, tank/jeep = extra vehicles per squad, rpg/sh = share of the squad, hs = houses, eye = how far you can see, sp = speed
 const ST = [
   {n: 'أول موجة'}, {n: 'صواريخ عالكتف', rpg: .4}, {n: 'حيطان من حديد', sh: .45}, {n: 'سباق الجيبات', jeep: 1, num: .8}, {n: 'الوحش', boss: 1, num: .8},
@@ -43,6 +43,9 @@ const ST = [
   {n: 'ضيعة محصّنة', len: 160, num: .8, hs: 4, heavy: .4, fm: 1}, {n: 'سما مقفولة', len: 160, num: .7, aa: 2, fpv: 1}, {n: 'مدافع عالتلّة', len: 170, num: .7, fh: 2, light: .5}, {n: 'عين على المدافع', len: 170, num: .7, fm: 2, fh: 1, eye: .8, spy: 1}, {n: 'وحوش ومدافع', len: 170, num: .7, boss: 2, fh: 1, aa: 1},
   {n: 'البيرقدار وصل', len: 200, num: .7, light: .5, fm: 1}, {n: 'من بعيد لبعيد', len: 210, num: .7, fh: 3, aa: 1}, {n: 'راجمات', len: 200, num: .7, fr: 2, fm: 1}, {n: 'رتل مصفّح', len: 200, num: .5, heavy: 1, light: 1, tank: .5, aa: 1}, {n: 'تلات وحوش', len: 200, num: .7, boss: 3, fh: 1},
   {n: 'ليل المدافع', len: 210, num: .7, eye: .7, fm: 3, fh: 2}, {n: 'سرب مقابل سرب', len: 200, num: .7, fpv: 3, spy: 1, aa: 1}, {n: 'سما ونار', len: 210, num: .75, aa: 2, fr: 2, heavy: .4}, {n: 'الحصار', len: 210, num: .85, hs: 4, fm: 2, fh: 2, heavy: .5, fpv: 1}, {n: 'المعركة الأخيرة', len: 220, num: .85, boss: 3, fm: 2, fh: 2, fr: 1, aa: 2, heavy: .6, fpv: 1, spy: 1}];
+/* k = how hard a stage is, one number each, 1 = as the tables say: it makes the squads bigger, tougher and closer together, all three at once (PUSH).
+   DIFF.k = the same for the whole difficulty, stages 1 to 20 and from 21 on. Both were measured with tests/sim.js; the shares are in README.md */
+const PUSH = {num: .45, hp: .6, vhp: .5, gap: -.3}, push = (L, f) => ((stage(L).k || 1) * DIFF[diff].k[L > 20 ? 1 : 0]) ** PUSH[f];
 const stage = L => ST[L - 1] || {...ST[25 + (L * 7) % 15], n: 'بلا نهاية ' + (L - ST.length)};
 const TH = [
   {sky: ['#3d3a78', '#f2845c', '#ffd08a'], h: ['#c9707a', '#8f4c70', '#5b3260'], gr: ['#b0683f', '#6d3a35'], sun: '#fff0b8', sx: .74, sy: .5, lt: 0},
@@ -175,6 +178,7 @@ function ray(x1, y1, x2, y2) {                                   // first standi
 const inHouse = (h, x, y) => x > h.x && x < h.x + 7 * S && y < h.top * S;
 
 /* ---------- blast ---------- */
+const CROWD = .65;                                               // share of a blast that each further soldier in a crowd takes, so that one drone does not wipe out a whole squad
 function blast(x, y, rad, pow, mine = true, vm = 1, wall = 1) {   // wall = share of the damage that standing blocks feel
   sfx.boom(rad); if (!calm) shake = Math.min(1, shake + rad * .13);
   const hidden = ens.map(e => { if (e.veh) return false; const q = ray(x, y, e.x, e.y + 1); return q.f < .92; });
@@ -195,11 +199,13 @@ function blast(x, y, rad, pow, mine = true, vm = 1, wall = 1) {   // wall = shar
   for (const h of houses) h.back = h.back.filter(b => far(h.x + (b.c + .5) * S, (b.r + .5) * S) > rad * .5 || pow * wall < 100);
   hit.forEach(settle);
   let kills = 0; const vest = stage(level).vest || 1;             // soldiers in vests: a blast must come closer to them
-  if (mine) ens.slice().forEach((e, i) => {
-    const d = e.veh ? Math.max(0, Math.hypot(Math.max(0, Math.abs(e.x - x) - e.w / 2), Math.max(0, y - e.h))) : Math.max(0, far(e.x, e.y + .9) - .3) * vest;
-    const f = fall(d); if (!f) return;
-    if (hurt(e, pow * f * (hidden[i] ? .12 : 1) * (e.veh ? e.soft ? 1 : vm : e.kind === 'shield' && x < e.x && y < e.y + 2 ? (vm > 1.5 ? .5 : .3) : 1) * boost(e), x, y)) kills++;
-  });
+  if (mine) {
+    const all = ens.map((e, i) => ({e, i, d: e.veh ? Math.max(0, Math.hypot(Math.max(0, Math.abs(e.x - x) - e.w / 2), Math.max(0, y - e.h))) : Math.max(0, far(e.x, e.y + .9) - .3) * vest})).filter(q => fall(q.d)).sort((a, b) => a.d - b.d); let near = 0;
+    for (const {e, i, d} of all) {
+      const f = fall(d) * (e.veh || e.air ? 1 : CROWD ** Math.max(0, near++ - 1));   // the closest two soldiers take the whole blast, each one behind them less
+      if (hurt(e, pow * f * (hidden[i] ? .12 : 1) * (e.veh ? e.soft ? 1 : vm : e.kind === 'shield' && x < e.x && y < e.y + 2 ? (vm > 1.5 ? .5 : .3) : 1) * boost(e), x, y)) kills++;
+    }
+  }
   for (const q of rags) for (const b of q.bs) { const p = b.getPosition(), f = fall(far(p.x, p.y)); if (f) { const a = Math.atan2(p.y - y + .5, p.x - x), m = b.getMass(); b.applyLinearImpulse(V(Math.cos(a) * m * 9 * f, Math.sin(a) * m * 9 * f + m * 3), p, true); } }
   if (kills > 2 && !calm) slow = .35;
   if (kills > 1) pop(x, y + 2, '×' + kills + ' ضربة قوية', '#ffd166', 1.5);
@@ -221,7 +227,7 @@ function kill(o) { if (o.dead) return; o.dead = true; world.destroyBody(o.b); ce
 
 /* ---------- enemies ---------- */
 function spawn(kind) {
-  const d = EN[kind], hp = d.hp * (1 + (level - 1) * (d.gr || (kind === 'boss' ? .05 : d.veh ? .09 : .06))) * DIFF[diff].hp * (d.air ? 1 : (d.veh ? stage(level).vhp : stage(level).hp) || 1);
+  const d = EN[kind], hp = d.hp * (1 + (level - 1) * (d.gr || (kind === 'boss' ? .05 : d.veh ? .09 : .06))) * DIFF[diff].hp * (d.air ? 1 : ((d.veh ? stage(level).vhp : stage(level).hp) || 1) * push(level, d.veh ? 'vhp' : 'hp'));
   ens.push({kind, ...d, hp, max: hp, x: WORLD + 2, y: 0, st: 'march', cd: rr(.4, 1.4), see: 0, v: rr(.88, 1.12) * (1 + Math.min(.4, (level - 1) * .04)) * (stage(level).sp || 1), ph: R() * 6, stop: rr(11, 17) + (d.veh ? 5 : 0) + (kind === 'boss' ? 4 : 0), aim: Math.PI, home: null, hid: 0, flash: 0, vy: 0, bold: R()});
   if (d.air) Object.assign(ens[ens.length - 1], {y: kind === 'spy' ? 12 : rr(9.8, 11.6), alt: rr(9.8, 11.6), dir: -1, vx: 0, vy: 0, gx: 34});
 }
@@ -337,10 +343,11 @@ function stepEnemy(e, dt) {
   // fire
   if (e.cd > 0) return;
   const mx = e.x + Math.cos(e.aim) * (e.veh ? 1 : .9), my = e.y + top + Math.sin(e.aim) * (e.veh ? 1 : .9);
-  if (near && e.see > .45 && e.st !== 'climb' && e.st !== 'fall') {
+  const line = e.x <= e.stop + .1 && e.st === 'march', siege = line && (!near || (e.turn = !e.turn));   // at the base: with a drone overhead every other shot still goes to the base, so a stream of drones is no shield
+  if (near && !siege && e.see > .45 && e.st !== 'climb' && e.st !== 'fall') {
     const p = near.b.getPosition(); if (!e.veh || e.st === 'march') if (ray(mx, my, p.x, p.y).f < .97) { e.cd = .3; return; }
     shoot(e, mx, my, near, e.kind === 'rpg'); e.cd = rr(...e.rate);
-  } else if (!near && e.x <= e.stop + .1 && e.st === 'march') {
+  } else if (siege) {
     const pain = DIFF[diff].dmg * (e.siege || (e.kind === 'boss' ? 14 : e.kind === 'tank' ? 7 : e.kind === 'rpg' ? 4 : 1.6)); e.cd = e.siege || e.kind === 'tank' || e.kind === 'boss' ? 2 : rr(1, 1.8);
     P('flash', mx, my, 0, 0, .06, e.veh && e.kind !== 'jeep' ? 1.6 : .5); if (ask('siege', e, pain)) return; base = Math.max(0, base - pain); P('spark', rr(3, 7), rr(.6, 3), rr(-2, 4), rr(2, 6), .4, .06); e.veh && e.kind !== 'jeep' ? (sfx.boom(2), P('smoke', 6, 2, 0, 1, 1, 1)) : sfx.gun();
     if (base <= 0) lose();
@@ -496,7 +503,7 @@ const seen = e => e.seen > now;
    3. pick the drone that suits the target, reusing one that is already in the air if it can.
    Over the base it guards: the zone starts at the base, the closest enemy comes first, and its orders are slower
    while the player is elsewhere (`guardBeat`), so the base still needs the player: at 1.15 the guard alone won nearly every stage. */
-const zone = (h = her) => sees(h) * .8, beat = .85, guardBeat = 3, span = (h = her) => [guard(h) ? -9 : h.x - zone(h), h.x + zone(h)];
+const zone = (h = her) => sees(h) * .8, beat = 1.1, guardBeat = 3, span = (h = her) => [guard(h) ? -9 : h.x - zone(h), h.x + zone(h)];
 const alone = (h = her) => h !== her ? !h.sel : guard() && act !== her || flyers().some(q => q !== her && q.sel && !q.dead), pace = (h = her) => alone(h) ? guardBeat * Math.max(1, flyers().filter(q => !q.dead && !ldDown(q) && alone(q)).length) : beat;   // the guard is slower when the player is not with it, and aircraft left alone share one beat: more of them see more, but do not send more
 const need = (i, e) => act?.scout || e.x < 30 || spec(i).cap < 2 ? 1 : 2;   // while the player flies a drone, the last one ready of each type stays for them
 const NAME = {rifle: 'جندي', rpg: 'قاذف', shield: 'درع', jeep: 'جيب', tank: 'دبابة', boss: 'الوحش', fpv: 'درون', spy: 'هيرون العدو'};
@@ -582,7 +589,7 @@ function kit(L) {
 }
 function start(L) {
   kit(L); build(L); state = 'play'; spawnT = 0; let t = .5;
-  const add = (k, gap) => { queue.push({k, t}); t += gap; }, M = stage(L), num = (M.num || 1) * DIFF[diff].num, squads = Math.min(10, 3 + Math.ceil(L * .6)); let tk = 0, jp = 0;
+  const add = (k, gap) => { queue.push({k, t}); t += gap; }, M = stage(L), num = (M.num || 1) * DIFF[diff].num * push(L, 'num'), squads = Math.min(10, 3 + Math.ceil(L * .6)); let tk = 0, jp = 0;
   for (let q = 0; q < squads; q++) {
     const n = Math.max(3, Math.round(Math.min(11, 4 + Math.ceil(L * .55) + (q & 1)) * num));
     for (let i = 0; i < n; i++) { const u = ((i * 7 + q * 3) % 10) / 10, a = M.rpg || (L > 1 ? .2 : 0), b = M.sh || (L > 2 ? .2 : 0); add(u < a ? 'rpg' : u < a + b ? 'shield' : 'rifle', .5); }
@@ -594,7 +601,7 @@ function start(L) {
     run('wave', M, add, q, squads, L);
     t += Math.max(2, 7.5 - L * .5);
   }
-  if (M.gap) queue.forEach(q => q.t *= M.gap);                    // under 1: the squads press on closer together
+  const near = (M.gap || 1) * push(L, 'gap'); queue.forEach(q => q.t *= near);                    // under 1: the squads press on closer together
   // the first squad is already on the field
   queue.slice(0, 3).forEach((q, i) => { spawn(q.k); ens[ens.length - 1].x = 64 + i * 2.2; }); queue.splice(0, 3);
   $('menu').hidden = $('dlg').hidden = $('stg').hidden = true; $('hud').hidden = false; cam = 0; focusX = 20; holdCam = 2;

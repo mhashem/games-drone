@@ -3,7 +3,7 @@
    For all that flyers() returns (heron, reaper, bayraktar), on every stage, in automatic and manual command. game.js asks here in few places:
    glide() adds up (extra height), wvx and wvy (weave) and goX (where to back off to); sees() uses sharp; command() takes its order from evRank(); draw() uses evY().
    Fields on an aircraft: fl = flares left, fcd = pause before the next burst, pin = stays at its normal height (for tests of other rules). */
-const EV = {n: 4, near: 10, cd: 1, rl: 12, reach: 19, top: 26, aaTop: 21, spare: 1.8, climb: 2.6, sink: 3.6, hold: 2, dim: .85, run: 5, hurt: .2};
+const EV = {n: 4, near: 10, cd: 1, rl: 12, reach: 19, top: 26, aaTop: 21, spare: 1.8, climb: 1.8, sink: 3.6, hold: 2, dim: .85, run: 5, hurt: .2};
 /* near = metres at which a rocket sets the flares off, rl = seconds to reload one over the base, reach = how far rockets, jeeps and tanks shoot (stepEnemy),
    spare = height above that reach, climb and sink = metres per second: slow enough that the way up is the dangerous part, hold = seconds without danger before it comes down, dim = share of its view left high up,
    run = seconds it backs off from anti-air after losing `hurt` of its health to it */
