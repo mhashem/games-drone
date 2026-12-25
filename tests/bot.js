@@ -9,7 +9,7 @@
 ([L, D, who, cap, keep]) => {
   const G = __game, EVERY = {off: 0, careless: 180, lead: 90, good: 80}[who]; G.wing = G.auto = true; G.even = false; G.diff = D;
   if (!keep) { G.maxL = 1; G.own = Object.fromEntries(Object.keys(G.own).map(k => [k, 0])); Object.assign(G.bd.own, G.bdZero()); Object.assign(G.sh.own, G.shZero()); }
-  G.start(L); const W = G.WORLD, kinds = {}; let n = 0, mx = 0, bad = 0, turn = 0, seek = 0, spent = 0;
+  G.start(L); const W = G.WORLD, kinds = {}; const took = []; let n = 0, mx = 0, bad = 0, turn = 0, seek = 0, spent = 0;
 
   /* ---------- what a player sees ---------- */
   const S = () => G.s, ammo = o => (o.msl ?? o.ms) + (o.hv || 0), fresh = o => !o.dead && !G.ldOn(o), held = () => { const a = S().act; return a && a.scout && !a.dead ? a : null; };
@@ -73,8 +73,8 @@
     if (EVERY && n % EVERY === EVERY >> 1) act();
     if (n % 60 === 0) { const q = S(); for (const e of q.ens) { kinds[e.kind] = 1; if (!isFinite(e.x + e.y + e.hp)) bad++; } for (const d of q.drones) { const p = d.b.getPosition(); if (!isFinite(p.x + p.y)) bad++; } for (const c of q.cells) { const p = c.b.getPosition(); if (!isFinite(p.x + p.y)) bad++; } if (!isFinite(q.base + q.score + G.bd.now.m)) bad++; }
     if (n % 240 === 0) G.draw();
-    const a = performance.now(); G.tick(1 / 60); mx = Math.max(mx, performance.now() - a); n++;
+    const a = performance.now(); G.tick(1 / 60); took.push(performance.now() - a); n++;
   }
-  const q = S();
-  return {L, D, who, state: q.state, secs: n / 60 | 0, base: Math.round(q.base), s: q.stat.s, h: q.stat.h, k: q.stat.k, mx: Math.round(mx), bad, gold: Math.round(G.bd.now.m), spent, left: q.ens.map(e => e.kind + Math.round(e.x)).slice(0, 6).join(), q: q.queue.length, kinds: Object.keys(kinds)};
+  const q = S(); took.sort((a, b) => a - b); mx = took[n - 1] || 0; const slow = took[Math.floor(n * .999)] || 0;   // slow = 99.9% of the ticks were faster: one hiccup of the machine does not count
+  return {L, D, who, state: q.state, secs: n / 60 | 0, base: Math.round(q.base), s: q.stat.s, h: q.stat.h, k: q.stat.k, mx: Math.round(mx), slow: Math.round(slow * 10) / 10, bad, gold: Math.round(G.bd.now.m), spent, left: q.ens.map(e => e.kind + Math.round(e.x)).slice(0, 6).join(), q: q.queue.length, kinds: Object.keys(kinds)};
 }

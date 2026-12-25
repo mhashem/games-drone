@@ -47,7 +47,8 @@ async def test(pg, page, E, ok):
     ok('up to stage 20: 30% for all, damage 1 on foot and 2 in vehicles', r == [[[60, 1], [60, 1], [60, 2], [60, 2], [60, 2]]] * 3, r)
     # 50 s: the heavy tank fires every 1.5 to 2.2 s and hits 4 times in every bag of 20, so a whole bag is always emptied
     r = await E('''()=>{const f=k=>{foF(30);foStill('rifle',160);const e=T.foe(k,60,{sp:0,gx:60,hp:1e9}),d=T.G.launch(1);d.hp=d.max=1e9;let hits=[],last=d.hp;d.tx=52;d.ty=8;T.run(60*50,()=>{if(d.hp<last)hits.push(last-d.hp);last=d.hp});return [Math.min(...hits),hits.length]};return {heavy:f('heavy'),tank:f('tank'),light:f('light'),aa:f('aa')}}''')
-    ok('a hit in play costs the drone what its type says', r['heavy'][0] == 6 and r['tank'][0] == 3 and r['light'][0] == 2 and r['aa'][0] == 2 and r['aa'][1] > r['tank'][1], r)
+    # stage 30: every hit on a drone counts 1 + 29 * FIRE = 6.8 times
+    ok('a hit in play costs the drone what its type says', [round(r[k][0] / 6.8, 2) for k in ('heavy', 'tank', 'light', 'aa')] == [6, 3, 2, 2] and r['aa'][1] > r['tank'][1], r)
     r = await E('''()=>{const f=(L,k,dt)=>{T.field(L);T.bare();T.G.guns={};for(const q in T.G.guns)delete T.G.guns[q];const e=T.foe(k,9,{stop:20,cd:0});e.see=0;const b=T.G.s.base;T.run(3);return Math.round((b-T.G.s.base)*10)/10};return [f(30,'heavy'),f(30,'light'),f(30,'tank'),f(30,'jeep'),f(10,'tank')]}''')
     ok('at the base: heavy 12, light 4, tank 7 and jeep 1.6 as before', r == [12, 4, 7, 1.6, 7], r)
 
@@ -70,7 +71,7 @@ async def test(pg, page, E, ok):
     r = await E('''()=>{let mx=0;for(let L=21;L<=40;L++)for(const k of ['fmort','fhow','frock']){foF(L,['dome']);foG(k,100);T.run(240,()=>T.G.foShells.length);mx=Math.max(mx,T.G.foShells[0].dmg)}return mx}'''); ok('one shell never takes more than 9 on medium', 0 < r <= 9, r)
     r = await E('''()=>{foF(28);const a=foG('fhow',140),b=foG('fhow',142);const f=()=>{T.run(600,()=>T.G.foShells.length);return T.G.foShells[0].dmg};const x=f();T.G.hurt(a,1e9,139,1);T.run(400,()=>!T.G.foShells.length);const y=f();return [x,y]}'''); ok('killing one of two guns halves the fire, the other does not make up for it', abs(r[0] - r[1]) < 1e-6, r)
     r = await E('''()=>{const f=(x,y)=>{foF(33);foG('fmort',45);const d=T.G.launch(1);const h=d.hp;let s0=T.G.s.stat.h;T.run(60*(y<4?90:20),()=>{d.b.setPosition({x,y});d.b.setLinearVelocity({x:0,y:0});T.G.base=100;return d.hp<h});return [h-d.hp,T.G.s.stat.h-s0]};return [f(4,3.2),f(20,8),f(4,9)]}''')
-    ok('a shell hurts a drone only next to where it lands, and it is no shot in the statistics', r == [[1, 0], [0, 0], [0, 0]], r)
+    ok('a shell hurts a drone only next to where it lands, and it is no shot in the statistics', [[round(x, 2) for x in q] for q in r] == [[7.4, 0], [0, 0], [0, 0]], r)   # 1 + 32 * FIRE at stage 33
     r = await E('''()=>{foF(33);for(const k of ['fmort','fhow','frock'])foG(k,60);T.run(200);const a=T.G.foShells.length;T.G.start(33);const b=[T.G.foShells.length,T.G.foInts.length,T.G.foWrecks.length,T.G.foLone];foF(33);T.run(300);return [a>0,...b,T.G.s.base]}'''); ok('restart with shells in the air clears them', r == [True, 0, 0, 0, 0, 100], r)
     r = await E('''()=>{foF(33);foG('fhow',160);T.G.base=1;T.run(60*20,()=>T.G.s.state!=='play');const a=T.G.s.state;for(let i=0;i<120;i++)T.G.tick(1/60);T.G.draw();return [a,T.G.s.state,T.G.s.base]}'''); ok('a shell that takes the last of the base ends the stage once', r == ['lost', 'lost', 0], r)
     await pg.click('#dgo'); ok('and the retry button starts clean', await E("T.G.s.state==='play'&&T.G.foShells.length===0&&T.G.s.base===100"))
