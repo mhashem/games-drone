@@ -217,4 +217,4 @@ plug('hud', bdHud); plug('cardsReady', bdHud); plug('tab', bdHud);
 Object.assign(self.__game, {BD, BDI, BDP, BOOST, bdBuy, bdItem, bdCan, bdHas, bdWallHit, bdFloor, bdZero, bdApply, bdHud});
 Object.defineProperties(self.__game, {
   bd: {get: () => ({now: bdNow, own: bdOwn, lent: bdNow !== bdOwn, hp: bdHp, max: bdMax(), up: bdUp(), fixed: bdFixed, t: bdT, fx: bdFx})},
-  bdLend: {get: () => bdLend, set(v) { bdLend = v; }}, bdHp: {set(v) { bdHp = v; }}, base: {get: () => base, set(v) { base = v; }}, maxL: {get: () => maxL, set(v) { maxL = v; }}});
+  bdLend: {get: () => bdLend, set(v) { bdLend = v; }}, bdLentL: {set(v) { bdLentL = v; }}, bdHp: {set(v) { bdHp = v; }}, base: {get: () => base, set(v) { base = v; }}, maxL: {get: () => maxL, set(v) { maxL = v; }}});

@@ -8,7 +8,8 @@
                steers, taps the worst enemy, points the guns, spends gold with a plan */
 ([L, D, who, cap, keep]) => {
   const G = __game, EVERY = {off: 0, careless: 180, lead: 90, good: 80}[who]; G.wing = G.auto = true; G.even = false; G.diff = D;
-  if (!keep) { G.maxL = 1; G.own = Object.fromEntries(Object.keys(G.own).map(k => [k, 0])); Object.assign(G.bd.own, G.bdZero()); Object.assign(G.sh.own, G.shZero()); }
+  if (!keep) { G.maxL = 1; G.bdLentL = 0;   // a new loan: without this a repeated stage goes on with what was bought in the game before
+    G.own = Object.fromEntries(Object.keys(G.own).map(k => [k, 0])); Object.assign(G.bd.own, G.bdZero()); Object.assign(G.sh.own, G.shZero()); }
   G.start(L); const W = G.WORLD, kinds = {}; const took = []; let n = 0, mx = 0, bad = 0, turn = 0, seek = 0, spent = 0;
 
   /* ---------- what a player sees ---------- */
