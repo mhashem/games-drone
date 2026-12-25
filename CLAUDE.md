@@ -43,6 +43,8 @@ A feature file adds data (`DR.push`, `Object.assign(EN, ...)`, `DEF.x = ...`, `U
 | `wave` | M, add, q, squads, L | each squad is queued; `add(kind, gap)` |
 | `step` | dt | every physics tick of play, after the base defences |
 | `foe` | e, dt | first in each enemy's tick; return true to take it over |
+| `drone` | d, dt | first in each live drone's tick; return true to take it over |
+| `suits` | e | return a list of drones for this target, best first, or null for the usual ones |
 | `die`, `wreck` | e / e, x, y | an enemy died; `wreck` returns true to replace the default remains |
 | `spotters` | | return a list of live aircraft {x, y, r, name, o} |
 | `sights` | vis | push [x0, x1] stretches that are visible |
@@ -53,6 +55,8 @@ A feature file adds data (`DR.push`, `Object.assign(EN, ...)`, `DEF.x = ...`, `U
 | `save`, `load` | / sv | return fields to store / read them back with defaults |
 
 Stages 21 to 40 are in `ST`: `len` is the field length in metres, `WORLD` holds the current one. `spotted(x)` tells if one of our aircraft sees that place.
+
+A drone with its own look has `draw` in its `DR` entry; `lim` and `nt` there set how far and how fast the enemy notices it.
 
 ## Test helpers
 

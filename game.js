@@ -62,7 +62,7 @@ const store = {get() { try { return JSON.parse(localStorage.getItem('drone-swarm
 const gen = () => Math.min(5, 1 + (level - 1 >> 1));            // visual generation
 function spec(i) {                                               // every level makes each drone faster and stronger
   const d = DR[i], L = level - 1;
-  return {sp: d.sp * (1 + Math.min(L * .04, .4) + up.sp * .12), pow: d.pow * (1 + L * .06 + up.pow * .2), rad: d.rad * (1 + Math.min(L * .035, .4) + up.rad * .13),
+  return {sp: Math.min(d.top || 1e9, d.sp * (1 + (Math.min(L * .04, .4) + up.sp * .12) * (d.gr ?? 1))), pow: d.pow * (1 + L * .06 + up.pow * .2), rad: d.rad * (1 + Math.min(L * .035, .4) + up.rad * .13),
     hp: d.hp + (L >> 1) + up.hp * 2, rt: d.rt * DIFF[diff].rt / (1 + L * .02 + up.rt * .25), cap: d.cap + up.cap};
 }
 
@@ -308,8 +308,8 @@ function drawFoe(e) {
 function stepEnemy(e, dt) {
   e.flash -= dt; e.cd -= dt; if (ask('foe', e, dt)) return; if (e.air) return stepFoe(e, dt);
   let near = null, nd = 99;
-  for (const d of her && (e.veh || e.kind === 'rpg') ? [...drones, her] : drones) { if (d.dead) continue; const p = d.b.getPosition(), q = Math.hypot(p.x - e.x, p.y - e.y - 1), lim = d.i === 3 ? 9 : 19; if (q < lim && q < nd && p.x > 6) { near = d; nd = q; } }
-  e.see = near ? e.see + dt : 0;
+  for (const d of her && (e.veh || e.kind === 'rpg') ? [...drones, her] : drones) { if (d.dead) continue; const p = d.b.getPosition(), q = Math.hypot(p.x - e.x, p.y - e.y - 1), lim = DR[d.i]?.lim ?? (d.i === 3 ? 9 : 19); if (q < lim && q < nd && p.x > 6) { near = d; nd = q; } }
+  e.see = near ? e.see + dt * (DR[near.i]?.nt ?? 1) : 0;            // nt < 1: harder to notice
   const top = e.veh ? e.h - .15 : 1.35;
   if (near) { const p = near.b.getPosition(); e.aim = Math.atan2(p.y - e.y - top, p.x - e.x); } else e.aim = lerp(e.aim, Math.PI, .08);
   // run for cover when a drone is close
@@ -380,6 +380,7 @@ const fire = d => { if (d.ammo) salvo(d); else d.crash = true; };   // the butto
 function stepDrone(d, dt) {
   const b = d.b, p = b.getPosition(), v = b.getLinearVelocity(), m = b.getMass(); d.t += dt; d.flash -= dt;
   if (d.dead) { if (d.touch > now - .1 || p.y < .5 || d.t > 6) { blastDrone(d, .5); } else if (R() < .5) P('smoke', p.x, p.y, rr(-.5, .5), 1, 1, .5); return; }
+  if (ask('drone', d, dt)) return;
   let tx = d.tx, ty = d.ty, ram = false;
   if (d.lock?.e?.dead && d.i === 4) { const e = ens.filter(e => Math.abs(e.x - p.x) < 16).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0]; if (e) setLock(d, {e}); }
   if (d.lock && d.ammo && !d.way.length) salvo(d);
@@ -485,7 +486,8 @@ const alone = () => guard() && act !== her, pace = () => alone() ? guardBeat : b
 const need = (i, e) => act === her || e.x < 30 || spec(i).cap < 2 ? 1 : 2;   // while the player flies a drone, the last one ready of each type stays for them
 const NAME = {rifle: 'جندي', rpg: 'قاذف', shield: 'درع', jeep: 'جيب', tank: 'دبابة', boss: 'الوحش', fpv: 'درون', spy: 'هيرون العدو'};
 const RANK = {rifle: 10, rpg: 22, shield: 14, jeep: 30, tank: 45, boss: 60, fpv: 34, spy: 40};
-function suits(e) {                                              // best drone first
+const suits = e => run('suits', e).find(Boolean) || fits(e);     // best drone first; plug('suits', e => list) can answer before the usual picks
+function fits(e) {
   if (e.kind === 'tank' || e.kind === 'boss') return [1, 4, 3]; if (e.kind === 'jeep') return [1, 4, 2]; if (e.kind === 'shield') return [4, 1, 2]; if (e.kind === 'spy') return [3, 4, 0]; if (e.kind === 'fpv') return [0, 3];
   const crowd = ens.filter(q => !q.veh && !q.air && Math.abs(q.x - e.x) < 3 && Math.abs(q.y - e.y) < 2).length;
   return crowd > 3 && e.st !== 'hide' ? [2, 0, 3] : e.kind === 'rpg' ? [0, 3, 2] : [0, 2];
@@ -548,7 +550,7 @@ function start(L) {
   queue.slice(0, 3).forEach((q, i) => { spawn(q.k); ens[ens.length - 1].x = 64 + i * 2.2; }); queue.splice(0, 3);
   $('menu').hidden = $('dlg').hidden = $('stg').hidden = true; $('hud').hidden = false; cam = 0; focusX = 20; holdCam = 2;
   cards(); $('tip').hidden = true; big(stage(L).n); saveNow();
-  if (L === 1) tip('الهيرون عم يحمي القاعدة. كبوس كرتو ووجّهو لقدّام ليهاجم', 8); else { const nw = DR.find(d => d.lv === L), df = Object.values(DEF).find(d => d.lv === L); if (df) tip('وصل للقاعدة ' + df.n + '. ' + df.info, 6); else if (L === 8) tip('العدو صار عندو درونات! مضاد الدرونات بيساعدك، وفيك تكبس عليهن', 7); else if (L === 11) tip('هيرون العدو عم يوجّه صواريخ على قاعدتك. وقّعو', 7); else if (nw) tip('درون جديدة: ' + nw.n + '. ' + nw.info, 6); if (L === 3) setTimeout(() => state === 'play' && tip('حامل الدرع ما بتأثّر فيه من قدّام. انزل عليه من فوق', 6), 7000); }
+  if (L === 1) tip('الهيرون عم يحمي القاعدة. كبوس كرتو ووجّهو لقدّام ليهاجم', 8); else { const nw = DR.find(d => d.lv === L && !d.rc), df = Object.values(DEF).find(d => d.lv === L); if (df) tip('وصل للقاعدة ' + df.n + '. ' + df.info, 6); else if (L === 8) tip('العدو صار عندو درونات! مضاد الدرونات بيساعدك، وفيك تكبس عليهن', 7); else if (L === 11) tip('هيرون العدو عم يوجّه صواريخ على قاعدتك. وقّعو', 7); else if (nw) tip('درون جديدة: ' + nw.n + '. ' + nw.info, 6); if (L === 3) setTimeout(() => state === 'play' && tip('حامل الدرع ما بتأثّر فيه من قدّام. انزل عليه من فوق', 6), 7000); }
 }
 const pack = () => ({level: maxL, up: own, score, sel, diff, stars, auto, ...Object.assign({}, ...run('save'))});
 function saveNow() { store.set(pack()); }
@@ -577,8 +579,8 @@ function diffs() { document.querySelectorAll('.df').forEach(q => { q.innerHTML =
 function dialog(t, p, art) { $('dt').textContent = t; $('dp').textContent = p; $('ups').innerHTML = ''; $('dgo').hidden = false; $('dlg').hidden = false; $('dstg').onclick = stages; $('evo').hidden = !art; if (art) evo(); $('tip').hidden = true; }
 function evo() {
   const c = $('evo'), w = c.clientWidth, h = c.clientHeight, x = c.getContext('2d'); c.width = w * dpr; c.height = h * dpr;
-  const list = DR.map((d, i) => i).filter(i => level >= DR[i].lv), k = Math.min(w / list.length / 3.4, h / 2.4) * dpr;
-  list.forEach((i, n) => { x.setTransform(k, 0, 0, -k, c.width * (n + .5) / list.length, c.height * .55); drawDrone(x, i, gen(), n); });
+  const list = DR.map((d, i) => i).filter(i => level >= DR[i].lv), rows = list.length > 5 && w < 480 ? 2 : 1, per = Math.ceil(list.length / rows), k = Math.min(w / per / (list.length > 5 ? 2.6 : 3.4), h / rows / (rows > 1 ? 1.7 : 2.4)) * dpr;
+  list.forEach((i, n) => { x.setTransform(k, 0, 0, -k, c.width * (n % per + .5) / per, c.height * ((n / per | 0) + .55) / rows); drawDrone(x, i, gen(), n); });
 }
 function pause() {
   if (state === 'play') { state = 'pause'; dialog('استراحة', 'كبسة عالهدف بتبعت الدرون لحالها. ضلّك كابس لتسوقها بإيدك، وفيك تفوت فيها عالبيوت.'); $('dgo').textContent = 'كمّل'; $('dgo').onclick = pause; $('dalt').hidden = false; $('dalt').textContent = 'عيد المرحلة'; $('dalt').onclick = () => start(level); }
@@ -625,7 +627,7 @@ const rnd = (c, f, x, y, w, h, r) => { c.fillStyle = f; c.beginPath(); c.roundRe
 
 function resize() {
   dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr;
-  s = Math.max(Math.min(W / 30, H / 19), 9.5); band = Math.max(3.1 * s, tabbed() ? 138 : 92) / s; viewW = W / s; makeSky();
+  s = Math.max(Math.min(W / 30, H / 19), 9.5); band = Math.max(3.1 * s, tabbed() ? (W <= 560 && many() ? 194 : 138) : 92) / s; viewW = W / s; makeSky();
 }
 function makeSky() {
   if (!W) return; sky = document.createElement('canvas'); sky.width = W; sky.height = H; const c = sky.getContext('2d'), t = theme, gd = c.createLinearGradient(0, 0, 0, H - band * s);
@@ -651,6 +653,7 @@ function tree(t) {
   else { const r = t.h * .3; disc(g, dark, t.x, t.h * .5, r * 1.25, r * .8); disc(g, dark, t.x - r * .6, t.h * .42, r * .8, r * .55); disc(g, mid, t.x + r * .35, t.h * .56, r * .75, r * .42); }
 }
 function drawDrone(c, i, tier, t, flash, ammo = 3) {
+  if (DR[i].draw) return DR[i].draw(c, i, tier, t, flash, ammo, arguments.length < 6);
   const d = DR[i], w = d.hw, col = flash ? '#fff' : d.c, dk = '#2b2433';
   c.save(); const rot = (x, y, r) => { line(c, dk, .07, x, y - .16, x, y + .04); c.globalAlpha = .4; disc(c, '#fff', x, y + .06, r, .055); c.globalAlpha = 1; line(c, dk, .05, x - Math.cos(t * 60) * r, y + .06, x + Math.cos(t * 60) * r, y + .06); };
   const ry = d.hh * .5 + .22;
@@ -786,7 +789,7 @@ function mark(x, y, r, c) { g.strokeStyle = c; g.lineWidth = .11; for (let i = 0
 
 /* ---------- HUD ---------- */
 // the bar under the field. Up to stage 20 it is one row; from 21 on it has tabs. plug('cards', group => html) adds cards to a group.
-const GROUPS = [['air', 'درونز'], ['planes', 'طيارات'], ['guns', 'مدافع'], ['base', 'القاعدة']], tabbed = () => level > 20;
+const GROUPS = [['air', 'درونز'], ['planes', 'طيارات'], ['guns', 'مدافع'], ['base', 'القاعدة']], tabbed = () => level > 20, many = () => DR.filter(d => level >= d.lv).length > 6;   // many: two rows of drone cards on a narrow screen
 const ICON = {air: '<path d="M3 7h6M15 7h6M6 7v3l4 2h4l4-2V7M10 12v3h4v-3"/>', planes: '<path d="M12 3v18M3 12l9-3 9 3M8 20l4-1.500 4 1.500"/>', guns: '<path d="M4 18a3 3 0 1 0 6 0 3 3 0 1 0-6 0M8 15l11-9 1.500 2L11 17"/>', base: '<path d="M4 20V9l3-2v2l5-3 5 3V7l3 2v11zM10 20v-5h4v5"/>'};
 const card = (attr, name, color, inner = '') => `<button class="card" ${attr} aria-label="${name}" style="--c:${color}"><canvas width="184" height="92"></canvas><em></em>${inner}<span class="nm">${name}</span><i></i></button>`;
 function group(k) {
@@ -794,7 +797,7 @@ function group(k) {
 }
 function cards() {
   const G = GROUPS.map(([k, n]) => [k, n, group(k)]).filter(q => q[2]);
-  $('bot').className = tabbed() ? 'tabs' : '';
+  $('bot').className = tabbed() ? 'tabs' + (many() ? ' many' : '') : '';
   $('bot').innerHTML = (tabbed() ? `<div id="tabs" role="tablist">${G.map(([k, n]) => `<button data-tab="${k}" role="tab"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${n}<u></u></button>`).join('')}</div>` : '') + `<div id="row">${G.map(q => `<div class="grp" data-g="${q[0]}">${q[2]}</div>`).join('')}<button id="boom">فجّر</button></div>`;
   $('bot').querySelectorAll('[data-i]').forEach(b => { const c = b.querySelector('canvas').getContext('2d'); c.setTransform(54, 0, 0, -54, 92, 50); drawDrone(c, +b.dataset.i, gen(), .4); });
   const c = $('her').querySelector('canvas').getContext('2d'); c.setTransform(36, 0, 0, -36, 96, 56); plane(c, .4);
@@ -872,9 +875,9 @@ function tick(dt) {
   let to;
   if (state === 'menu') to = 26 + Math.sin(now * .08) * 14; else if (follow && !follow.gone) { const p = follow.b.getPosition(); to = p.x + (follow.lock || follow.scout || ptr.mode === 'fly' ? cl(follow.b.getLinearVelocity().x, -9, 9) * .4 : 0) - viewW * (follow.scout ? .5 : .42); }
   else if (holdCam > 0) to = focusX - viewW / 2; else if (her?.sel && !her.dead && !ptr.down) { act = follow = her; to = cam; } else { const f = ens.reduce((a, e) => seen(e) ? Math.min(a, e.x) : a, 999); to = f < 999 ? f - viewW * .55 : cam; }
-  if (ptr.mode !== 'pan' || !ptr.down) cam += (cl(to, -1, Math.max(-1, WORLD + 3 - viewW)) - cam) * Math.min(1, dt * (follow ? 5 : 2.4));
+  if (ptr.mode !== 'pan' || !ptr.down) cam += (cl(to, -1, Math.max(-1, WORLD + 3 - viewW)) - cam) * Math.min(1, dt * (follow ? follow.cam || 5 : 2.4));
   if (tipT > 0 && (tipT -= dt) <= 0) $('tip').hidden = true; if (bigT > 0 && (bigT -= dt) <= 0) $('big').style.opacity = 0;
-  if (buzz) { const d = state === 'play' && (act || drones[0]); const v = d ? Math.hypot(d.b.getLinearVelocity().x, d.b.getLinearVelocity().y) : 0; buzz.v.gain.setTargetAtTime(d ? .035 : 0, ac.currentTime, .06); buzz.o.frequency.setTargetAtTime(110 + v * 7, ac.currentTime, .05); buzz.o2.frequency.setTargetAtTime(163 + v * 9, ac.currentTime, .05); }
+  if (buzz) { const d = state === 'play' && (act || drones[0]); const v = d ? Math.hypot(d.b.getLinearVelocity().x, d.b.getLinearVelocity().y) * (DR[d.i]?.hz || 1) : 0; buzz.v.gain.setTargetAtTime(d ? .035 : 0, ac.currentTime, .06); buzz.o.frequency.setTargetAtTime(110 + v * 7, ac.currentTime, .05); buzz.o2.frequency.setTargetAtTime(163 + v * 9, ac.currentTime, .05); }
   if (state === 'play' && (hudT -= dt) < 0) { hudT = .08; hud(); }
 }
 addEventListener('resize', () => { resize(); if (!$('dlg').hidden && !$('evo').hidden) evo(); });
