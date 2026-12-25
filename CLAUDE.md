@@ -31,6 +31,8 @@
 - The base wall (`build.js`) stops ground enemies until they break it. Our drones and shells never touch it. Enemy code that hurts the base from the ground must ask `siege` first. A base alone, however strong, must not win a stage.
 - Guided missiles (`missiles.js`) turn at a limited rate and reach a soldier in a house by an open door or window, or through one clean hole in the roof and at most one floor. The house stays up: holes (`h.hole`, `o.gap`) still carry load in `settle()`.
 - Falcon rockets are never guided: they leave along the nose and burst on the first thing they meet. Artillery shells stay plain arcs.
+- The heron, the reaper and the bayraktar climb out of reach by themselves (`evade.js`), weave when shot at and carry 4 flares each, against rockets only. Weaving is for show: it never changes who hits. A rocket fooled by a flare counts as a shot that missed. The player's steering always comes first.
+- The most dangerous target first (`evRank`): a bazooka before a rifle, a tank before a soldier; on guard the closest first, but the worst of those within 8 m. A target the player taps comes before all.
 - No stage may stall: every enemy must end up within reach (see 'No stalemates' in the tests).
 - All 40 stages stay open (`OPEN = true`) until the owner says otherwise.
 - Old saves in `localStorage` (`drone-swarm`) must keep loading: new fields need a default.
@@ -75,4 +77,4 @@ A drone with its own look has `draw` in its `DR` entry; `lim` and `nt` there set
 Feature checks live in `tests/feature_<name>.py` with `async def test(pg, page, E, ok)`; run one with `only=<name>`. In page code never define short globals: the game owns names such as `H`, `W`, `s`, `up`. Use `window.<prefix>Something`.
 
 
-`self.__game` exposes the state and functions to the tests. In `tests/test_game.py`, `T.field(stage, difficulty, auto)` starts a stage with no enemies, `T.bare()` removes the houses, `T.foe(kind, x, props)` puts one enemy, `T.run(ticks, until)` advances the game.
+`self.__game` exposes the state and functions to the tests. In `tests/test_game.py`, `T.field(stage, difficulty, auto)` starts a stage with no enemies, `T.bare()` removes the houses, `T.foe(kind, x, props)` puts one enemy, `T.run(ticks, until)` advances the game. `pin = 1` on an aircraft holds it at its normal height, for tests of other rules.

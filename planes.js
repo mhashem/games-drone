@@ -24,7 +24,7 @@ plug('sights', vis => { for (const k of PNK) { const o = pnFly(k); if (o) { cons
 
 function pnTakeOff(k, tx) {
   const d = PN[k], hp = Math.round((12 + level) * d.hp), o = {pn: k, scout: 1, x: 3, y: 5, vx: 6, vy: 3, tx, hp, max: hp, dir: 1, flash: 0, t: 0, foe: null, hot: 0, ms: d.ms, hv: d.hv, mcd: 1, tcd: 0, rl: 0, rh: 0, spot: null,
-    label: d.label, lost: d.lost, alt: d.alt, vmax: d.vmax, col: d.col, sees: () => d.see * (1 + up.eye * .2) * (stage(level).eye || 1)};
+    label: d.label, lost: d.lost, alt: d.alt, vmax: d.vmax, col: d.col, sees: () => d.see * (1 + up.eye * .2) * (stage(level).eye || 1) * (o.sharp ?? 1)};
   o.b = {getPosition: () => o, getLinearVelocity: () => ({x: o.vx, y: o.vy})}; o.paint = () => { g.scale(d.k, d.k); pnDraw(g, k, o.t, o.flash > 0, o.ms, o.hv); };
   pnF[k].o = o; pnF[k].w = 0; pnF[k].first = false; sfx.go(); return o;
 }
@@ -119,7 +119,7 @@ function pnDraw(c, k, t, flash, ms = PN[k].ms, hv = PN[k].hv) {
 plug('drawFront', () => {
   const o = pnFly('tb2');
   if (o) {
-    if (o.spot && !o.spot.dead) { const e = o.spot, y = e.y + (e.veh ? e.h * .6 : 1); line(g, '#b6f35c55', .2, o.x + o.dir * .6, o.y - .4, e.x, y); line(g, '#e9ffc4', .05, o.x + o.dir * .6, o.y - .4, e.x, y); disc(g, '#b6f35c', e.x, y, .2); }
+    if (o.spot && !o.spot.dead) { const e = o.spot, y = e.y + (e.veh ? e.h * .6 : 1); const oy = evY(o.y) - .4; line(g, '#b6f35c55', .2, o.x + o.dir * .6, oy, e.x, y); line(g, '#e9ffc4', .05, o.x + o.dir * .6, oy, e.x, y); disc(g, '#b6f35c', e.x, y, .2); }
     for (const e of ens) if (pnLased(e)) { const y = e.y + (e.veh ? e.h + 1.35 : 2.75), r = e.veh ? .3 : .17; poly(g, '#26331a', e.x - r * 1.5, y, e.x, y + r * 1.5, e.x + r * 1.5, y, e.x, y - r * 1.5); poly(g, '#b6f35c', e.x - r, y, e.x, y + r, e.x + r, y, e.x, y - r); }
   }
   for (const k in pnF) if (pnF[k].o) drawScout(pnF[k].o);

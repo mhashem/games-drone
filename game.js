@@ -425,7 +425,7 @@ function damage(d, n) {
 const HY = 12.9, eyeR = () => 19 * (1 + up.eye * .2) * (stage(level).eye || 1);
 /* every aircraft the player can lead: the heron, and those that plug('flyers') returns. Same fields as the heron, and its own
    label (name in tips), lost (tip when shot down), sees() (view to each side), alt, vmax, col, paint(). `sel` = the player leads it, one at a time. */
-const flyers = () => [...(her ? [her] : []), ...run('flyers').flat()], sees = h => h.sees ? h.sees() : eyeR();
+const flyers = () => [...(her ? [her] : []), ...run('flyers').flat()], sees = h => h.sees ? h.sees() : eyeR() * (h.sharp ?? 1);   // sharp: a little less from high up (evade.js)
 const take = o => { flyers().forEach(q => q.sel = q === o); act = follow = o; };
 const lead = d => d.by && !d.by.dead && !d.by.gone ? d.by : her;    // the aircraft that commands this drone
 const boost = e => run('boost', e).reduce((a, b) => a * b, 1);      // extra damage on a marked target
@@ -451,8 +451,9 @@ function glide(h, dt) {                                          // one tick of 
   h.t += dt; h.flash -= dt;
   if (h.dead) { h.vy -= 9 * dt; h.x += h.vx * dt; h.y += h.vy * dt; if (R() < .6) P('smoke', h.x, h.y, 0, .8, 1.2, .6); if (h.y < .4) { h.gone = true; blast(h.x, .5, 2.4, 40); return true; } return false; }
   if (act === h && keys.x) h.tx = cl(h.x + keys.x * 9, 6, WORLD - 2);
-  const top = h.vmax || 15, want = cl((h.tx - h.x) * 1.3, -top, top) + Math.sin(h.t * .7) * 1.4;
-  h.vx += cl(want - h.vx, -14 * dt, 14 * dt); h.vy = ((h.alt || HY) + Math.sin(h.t * 1.3) * .2 - h.y) * 1.6; h.x += h.vx * dt; h.y += h.vy * dt; if (Math.abs(h.vx) > 2.2) h.dir = Math.sign(h.vx);
+  evFly(h, dt);                                                  // evade.js: climb (up), weave (wvx, wvy), back off (goX)
+  const top = h.vmax || 15, want = cl(((h.goX ?? h.tx) - h.x) * 1.3, -top, top) + Math.sin(h.t * .7) * 1.4 + h.wvx, alt = h.alt || HY;
+  h.vx += cl(want - h.vx, -14 * dt, 14 * dt); h.vy = (alt + h.up + Math.sin(h.t * 1.3) * .2 - h.y) * 1.6; if (h.y > alt - .5) h.vy = cl(h.vy, -EV.sink, EV.climb) + h.wvy; h.x += h.vx * dt; h.y += h.vy * dt; if (Math.abs(h.vx) > 2.2) h.dir = Math.sign(h.vx);
   return false;
 }
 const MSL = {n: 4, cd: 1.6, rl: 10, home: 18, rad: 3, vm: 1.6, pow: () => 190 * (1 + (level - 1) * .06 + up.pow * .2)};   // rl = seconds to reload one, only while x < home
@@ -470,12 +471,12 @@ function selfDefend(dt) {                                        // answer whoev
   if (!h.msl) tip('خلصوا صواريخ الهيرون. رجّعو فوق القاعدة ليتسلّح', 4);
 }
 /* live aircraft of ours that can point a target out: {x, y, r (metres seen to each side), dead, name} */
-const spotters = () => [...(her && !her.dead ? [{x: her.x, y: her.y, r: eyeR(), name: 'heron', o: her}] : []), ...run('spotters').flat()];
+const spotters = () => [...(her && !her.dead ? [{x: her.x, y: her.y, r: sees(her), name: 'heron', o: her}] : []), ...run('spotters').flat()];
 const spotted = x => spotters().find(q => Math.abs(q.x - x) < q.r);
 function look() {                                                // which stretches of the field are visible right now
   const e = stage(level).eye || 1; vis = [[-9, 27 * e]];
   for (const d of drones) { const x = d.b.getPosition().x; if (!d.dead) vis.push([x - 11 * e, x + 11 * e]); }
-  if (her && !her.dead) { const q = eyeR() * cl(her.y / HY, .3, 1); vis.push([her.x - q, her.x + q]); }
+  if (her && !her.dead) { const q = sees(her) * cl(her.y / HY, .3, 1); vis.push([her.x - q, her.x + q]); }
   run('sights', vis);
   vis.sort((a, b) => a[0] - b[0]); vis = vis.reduce((a, v) => { const l = a[a.length - 1]; if (l && v[0] <= l[1]) l[1] = Math.max(l[1], v[1]); else a.push(v); return a; }, []);
   for (const e of ens) if (vis.some(v => e.x > v[0] && e.x < v[1])) {
@@ -513,7 +514,7 @@ function order(e, i, by = her) {                                           // la
 function command(dt, h = her) {
   if (!auto || !h || h.dead) return;
   h.think = (h.think || 0) - dt; h.say = Math.max(0, (h.say || 0) - dt); if (h.think > 0) return; h.think = pace(h);
-  const G = guard(h), [z0, z1] = span(h), list = ens.filter(e => NAME[e.kind] && seen(e) && (e.x > z0 && e.x < z1 || e.rev > now && !alone(h))).map(e => ({e, v: (G ? 200 - e.x : RANK[e.kind] + (1 - e.x / WORLD) * 40 + (e.x < 24 ? 30 : 0)) + (e.rev > now ? 60 : 0) + (e.focus ? 500 : 0)})).sort((a, b) => b.v - a.v);
+  const G = guard(h), [z0, z1] = span(h), list = evRank(ens.filter(e => NAME[e.kind] && seen(e) && (e.x > z0 && e.x < z1 || e.rev > now && !alone(h))), G);   // evade.js: the most dangerous first
   const idle = drones.filter(d => d.cmd && !d.dead && !d.lock && d !== act && lead(d) === h);
   for (const {e} of list) {
     if (coming(e) >= e.hp) continue; const fit = suits(e);
@@ -791,18 +792,18 @@ function draw() {
     if (!d.dead && d.hp < d.max) { rect(g, '#00000066', p.x - .7, p.y + 1.15, 1.4, .14); rect(g, '#5ce0c0', p.x - .7, p.y + 1.15, 1.4 * Math.max(0, d.hp / d.max), .14); }
   }
   for (const b of bombs) { if (b.draw) { b.draw(b); continue; } if (b.m) { msDraw(b); continue; } disc(g, '#2b2433', b.x, b.y, .22); disc(g, '#5ce0c0', b.x, b.y + .05, .1); }
-  for (const q of shots) { const n = q.sp, l = q.rocket ? .8 : 1.5; line(g, q.rocket ? '#3a4a33' : q.mine ? '#8ff5dc' : '#ffe9a3', q.rocket ? .2 : .07, q.x - q.vx / n * l, q.y - q.vy / n * l, q.x, q.y); if (q.rocket) disc(g, '#ffb347', q.x - q.vx / n, q.y - q.vy / n, .22); }
+  for (const q of shots) { const n = q.sp, l = q.rocket ? .8 : 1.5, y = evY(q.y); line(g, q.rocket ? '#3a4a33' : q.mine ? '#8ff5dc' : '#ffe9a3', q.rocket ? .2 : .07, q.x - q.vx / n * l, y - q.vy / n * l, q.x, y); if (q.rocket) disc(g, '#ffb347', q.x - q.vx / n, y - q.vy / n, .22); }
   for (const p of parts) {
-    if (!on(p.x, 6)) continue; const k = p.t / p.T;
-    if (p.k === 'smoke' || p.k === 'dust') { g.globalAlpha = k * .5; disc(g, p.k === 'dust' ? '#d9bb98' : k > .8 ? '#8a5a4a' : '#4a3d48', p.x, p.y, p.r * (1.7 - k)); }
-    else if (p.k === 'fire') { g.globalAlpha = Math.min(1, k * 1.6); disc(g, k > .65 ? '#fff0b0' : k > .35 ? '#ffb02e' : '#f2552c', p.x, p.y, p.r * (.35 + k * .8)); }
-    else if (p.k === 'flash') { g.globalAlpha = .9; disc(g, '#fffbe6', p.x, p.y, p.r * (.6 + (1 - k) * .4)); }
-    else if (p.k === 'ring') { g.globalAlpha = k * .7; g.strokeStyle = '#fff6e6'; g.lineWidth = .3 * k; g.beginPath(); g.arc(p.x, p.y, p.r * (1.15 - k * .9), 0, 6.29); g.stroke(); }
-    else { g.globalAlpha = Math.min(1, k * 2); line(g, '#ffd166', p.r, p.x, p.y, p.x - p.vx * .03, p.y - p.vy * .03); }
+    if (!on(p.x, 6)) continue; const k = p.t / p.T, y = evY(p.y);
+    if (p.k === 'smoke' || p.k === 'dust') { g.globalAlpha = k * .5; disc(g, p.k === 'dust' ? '#d9bb98' : k > .8 ? '#8a5a4a' : '#4a3d48', p.x, y, p.r * (1.7 - k)); }
+    else if (p.k === 'fire') { g.globalAlpha = Math.min(1, k * 1.6); disc(g, k > .65 ? '#fff0b0' : k > .35 ? '#ffb02e' : '#f2552c', p.x, y, p.r * (.35 + k * .8)); }
+    else if (p.k === 'flash') { g.globalAlpha = .9; disc(g, '#fffbe6', p.x, y, p.r * (.6 + (1 - k) * .4)); }
+    else if (p.k === 'ring') { g.globalAlpha = k * .7; g.strokeStyle = '#fff6e6'; g.lineWidth = .3 * k; g.beginPath(); g.arc(p.x, y, p.r * (1.15 - k * .9), 0, 6.29); g.stroke(); }
+    else { g.globalAlpha = Math.min(1, k * 2); line(g, '#ffd166', p.r, p.x, y, p.x - p.vx * .03, y - p.vy * .03); }
   }
   g.globalAlpha = 1; g.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (theme.snow && !calm) { g.fillStyle = '#ffffffcc'; for (let i = 0; i < 70; i++) { const x = ((i * 97.3 - now * (20 + i % 5 * 9) - cam * s * .6) % W + W) % W, y = (i * 53.7 + now * (38 + i % 7 * 9)) % gy; g.fillRect(x, y, 2 + i % 2, 2 + i % 2); } }
-  g.textAlign = 'center'; for (const p of pops) { g.direction = p.s[0] === '+' ? 'ltr' : 'rtl'; g.globalAlpha = Math.min(1, p.t * 2); g.font = `400 ${18 * p.z}px Lalezar,Tajawal,sans-serif`; g.lineWidth = 4; g.strokeStyle = '#2a1633'; g.lineJoin = 'round'; const x = (p.x - cam) * s, y = gy - p.y * s; g.strokeText(p.s, x, y); g.fillStyle = p.c; g.fillText(p.s, x, y); } g.globalAlpha = 1;
+  g.textAlign = 'center'; for (const p of pops) { g.direction = p.s[0] === '+' ? 'ltr' : 'rtl'; g.globalAlpha = Math.min(1, p.t * 2); g.font = `400 ${18 * p.z}px Lalezar,Tajawal,sans-serif`; g.lineWidth = 4; g.strokeStyle = '#2a1633'; g.lineJoin = 'round'; const x = (p.x - cam) * s, y = gy - evY(p.y) * s; g.strokeText(p.s, x, y); g.fillStyle = p.c; g.fillText(p.s, x, y); } g.globalAlpha = 1;
   if (state === 'menu') { const k = Math.min(W / 5.2, H / 4.4); g.setTransform(k * dpr, 0, 0, -k * dpr, W * (W > 700 ? .3 : .5) * dpr, H * (W > 700 ? .36 : .3) * dpr + Math.sin(now * 1.7) * 7 * dpr); g.rotate(-.1 + Math.sin(now * 1.1) * .03); drawDrone(g, 1, 4, now); }
 }
 function fog() {                                                 // dust over every stretch nobody is watching
@@ -820,16 +821,16 @@ function plane(c, t, flash, A0 = '#e9edf2', B = '#9aa7b8', eye = '#5ce0c0', msl 
   poly(c, A, -.5, .22, .5, .26, -1.4, 1.22, -1.7, 1.18); disc(c, D, .85, -.32, .2); disc(c, eye, .92, -.36, .09);
   c.globalAlpha *= .5; disc(c, '#fff', -1.16, .06, .06, .55); c.globalAlpha *= 2; line(c, D, .06, -1.16, .06 - Math.cos(t * 50) * .5, -1.16, .06 + Math.cos(t * 50) * .5);
 }
-function drawScout(h = her) {
-  const q = sees(h), col = h.col || '#5ce0c0';
+function drawScout(o = her) {
+  const h = evView(o), k = evK(o), q = sees(h), col = h.col || '#5ce0c0';
   if (!h.dead) { const gd = g.createLinearGradient(0, h.y, 0, 0); gd.addColorStop(0, '#d8fff533'); gd.addColorStop(1, '#d8fff512'); poly(g, gd, h.x, h.y - .4, h.x - q * .8, 0, h.x + q * .8, 0); const sw = h.x + Math.sin(h.t * 1.6) * q * .75; line(g, col + '66', .06, h.x, h.y - .4, sw, 0); disc(g, col + '55', sw, 0, 1.3, .16);
     for (const e of ens) if (seen(e) && Math.abs(e.x - h.x) < q) { const w = (e.w || 1.3) / 2 + .15, y1 = e.y + (e.h || 2.1) + .15; g.globalAlpha = .75; for (const k of [-1, 1]) { line(g, col, .07, e.x + k * w, y1 - .4, e.x + k * w, y1, e.x + k * (w - .35), y1); } g.globalAlpha = 1; } }
   if (!h.dead && auto) {                                         // strike zone on the ground and a data link to every drone it leads
     const z = span(h); for (const k of [0, 1]) { const x = Math.max(0, z[k]), i = k ? -1.2 : 1.2; line(g, col, .12, x, .9, x, .05, x + i, .05); }
-    g.setLineDash([.35, .45]); g.lineDashOffset = -now * 5; for (const d of drones) if (d.cmd && !d.dead && lead(d) === h) { const p = d.b.getPosition(); g.globalAlpha = .55; line(g, col, .06, h.x, h.y - .4, p.x, p.y + .4); g.globalAlpha = 1; } g.setLineDash([]);
+    g.setLineDash([.35, .45]); g.lineDashOffset = -now * 5; for (const d of drones) if (d.cmd && !d.dead && lead(d) === o) { const p = d.b.getPosition(); g.globalAlpha = .55; line(g, col, .06, h.x, h.y - .4, p.x, p.y + .4); g.globalAlpha = 1; } g.setLineDash([]);
     if (h.say > 0) { g.globalAlpha = h.say; g.strokeStyle = col; g.lineWidth = .09; g.beginPath(); g.arc(h.x, h.y, 1.4 + (1 - h.say) * 2.2, 0, 6.29); g.stroke(); g.globalAlpha = 1; }
   }
-  g.save(); g.translate(h.x, h.y); g.rotate(h.dead ? -.6 * h.dir : cl(h.vy * .03, -.2, .2)); g.scale(h.dir, 1); if (h.paint) h.paint(); else plane(g, h.t, h.flash > 0, undefined, undefined, undefined, h.msl); g.restore();
+  g.save(); g.translate(h.x, h.y); g.rotate(h.dead ? -.6 * h.dir : cl(h.vy * .03, -.2, .2)); g.scale(h.dir * k, k); if (h.paint) h.paint(); else plane(g, h.t, h.flash > 0, undefined, undefined, undefined, h.msl); g.restore();
   if (h.hp < h.max && !h.dead) { rect(g, '#00000066', h.x - 1.2, h.y + 1.7, 2.4, .16); rect(g, col, h.x - 1.2, h.y + 1.7, 2.4 * h.hp / h.max, .16); }
 }
 function mark(x, y, r, c) { g.strokeStyle = c; g.lineWidth = .11; for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(x, y, r, i * 1.571 + now * 1.5, i * 1.571 + .8 + now * 1.5); g.stroke(); } }

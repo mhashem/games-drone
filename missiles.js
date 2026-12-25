@@ -173,13 +173,13 @@ function msRockets(d) {
 
 /* ---------- drawing ---------- */
 function msDraw(b) {
-  const a = Math.atan2(b.vy, b.vx), k = b.big ? 1.6 : b.free ? .85 : 1, tr = b.ms?.tr || [];
+  const a = Math.atan2(b.vy, b.vx), k = b.big ? 1.6 : b.free ? .85 : 1, up1 = q => [q[0], evY(q[1])], tr = (b.ms?.tr || []).map(up1), by = evY(b.y);
   g.lineCap = 'butt'; g.lineJoin = 'round';
   if (tr.length > 1) for (const [n, w, c, o] of [[20, .44, '#f3ece6', .2], [13, .36, '#f3ece6', .22], [7, .28, '#fff3dc', .3], [3, .2, '#ffd08a', .55]]) {   // the trail: four strokes along the path, each shorter and brighter
-    const l = tr.slice(-n); g.globalAlpha = o; g.strokeStyle = c; g.lineWidth = w * k; g.beginPath(); g.moveTo(...l[0]); for (let i = 1; i < l.length; i++) g.lineTo(...l[i]); g.lineTo(b.x - Math.cos(a) * .7 * k, b.y - Math.sin(a) * .7 * k); g.stroke();
+    const l = tr.slice(-n); g.globalAlpha = o; g.strokeStyle = c; g.lineWidth = w * k; g.beginPath(); g.moveTo(...l[0]); for (let i = 1; i < l.length; i++) g.lineTo(...l[i]); g.lineTo(b.x - Math.cos(a) * .7 * k, by - Math.sin(a) * .7 * k); g.stroke();
   }
   g.globalAlpha = 1;
-  g.save(); g.translate(b.x, b.y); g.rotate(a); g.scale(k, k); const f = calm ? 1 : .8 + R() * .45, c = b.big ? '#ff6b35' : b.free ? '#ff5d8f' : b.sam ? '#5ce0c0' : '#ffd166';
+  g.save(); g.translate(b.x, by); g.rotate(a); g.scale(k, k); const f = calm ? 1 : .8 + R() * .45, c = b.big ? '#ff6b35' : b.free ? '#ff5d8f' : b.sam ? '#5ce0c0' : '#ffd166';
   poly(g, '#ff8a2b', -.62, .13, -.62 - .75 * f, 0, -.62, -.13); poly(g, '#fff3b8', -.62, .07, -.62 - .4 * f, 0, -.62, -.07);
   poly(g, '#2b2433', -.72, .26, -.4, .06, -.4, -.06, -.72, -.26); rnd(g, '#2b2433', -.66, -.14, 1.2, .28, .12); rnd(g, '#fff6e6', -.6, -.09, 1.05, .18, .07); poly(g, '#2b2433', .4, .14, .74, 0, .4, -.14); poly(g, c, .38, .09, .64, 0, .38, -.09); rect(g, c, -.3, -.09, .14, .18);
   g.restore();

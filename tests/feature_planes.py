@@ -98,7 +98,8 @@ async def test(pg, page, E, ok):
     r = await E('''()=>{const f=(k,foe,x)=>{const o=pnAt(k,60,{L:31,auto:false});o.hp=o.max=1e9;T.foe(foe,x,{sp:0});T.run(60*8);return T.G.s.stat.s>0};return [f('reaper','rpg',60),f('reaper','tank',62),f('tb2','rpg',60),f('tb2','jeep',62),f('reaper','rifle',60)]}'''); ok('rockets and vehicles shoot at them, riflemen cannot', r == [True, True, True, True, False], r)
     r = await E('''()=>{const f=k=>{let far=0;for(let x=8;x<20;x+=.5){pnField(21);let o;if(k==='her'){T.G.scout(60);o=T.G.s.her;o.x=60;o.y=12.9;o.vx=0}else o=pnPut(k,60);const e=T.foe('rpg',60+x,{sp:0,cd:1e9,bold:1});T.run(3);if(e.see>0)far=x}return far};return [f('her'),f('reaper')]}'''); ok('rockets reach the reaper from less far than the heron', r[1] < r[0], r)
     r = await E('''()=>{const G=T.G,a=pnAt('reaper',60,{L:31}).max,b=pnAt('tb2',60).max;pnField(31);G.scout(60);return [b,G.s.her.max,a]}'''); ok('reaper is the toughest, bayraktar the weakest', r[0] < r[1] < r[2], r)
-    r = await E('''()=>{const o=pnAt('reaper',60,{auto:false});o.hp=o.max=1e9;for(let i=0;i<5;i++)T.foe('rpg',58+i,{sp:0,hp:1e9});T.run(60*300);const S=T.G.s.stat;return [S.s,S.h/S.s]}'''); ok('rocket soldiers hit about 25%, their rate from stage 21 on', r[0] > 200 and .215 < r[1] < .285, r)
+    # pin: held at its normal height; by itself it climbs out of their reach (tests/feature_evade.py)
+    r = await E('''()=>{const o=pnAt('reaper',60,{auto:false});o.pin=1;o.hp=o.max=1e9;for(let i=0;i<5;i++)T.foe('rpg',58+i,{sp:0,hp:1e9});T.run(60*300);const S=T.G.s.stat;return [S.s,S.h/S.s]}'''); ok('rocket soldiers hit about 25%, their rate from stage 21 on', r[0] > 200 and .215 < r[1] < .285, r)
     r = await E('''()=>{const o=pnAt('reaper',60);pnStill('tank',62,{hp:1e9});o.hp=0;T.G.damage(o,1);const c=pnCount(400);T.G.draw();return [c.n,T.G.s.drones.length]}'''); ok('a falling one neither shoots nor commands', r == [0, 0], r)
 
     print(' Restart, win, lose')
