@@ -38,7 +38,7 @@ async def test(pg, page, E, ok):
                 if what and r['text'] != ('فجّر' if what == 'fly' else 'يدوي'): bad.append([L, what, r['text']])
                 if tall and r['dock'] > 100: bad.append([L, 'dock', r['dock']])
                 if not tall and r['mid']: bad.append([L, 'middle'])
-        ok('stages 1 to 40, idle, leading, flying: nothing cut off or on top of something else, no control over the ground or a soldier, buttons only when there is something to do', not bad, bad[:6])
+        ok('stages 1 to 40, idle, leading, flying: nothing cut off or on top of something else, no control over the ground or a soldier, on a low screen none over the lowest 6 m of the right half, buttons only when there is something to do', not bad, bad[:6])
         ok('the controls take little of the screen', max(share) <= (.16 if tall else .2), round(max(share), 3))
         ok('the field fills it: the highest aircraft is right under the top row on a low screen, 18 to 22 m wide on a tall one', min(sky) >= 0 and ((18 <= min(wide) and max(wide) <= 22 and max(sky) < .42) if tall else max(sky) < .08), [[round(min(l), 2), round(max(l), 2)] for l in (wide, sky)])
 
@@ -117,6 +117,7 @@ async def test(pg, page, E, ok):
         ok('turned with a gun armed and an aircraft in hand, also over to a large window and back', a == [1, True, 'play'] and b == [1, True, '', True, True, 5, False, 'top'] and c == [1, True] and not bad, [a, b, c, bad[:4]])
         await q.tap('#phG'); await turn(q, h, w, 21); a = await F('T.G.phOpen'); bad = await F(M.PHFIT); await q.tap('#phX'); r = await F('T.G.s.state'); ok('turned in the shop', a and not bad and r == 'play', [a, bad[:4], r])
         if not tall:
+            r = await F("()=>{phF(40);phPut('her',30);T.G.hud();const x=s=>{const r=document.querySelector(s).getBoundingClientRect();return (r.left+r.right)/2/innerWidth};return ['[data-tab=air]','[data-tab=planes]','[data-tab=guns]','#boom','#ldB'].map(x)}"); ok('the three choices are at the left edge, over the base; mode and landing at the right one', max(r[:3]) < .15 and min(r[3:]) > .85, [round(x, 2) for x in r])
             await turn(q, w, h, ins, 47); await F("()=>{phF(40);phPut('her',30);T.G.hud()}"); r = await F("[...document.querySelectorAll('#top>*,#tabs button')].filter(e=>e.offsetWidth).filter(e=>{const r=e.getBoundingClientRect();return r.left<47||r.right>innerWidth-47}).map(e=>e.id||e.dataset.tab)"); await q.tap('[data-tab=air]'); await q.wait_for_timeout(190); bad = await F(M.PHFIT); ok('a notch at the side: everything stays clear of it', not r and not bad, [r, bad[:4]])
         await q.context.close()
 
