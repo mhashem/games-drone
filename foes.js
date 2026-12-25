@@ -76,7 +76,8 @@ function foDrive(e, dt) {                                        // true once it
 }
 function foGun(e, dt) {
   e.gx ??= foSpot(e); e.kick = (e.kick || 0) - dt;
-  if (e.sal) { if ((e.nx -= dt) <= 0) { foFire(e); e.nx = .28; if (!--e.sal && !e.go) e.gx = cl(e.x + pick([-1, 1]) * rr(4, 7), Math.max(30, WORLD - 48), WORLD - 32); } return; }
+  if (e.sal) { if ((e.nx -= dt) <= 0) { foFire(e); e.nx = .28; if (!--e.sal && !e.go) { const d = pick([-1, 1]) * rr(4, 7), x = e.x + d; e.gx = x < WORLD - 48 || x > WORLD - 32 ? e.x - d : x; } }   // at the edge of its ground it turns round: it never stays where it fired
+    return; }
   if (!foDrive(e, dt)) { e.cd = Math.max(e.cd, 1.4); return; }
   e.st = 'gun'; if (e.cd > 0) return;
   e.cd = rr(...e.rate); if (e.kind === 'frock') { e.sal = foSALVO; e.nx = 0; } else foFire(e);
