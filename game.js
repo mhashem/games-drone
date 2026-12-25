@@ -246,7 +246,7 @@ function hurt(e, dmg, x, y) {
 function wreck(e, x) {
   const n = e.kind === 'boss' ? 18 : e.kind === 'tank' ? 9 : 6, col = e.kind !== 'jeep' ? '#4f5a3c' : '#6d6a48';
   for (let i = 0; i < n; i++) debris(e.x + rr(-e.w, e.w) / 2.6, rr(.4, e.h), rr(.4, 1.5), rr(.25, .6), i % 3 ? col : '#2c2926', rr(-7, 7), rr(4, 12));
-  const px = e.x; setTimeout(() => state !== 'menu' && blast(px, 1.2, e.kind === 'boss' ? 6 : e.kind === 'tank' ? 4 : 3, 45), 160);
+  const px = e.x, w = world; setTimeout(() => state !== 'menu' && w === world && blast(px, 1.2, e.kind === 'boss' ? 6 : e.kind === 'tank' ? 4 : 3, 45), 160);
 }
 function ragdoll(e, x, y) {
   const a = Math.atan2(e.y + 1 - y, e.x - x), v = rr(6, 11), vx = Math.cos(a) * v, vy = Math.abs(Math.sin(a)) * v * .5 + rr(3, 6), bs = [];
@@ -614,8 +614,9 @@ const pack = () => ({level: maxL, up: own, score, sel, diff, stars, auto, ...Obj
 function saveNow() { store.set(pack()); }
 const UP = [['sp', 'محرّك أقوى', 'سرعة كل الدرونز +12%'], ['pow', 'متفجّرات أتقل', 'قوة التدمير +20%'], ['rad', 'موجة أوسع', 'مدى الانفجار +13%'], ['hp', 'درع', 'بتتحمّل رصاصتين زيادة'], ['rt', 'شحن أسرع', 'الدرونز بترجع أسرع بربع'], ['cap', 'منصّة أكبر', 'درون زيادة جاهزة من كل نوع'], ['eye', 'كاميرا أقوى', 'الهيرون بيكشف 20% أبعد'], ['def', 'دفاع أشرس', 'دفاعات القاعدة أقوى بربع']];
 function win() {
-  state = 'won'; follow = null; sfx.win(); const g0 = gen(), pct = stat.s ? Math.round(stat.h / stat.s * 100) : 0, bonus = Math.round(base) * 2; score += bonus; const fresh1 = level === maxL, st = base >= 90 ? 3 : base >= 50 ? 2 : 1, done = level; stars[done] = Math.max(stars[done] || 0, st); level++; if (fresh1) maxL = level;
+  state = 'won'; follow = null; sfx.win(); const g0 = gen(), pct = stat.s ? Math.round(stat.h / stat.s * 100) : 0, bonus = Math.round(base) * 2; score += bonus; const fresh1 = level === maxL, name = $('lv').textContent, st = base >= 90 ? 3 : base >= 50 ? 2 : 1, done = level; stars[done] = Math.max(stars[done] || 0, st); level++; if (fresh1) maxL = level;
   dialog(done === ST.length ? 'ربحت الحرب كلها!' : 'صدّيت الهجوم', `نجوم المرحلة: ${st} من 3. وقّعت ${stat.k} هدف. هنّي أطلقوا ${stat.s} مرة وصابوا ${stat.h} (${pct}%). ` + (gen() > g0 ? 'الدرونز صارت جيل ' + gen() + '، ' : 'الدرونز صارت ') + 'أسرع وأقوى.', true); run('win', done, st);
+  hud(); $('lv').textContent = name;                              // behind the card: the last numbers, still of this stage
   if (!fresh1) { $('dgo').textContent = 'المرحلة ' + level; $('dgo').onclick = () => start(level); saveNow(); $('dalt').hidden = true; return; }
   const o = UP.filter(u => !(u[0] === 'cap' && up.cap > 2)).sort(() => R() - .5).slice(0, 3);
   const first = o[0][0]; $('ups').innerHTML = o.map(u => `<button data-u="${u[0]}"><b>${u[1]}</b><span>${u[2]}</span></button>`).join('');
@@ -623,7 +624,7 @@ function win() {
   $('dp').textContent += ' نقّي تطوير زيادة. إذا رحت عالمراحل بلا ما تنقّي، بتاخد أول واحد.'; own[first]++;   // the first one counts until another is picked, so leaving or closing the page here loses nothing
   $('dgo').hidden = true; $('dalt').hidden = true; saveNow();
 }
-function lose() { if (state !== 'play') return; state = 'lost'; run('lose', level); blast(6, 2, 6, 10, false); dialog('القاعدة وقعت', `وصلت للمرحلة ${level} بـ ${score} نقطة. التطويرات بعدها معك.`); $('dgo').textContent = 'عيد المرحلة'; $('dp').textContent += ' وفيك تغيّر الصعوبة من «المراحل».'; $('dgo').onclick = () => start(level); $('dalt').hidden = true; }
+function lose() { if (state !== 'play') return; state = 'lost'; run('lose', level); blast(6, 2, 6, 10, false); dialog('القاعدة وقعت', `وصلت للمرحلة ${level} بـ ${score} نقطة. التطويرات بعدها معك.`); $('dgo').textContent = 'عيد المرحلة'; $('dp').textContent += ' وفيك تغيّر الصعوبة من «المراحل».'; $('dgo').onclick = () => start(level); $('dalt').hidden = true; hud(); }
 function reset() { own = fresh(); score = 0; sel = 0; maxL = 1; stars = {}; run('load', {}); start(1); }
 let sure = false;
 function stages() {                                              // pick a stage already reached, and the difficulty
@@ -687,7 +688,8 @@ const rnd = (c, f, x, y, w, h, r) => { c.fillStyle = f; c.beginPath(); c.roundRe
 function resize() {
   dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr;
   // tabs make the bar taller: the sky must still fit the highest aircraft under the top bar
-  s = Math.max(Math.min(W / 30, H / 19, tall() ? (H - 186) / 16.2 : 1e9), 9.5); band = Math.max(3.1 * s, tall() ? (W <= 560 && many() ? 194 : 138) : 92) / s; viewW = W / s; makeSky();
+  // and on a low screen (a phone on its side) the heron at its normal height must not fly behind the top bar in the first stages either
+  s = Math.max(Math.min(W / 30, H / 19, tall() ? (H - 186) / 16.2 : (H - 146) / 14), 9.5); band = Math.max(3.1 * s, tall() ? (W <= 560 && many() ? 194 : 138) : 92) / s; viewW = W / s; makeSky();
 }
 function makeSky() {
   if (!W) return; sky = document.createElement('canvas'); sky.width = W; sky.height = H; const c = sky.getContext('2d'), t = theme, gd = c.createLinearGradient(0, 0, 0, H - band * s);
@@ -950,7 +952,7 @@ function boot(d) {
   if (sv) { own = {...fresh(), ...sv.up}; score = sv.score || 0; maxL = sv.level || 1; diff = sv.diff ?? 1; stars = sv.stars || {}; auto = sv.auto ?? true; sel = sv.sel || 0; }
   run('load', sv || {});
   if (maxL > 1) $('play').textContent = 'كمّل: ' + stage(maxL).n;
-  $('play').onclick = () => { audio(); start(maxL); }; $('all').onclick = stages; $('back').onclick = () => { $('stg').hidden = true; $('menu').hidden = false; $('play').textContent = maxL > 1 ? 'كمّل: ' + stage(maxL).n : 'يلّا نلعب'; };
+  $('play').onclick = () => { audio(); start(maxL); }; $('all').onclick = stages; $('back').onclick = () => { if (her || ens.length || drones.length) { const q = sel; build(1); sel = q; } $('stg').hidden = true; $('menu').hidden = false; $('play').textContent = maxL > 1 ? 'كمّل: ' + stage(maxL).n : 'يلّا نلعب'; };
   $('grid').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) { audio(); start(+b.dataset.l); } };
   $('new').onclick = () => { if (!sure) { sure = true; drawStages(); } else { audio(); reset(); } };
   document.querySelectorAll('.df').forEach(q => q.onclick = e => { const b = e.target.closest('button'); if (b) { diff = +b.dataset.d; diffs(); store.set(pack()); } });

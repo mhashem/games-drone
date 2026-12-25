@@ -67,7 +67,8 @@ async def test(pg, page, E, ok):
     r = await E("""()=>{const G=T.G;let far=0,all=0;for(let k=0;k<8;k++){T.field(25);const h=G.s.houses[1];G.scout(h.x);G.s.her.x=h.x;G.s.her.y=12.9;for(const dx of [12,15,20]){const e=guStill('tank',h.x+dx,{hp:1e9});T.run(2);const p=G.guPlan(G.guList[1],e.x,.3,e);all++;if(p.shut)far++}}return [far,all]}""")
     ok('shells arc over houses', r[0] <= r[1] * .15, r)
 
-    r = await E("""()=>{const G=T.G,f=dx=>{for(let k=0;k<20;k++){T.field(25);const h=G.s.houses.find(h=>h.floors===2);if(!h)continue;const x=h.x+dx;G.scout(x);G.s.her.x=x;G.s.her.y=12.9;document.getElementById('tip').textContent='';G.guFire(1,x);return document.getElementById('tip').textContent}};return [f(9),f(20)]}""")
+    r = await E("""()=>{const G=T.G,f=dx=>{const out=new Set();for(let k=0;k<12;k++){T.field(25);const h=G.s.houses.find(h=>h.floors===2);[...G.s.cells].forEach(c=>{if(c.h!==h)G.kill(c)});G.s.houses.splice(0,99,h);const x=h.x+dx;G.scout(x);G.s.her.x=x;G.s.her.y=12.9;document.getElementById('tip').textContent='';G.guFire(1,x);out.add(document.getElementById('tip').textContent)}return [...out].join('|')};return [f(9),f(20)]}""")
+    # one house on the field: 20 m behind it another one could stand in the way too
     ok('right behind a tall house: it says the house is in the way', r == ['في بيت بالطريق، القذيفة رح تنزل عليه', ''], r)
 
     print('  Tab, cards, arming')
