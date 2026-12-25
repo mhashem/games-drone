@@ -1,9 +1,8 @@
 # Win share of every player on every stage: tests/sim.js on four processes a job, one table at the end (job "table").
-# Runs on a push to the branch `balance`, or by hand: Actions > balance > Run workflow.
+# By hand only: Actions > balance > Run workflow. The repository is private, so every run uses the owner's paid minutes:
+# about 15 jobs, roughly 2 hours of minutes together. tests/sim.js gives the same numbers on any machine for free.
 name: balance
 on:
-  push:
-    branches: [balance]
   workflow_dispatch:
     inputs:
       runs: {description: 'Runs of each stage', default: '10'}
@@ -11,7 +10,6 @@ on:
 permissions: {contents: read}
 jobs:
   play:
-    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[sweep]')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -31,7 +29,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: {name: "${{ matrix.who }}-${{ matrix.diff }}", path: "${{ matrix.who }}-${{ matrix.diff }}.txt"}
   campaign:
-    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[sweep]')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -48,7 +45,7 @@ jobs:
         with: {name: "campaign-${{ matrix.who }}", path: "campaign-${{ matrix.who }}.txt"}
   table:
     needs: [play, campaign]
-    if: always() && needs.play.result != 'skipped'
+    if: always()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

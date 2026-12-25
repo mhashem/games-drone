@@ -7,7 +7,7 @@
      good      every 1.3 s does the most useful thing: repairs, lands a hurt or empty aircraft, takes the one that is needed,
                steers, taps the worst enemy, points the guns, spends gold with a plan */
 ([L, D, who, cap, keep]) => {
-  const G = __game, EVERY = {off: 0, careless: 180, lead: 90, good: 80}[who]; G.wing = G.auto = true; G.diff = D;
+  const G = __game, EVERY = {off: 0, careless: 180, lead: 90, good: 80}[who]; G.wing = G.auto = true; G.even = false; G.diff = D;
   if (!keep) { G.maxL = 1; G.own = Object.fromEntries(Object.keys(G.own).map(k => [k, 0])); Object.assign(G.bd.own, G.bdZero()); Object.assign(G.sh.own, G.shZero()); }
   G.start(L); const W = G.WORLD, kinds = {}; let n = 0, mx = 0, bad = 0, turn = 0, seek = 0, spent = 0;
 

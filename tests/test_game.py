@@ -26,12 +26,13 @@ JS = '''window.T=(()=>{const G=__game,clear=()=>{G.s.ens.length=0;G.s.queue.leng
 const keep=()=>{if(G.s.queue[0])G.s.queue[0].t=1e9};
 const run=(n,f)=>{for(let i=0;i<n;i++){keep();G.tick(1/60);if(f&&f())return i;}return -1};
 // bdLend = false: no lent base (build.js), so a feature is tested without a wall in the way
+// even: the stage has strength 1, whatever its k in ST says; the bots play with the real one
 // auto = false: the heron gives no orders and does not take off by itself unless the test asks for it
-const field=(L,d=1,auto=false)=>{G.auto=G.wing=auto;G.diff=d;G.bdLend=false;G.start(L);G.bdLend=true;clear();return G.s};
+const field=(L,d=1,auto=false)=>{G.auto=G.wing=auto;G.diff=d;G.even=true;G.bdLend=false;G.start(L);G.bdLend=true;clear();return G.s};
 const foe=(k,x,o={})=>{G.spawn(k);const e=G.s.ens[G.s.ens.length-1];Object.assign(e,{x},o);return e};
 const bare=()=>{G.s.houses.length=0;[...G.s.cells].forEach(c=>G.kill(c))};
 return {G,clear,run,field,foe,bare}})()'''
-BOT = '''([L,D,gap,smart,off])=>{const G=__game;G.wing=true;G.auto=gap===0;G.diff=D;G.start(L);let n=0,mx=0,bad=0,kinds={};
+BOT = '''([L,D,gap,smart,off])=>{const G=__game;G.even=false;G.wing=true;G.auto=gap===0;G.diff=D;G.start(L);let n=0,mx=0,bad=0,kinds={};
  while(G.s.state==='play'&&n<60*400){const S=G.s;
   if(n%60===0){const v=S.ens.filter(e=>G.seen(e)&&!e.air).map(e=>e.x);if(!off&&(S.her?!S.her.dead&&S.act!==S.her:S.herT>=1))G.scout();if(!off&&S.her)S.her.tx=Math.min(100,v.length?Math.min(...v)+4:S.her.x+12);
    for(const e of S.ens){kinds[e.kind]=1;if(!isFinite(e.x+e.y+e.hp))bad++;}for(const d of S.drones){const p=d.b.getPosition();if(!isFinite(p.x+p.y))bad++;}for(const c of S.cells){const p=c.b.getPosition();if(!isFinite(p.x+p.y))bad++;}if(!isFinite(S.base+S.score))bad++;}
