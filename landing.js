@@ -123,7 +123,8 @@ const ldGlance = () => cam < 12 && !act && ldShow() ? ldLook() : null;   // nobo
 const LD_ICON = up => `<svg viewBox="0 0 24 24"><path d="M3 21h18"/><path class="a" d="${up ? 'M3.500 15.500L20 8.500c1.500-.8.8-2.600-.9-2.200l-4.100 1.500L8.500 3.500 6.500 4.300l4 5.300-3.800 1.500-2.200-1.600-1.500.6z' : 'M3 6.500l17 6c1.600.7 1.200 2.600-.5 2.400l-4.400-1.200-7.300 2.800-1.700-.9 4.700-4.200-3.800-1.500-2.500 1.100-1.300-.8z'}"/></svg><span>${up ? 'طلّعها' : 'هبوط'}</span>`;
 function ldToggle(o = act) {
   if (!o?.scout || o.dead || state !== 'play') return false;
-  if (ldOn(o)) return ldCard(o); ldAsk(o, true); if (ldFree() !== undefined) tip((o.label || 'الهيرون') + ' نازل عالقاعدة', 2); return true;
+  if (ldOn(o)) return ldCard(o); ptr.down = false; ldAsk(o, true);   // a finger that still steers it would call it up again at once
+  if (ldFree() !== undefined) tip((o.label || 'الهيرون') + ' نازل عالقاعدة', 2); return true;
 }
 plug('cardsReady', () => $('bot').insertAdjacentHTML('beforeend', '<button id="ldB" hidden></button>'));
 plug('hud', () => {

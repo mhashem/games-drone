@@ -93,12 +93,12 @@ async def test(pg, page, E, ok):
     r = await E('''()=>{const G=T.G;G.maxL=1;Object.assign(G.bd.own,G.bdZero());G.start(5);G.start(26);G.bd.now.m=9000;const g=G.bd.now.gun;G.bdBuy('gun');const a=G.bd.now.gun-g;G.start(26);const b=G.bd.now.gun-g;G.start(27);const c=G.bd.now.gun>g;G.start(30);G.start(26);return [a,b,c,G.bd.now.gun-g,G.bd.own.gun]}'''); ok('the loan lasts over a retry and the next stage, not after another jump', r == [1, 1, True, 0, 0], r)
     r = await E('''()=>{const G=T.G;G.maxL=26;Object.assign(G.bd.own,G.bdZero(),{shop:2,wall:1,m:300});G.start(26);const a=[G.bd.lent,G.bd.now.shop,G.bd.now.gun];G.bd.now.m=400;G.bdBuy('gun');G.start(22);return [a,G.bd.lent,G.bd.now.gun,G.bd.own.gun]}'''); ok('on a stage that was really reached there is no loan, and what is bought stays', r == [[False, 2, 0], False, 1, 1], r)
     await E('''()=>{const G=T.G;G.maxL=26;Object.assign(G.bd.own,{m:2000,wall:1,gun:0,shop:2,art:3,dome:1});G.start(26);G.bdBuy('gun')}'''); await pg.reload(wait_until='domcontentloaded'); await pg.wait_for_function('self.__game')
-    r = await E('[__game.maxL,__game.bd.own]'); ok('gold and levels survive a reload', r == [26, dict(m=1150, wall=1, gun=1, shop=2, art=3, dome=1)], r)
+    r = await E('[__game.maxL,__game.bd.own]'); ok('gold and levels survive a reload', r == [26, dict(m=1150, g=1, wall=1, gun=1, shop=2, art=3, dome=1)], r)
     await pg.click('#play'); r = await E('[__game.s.level,__game.bd.lent,__game.bd.now.shop,__game.bd.hp,!!__game.guns.gun2]'); ok('and are in use when the player goes on', r == [26, False, 2, 120, True], r)
     for name, sv, want in [('an old save without a base', dict(level=23, up={}, score=50, sel=0, diff=1, stars={'1': 3}, auto=True), [23, 50, 0, 0]), ('a damaged save', dict(level=22, score=1, bd=dict(m='x', wall=99, gun=-4, shop=None, art=1.7)), [22, 1, 0, 3 + 1])]:
-        await pg.evaluate("s=>localStorage.setItem('drone-swarm',JSON.stringify(s))", sv); await pg.reload(wait_until='domcontentloaded'); await pg.wait_for_function('self.__game')
+        await pg.evaluate("s=>{__game.stages();localStorage.setItem('drone-swarm',JSON.stringify(s))}", sv); await pg.reload(wait_until='domcontentloaded'); await pg.wait_for_function('self.__game')
         r = await E("[__game.maxL,__game.s.score,__game.bd.own.m,['wall','gun','shop','art','dome'].reduce((a,k)=>a+__game.bd.own[k],0)]"); await E('__game.start(__game.maxL)'); r2 = await E('[__game.s.state,__game.bd.now.m]'); ok(name + ' loads with sane values', r == want and r2 == ['play', 150], [r, r2])
-    await pg.click('#pz'); await pg.click('#dstg'); await pg.click('#new'); await pg.click('#new'); r = await E('[__game.s.level,__game.bd.own,JSON.parse(localStorage.getItem("drone-swarm")).bd]'); z = dict(m=0, wall=0, gun=0, shop=0, art=0, dome=0); ok('a new game clears the base and the gold', r == [1, z, z], r)
+    await pg.click('#pz'); await pg.click('#dstg'); await pg.click('#new'); await pg.click('#new'); r = await E('[__game.s.level,__game.bd.own,JSON.parse(localStorage.getItem("drone-swarm")).bd]'); z = dict(m=0, g=0, wall=0, gun=0, shop=0, art=0, dome=0); ok('a new game clears the base and the gold', r == [1, z, z], r)
 
     await pg.evaluate(__main__.JS); await ready(pg)
     print(' Tip')
@@ -125,3 +125,12 @@ async def test(pg, page, E, ok):
         ok(f'{w}x{h}: tab, cards and coin fit and can be tapped', not bad, bad[:6]); await q.context.close()
     q = await page(390, 780, reduced_motion='reduce'); await ready(q)
     r = await q.evaluate('''()=>{bdField(26,{m:900});T.G.tab('base');T.G.hud();T.G.bdBuy('wall');T.G.draw();return getComputedStyle(bdCard('wall')).animationName}'''); ok('no animation when the device asks for less motion', r == 'none', r); await q.context.close()
+
+    print(' From the review')
+    r = await E('''()=>{const G=T.G;G.maxL=22;Object.assign(G.bd.own,G.bdZero());Object.assign(G.sh.own,G.shZero());G.start(21);const a=G.bdBuy('wall'),m=[];for(let i=0;i<4;i++){G.start(21);m.push(G.bd.now.m,G.shBuy('d0'))}const z=[a,m,G.bd.own.g];Object.assign(G.bd.own,G.bdZero());G.maxL=1;return z}''')
+    ok('the first 150 are given once: restarting a stage is no gold mine', r == [True, [0, False] * 4, 1], r)
+    r = await E('''()=>{const G=T.G;G.maxL=22;Object.assign(G.bd.own,G.bdZero(),{m:200});G.start(21);G.hurt(T.foe('boss',60),1e9,50,1);document.getElementById('pz').click();const a=[G.s.state,JSON.parse(localStorage.getItem('drone-swarm')).bd.m];document.getElementById('dgo').click();Object.assign(G.bd.own,G.bdZero());return [...a,G.s.state]}''')
+    ok('a pause (also when the page goes to the background) saves the gold of the stage', r == ['pause', 500, 'play'], r)
+    r = await E('''()=>[1,22].map(m=>{const G=T.G;G.maxL=m;T.field(21);G.s.queue.length=0;for(let i=0;i<400&&G.s.state==='play';i++)G.tick(1/60);G.maxL=1;return [G.s.state,document.getElementById('dp').textContent.includes('ذهب تجربة')]})''')
+    ok('after a jump ahead the win screen says that its gold is only on loan', r == [['won', True], ['won', False]], r)
+    await E('()=>{const G=T.G;G.maxL=1;Object.assign(G.bd.own,G.bdZero());G.start(1)}')   # the next files start from an empty save, as before

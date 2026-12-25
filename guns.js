@@ -164,7 +164,7 @@ plug('hud', () => {
 });
 plug('tab', k => { if (k === 'guns') guFresh = false; else { guArmed = -1; guTap = null; } });
 guFirst('click', b => { if (b.dataset.gu !== undefined) { guArm(+b.dataset.gu); hud(); return true; } if (b.id !== 'boom') guArmed = -1; });   // another pick puts the gun down
-guFirst('key', k => { if (/^(Digit\d|Key[HRT])$/.test(k)) guArmed = -1; });
+guFirst('key', k => { if (/^(Digit\d|Key[HRTJFG])$/.test(k)) guArmed = -1; });
 guFirst('tap', (X, Y, e) => { if (!guList[guArmed]) return false; guAt(X, Y, e && !e.air ? e : null); if (!follow) { focusX = cam + viewW / 2; holdCam = Math.max(holdCam, 5); } return true; });
 guFirst('mapTap', x => { if (!guList[guArmed] || state !== 'play') return false; const X = cl(x, 0, WORLD + 2); guAt(X, .3, null); if (!follow) { focusX = X; holdCam = 6; } return true; });
 

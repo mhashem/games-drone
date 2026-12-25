@@ -120,7 +120,7 @@ async def test(pg, page, E, ok):
     r = await E('''()=>{const c=document.createElement('canvas');c.width=c.height=80;const x=c.getContext('2d',{willReadFrequently:true}),ink=(i,...a)=>{x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,80,80);x.setTransform(34,0,0,-34,40,40);drawDrone(x,i,...a);return x.getImageData(0,0,80,80).data.filter((v,k)=>k%4===3&&v>40).length};const out=[];for(const i of [5,6,7])for(let t=1;t<6;t++)out.push(ink(i,t,1)>300,ink(i,t,1,false,0)>200,ink(i,t,1,true,0)>200);const d=x.globalAlpha;return [out.every(Boolean),d]}'''); ok('drawn at every generation, posed and in flight, and the canvas state is restored', r == [True, 1], r)
     await E('''()=>{__game.start(33);__game.launch(6);localStorage.setItem('drone-swarm',JSON.stringify(__game.pack()))}'''); await pg.reload(wait_until='domcontentloaded'); await pg.wait_for_function('self.__game')
     a = await E('__game.s.sel'); await E('()=>__game.start(33)'); b = await E('__game.s.sel'); await E('()=>__game.start(5)'); c = await E('__game.s.sel'); ok('the picked racer survives a reload, and an early stage falls back to the bee', [a, b, c] == [6, 6, 0], [a, b, c])
-    await E('''()=>localStorage.setItem('drone-swarm',JSON.stringify({level:4,up:{sp:1},score:9,sel:3}))'''); await pg.reload(wait_until='domcontentloaded'); await pg.wait_for_function('self.__game'); a = await E('[__game.s.sel,__game.maxL,__game.DR[__game.s.sel].n]'); ok('an old save keeps its pick', a == [3, 4, 'شبح'], a)
+    await E('''()=>{__game.stages();localStorage.setItem('drone-swarm',JSON.stringify({level:4,up:{sp:1},score:9,sel:3}))}'''); await pg.reload(wait_until='domcontentloaded'); await pg.wait_for_function('self.__game'); a = await E('[__game.s.sel,__game.maxL,__game.DR[__game.s.sel].n]'); ok('an old save keeps its pick', a == [3, 4, 'شبح'], a)
 
     # ---- layouts with 8 cards
     JS = '()=>{__game.auto=false;__game.wing=false;__game.start(33);__game.hud()}'
@@ -131,3 +131,7 @@ async def test(pg, page, E, ok):
         if t: await q.evaluate("__game.tab('air')"); await q.tap('#bot [data-i="7"]'); bad += [] if await q.evaluate('__game.s.sel===7&&__game.s.drones.length>0') else ['tap']
         ok(f'{w}x{h}: 8 cards fit, nothing cut off, the ground stays visible', not bad and g['n'] == 8 and g['rows'] == (2 if w <= 560 else 1) and not g['over'] and g['free'] >= 2 and g['names'], [bad, g]); await q.context.close()
     q = await page(360, 640); await q.evaluate('()=>__game.start(21)'); r = await q.evaluate(CUT, '#bot button'); ok('360 wide with 6 cards: one row is still enough', not r and await q.evaluate("!document.getElementById('bot').classList.contains('many')"), r); await q.context.close()
+
+    import __main__; await E(__main__.JS)
+    r = await E('''()=>{const G=T.G;T.field(32);T.bare();const d=G.launch(7);d.tx=30;d.ty=9;T.run(90);const w=d.wings[0];T.foe('tank',80,{sp:0,cd:1e9,hp:1e6});d.crash=true;T.run(2);const a=!!w.lock,p=w.b.getPosition(),s=G.scale;G.view(p.x);G.tap((p.x-G.s.cam)*s.s,innerHeight-(s.band+p.y)*s.s);const b=G.s.act===w;T.run(240);return [a,b,!!w.lock,!!w.gone]}''')
+    ok('a tap takes back a wing of the trio whose leader is gone', r == [True, True, False, False], r)
