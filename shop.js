@@ -75,7 +75,7 @@ plug('click', b => { const k = b.dataset.sh; if (!k) return false; if (k === 'es
 /* ---------- master and servants ----------
    The master is the aircraft the player leads, else the first heron, else the first one in the air. The others serve it: they all share one slow
    beat (pace in game.js), leave it its next target, and take what is left. f.esc on an entry of pnF: this one flies along with the master. */
-const shLive = () => flyers().filter(o => !o.dead);
+const shLive = () => flyers().filter(o => !o.dead && !(typeof ldDown === 'function' && ldDown(o)));   // one on the ground (landing.js) neither leads nor serves
 const shMaster = (l = shLive()) => l.length < 2 ? null : l.find(o => o.sel) || l.find(o => o === her) || l[0];
 const shAll = () => Object.values(pnF).every(f => f.esc);        // every servant but the first heron, which keeps the base
 function shCall() {                                              // the card «مرافقة»: all come along, or all stay where they are
@@ -91,6 +91,7 @@ plug('step', () => {
   for (const k in pnF) {
     const f = pnF[k], o = f.o; if (!o || o.dead) continue;
     if (o.shT !== undefined && o.tx !== o.shT) f.esc = false;    // the player steered it, or sent it home: it stays there
+    if (o.ld) { o.shT = o.tx; continue; }                         // landing.js has it: a new place to go to would break the landing off
     if (f.esc && m && o !== m && !o.sel) { o.tx = shSlot(m, i++); o.evTx = o.tx; }   // evTx: evade.js must not take this for the player's hand
     o.shT = o.tx;
   }
