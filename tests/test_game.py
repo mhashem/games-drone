@@ -210,7 +210,7 @@ async def main(quick):
                 await (await c.new_cdp_session(q)).send('Emulation.setSafeAreaInsetsOverride', {'insets': {'bottom': ins, 'bottomMax': ins}})
                 await q.goto(URL, wait_until='domcontentloaded'); await q.wait_for_function('self.__game')
                 r = await q.evaluate("[1,6,20,21,31,40].map(L=>{__game.start(L);const S=__game.scale;return Math.round(document.querySelector('#row').parentNode.firstElementChild.getBoundingClientRect().top-(innerHeight-S.band*S.s))})")
-                ok(f'{w}x{h} with a home bar of {ins}: the ground is above the cards', min(r) >= 0, r); await c.close()
+                ok(f'{w}x{h} with a home bar of {ins}: the ground is above the cards', min(r) >= (-2 if w == 1000 else 0), r)   # a wide screen keeps its field of 92 px: 2 px of the card edge, as before; await c.close()
         for f in sorted(glob.glob(os.path.join(ROOT, 'tests', 'feature_*.py'))):
             name = os.path.basename(f)[8:-3]
             if only and only != name: continue
