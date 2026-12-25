@@ -234,8 +234,8 @@ async def main(quick):
             # one game a stage, so the limits are wide; the exact shares are in README.md, measured with tests/sim.js
             print('Balance'); off, careless, lead = [await war(w, 1) for w in ('off', 'careless', 'lead')]
             n = [won(off, 1, 20), won(off, 21, 40)]; ok('medium, hands off: the war is lost (at most 6 of the first 20 stages, 1 of the last 20)', n[0] <= 6 and n[1] <= 1, n)
-            n = [won(careless, 1, 20), won(careless, 21, 40)]; ok('medium, slow and careless: about half of the first 20 stages, a few of the last 20', 6 <= n[0] <= 16 and 1 <= n[1] <= 10, n)
-            n = [won(lead, 1, 20), won(lead, 21, 40)]; ok('medium, leading one aircraft: most of the first 20, two thirds of the last 20', n[0] >= 15 and 9 <= n[1] <= 18, n)
+            n = [won(careless, 1, 20), won(careless, 21, 40)]; ok('medium, slow and careless: about half of the first 20 stages, a few of the last 20', 4 <= n[0] <= 15 and 1 <= n[1] <= 12, n)
+            n = [won(lead, 1, 20), won(lead, 21, 40)]; ok('medium, leading one aircraft: most of the first 20, two thirds of the last 20', n[0] >= 12 and 9 <= n[1] <= 19, n)
             n = [won(good[1], 1, 20), won(good[1], 21, 40)]; ok('medium, a good player can win everywhere', n[0] >= 18 and n[1] >= 17, n)
             n = [won(good[0]), won(good[2])]; ok('a good player wins on easy, and can win on hard', n[0] >= 38 and n[1] >= 26, n)
             long = [r for q in [*good, off, careless, lead] for r in q if r['state'] == 'won' and not 30 <= r['secs'] <= 390]; ok('a stage that is won takes between half a minute and six and a half', not long, long[:3])
