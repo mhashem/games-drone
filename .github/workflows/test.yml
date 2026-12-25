@@ -1,21 +1,21 @@
 name: tests
+# The repository is private: every minute here comes out of the owner's Actions quota.
+# So it runs on pull requests to main and by hand, not on every push. Run tests/test_game.py locally while working.
 on:
-  push:
   pull_request:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix: {seed: [1, 2, 3]}
-    env: {SEED: "${{ matrix.seed }}"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: pip install playwright && playwright install --with-deps chromium
       - run: for f in *.js; do node --check "$f"; done
-      - run: python3 tests/test_game.py quick
-      - if: matrix.seed == 1 && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/next')
-        run: python3 tests/test_game.py
+      - run: python3 tests/test_game.py
