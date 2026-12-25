@@ -199,5 +199,5 @@ plug('map', X => { for (const d of drones) if (DR[d.i].rc && !d.dead) { const x 
 
 /* ---------- stage start, keys ---------- */
 plug('build', L => { rcTrails = []; const d = DR.find(q => q.rc && q.lv === L); if (d) hint('درون سباق جديدة: ' + d.n + '. ' + d.info, 6, 9); });
-plug('key', k => { if (!/^Digit[789]$/.test(k)) return false; audio(); launch(+k[5] - 2); return true; });
+plug('key', k => { if (!/^Digit[789]$/.test(k)) return false; audio(); if (launch(+k[5] - 2)) smOn = false; return true; });
 Object.assign(self.__game, {rcBonus, rcSuits, rcNear, rcNext, rcTrails: () => rcTrails, punch, coming, ptr});
