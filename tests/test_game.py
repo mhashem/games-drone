@@ -203,6 +203,14 @@ async def main(quick):
                     if not await q.evaluate('__game.s.her&&__game.s.act===__game.s.her'): bad.append('touch')
                 ok(f'{w}x{h}: nothing cut off, buttons easy to tap', not bad and not small, bad); await q.context.close()
 
+        if not only:
+            # iPhone 13 Pro inside the Claude app, with the home bar: the cards must never cover the ground (owner's screenshots, 26 Dec 2026)
+            for w, h, ins in ((390, 743, 34), (750, 312, 21), (1000, 560, 0)):
+                c = await b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True); q = await c.new_page()
+                await (await c.new_cdp_session(q)).send('Emulation.setSafeAreaInsetsOverride', {'insets': {'bottom': ins, 'bottomMax': ins}})
+                await q.goto(URL, wait_until='domcontentloaded'); await q.wait_for_function('self.__game')
+                r = await q.evaluate("[1,6,20,21,31,40].map(L=>{__game.start(L);const S=__game.scale;return Math.round(document.querySelector('#row').parentNode.firstElementChild.getBoundingClientRect().top-(innerHeight-S.band*S.s))})")
+                ok(f'{w}x{h} with a home bar of {ins}: the ground is above the cards', min(r) >= 0, r); await c.close()
         for f in sorted(glob.glob(os.path.join(ROOT, 'tests', 'feature_*.py'))):
             name = os.path.basename(f)[8:-3]
             if only and only != name: continue

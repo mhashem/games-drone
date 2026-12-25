@@ -690,7 +690,8 @@ function resize() {
   dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr;
   // tabs make the bar taller: the sky must still fit the highest aircraft under the top bar
   // and on a low screen (a phone on its side) the heron at its normal height must not fly behind the top bar in the first stages either
-  s = Math.max(Math.min(W / 30, H / 19, tall() ? (H - 186) / 16.2 : (H - 146) / 14), 9.5); band = Math.max(3.1 * s, tall() ? (W <= 560 && many() ? 194 : 138) : 92) / s; viewW = W / s; makeSky();
+  const inset = Math.max(0, parseFloat(getComputedStyle($('bot')).paddingBottom) - 8) || 0;   // the phone's home bar lifts the cards: the ground goes up with them, or the soldiers walk behind the tabs
+  s = Math.max(Math.min(W / 30, H / 19, tall() ? (H - 186 - inset) / 16.2 : (H - 146 - inset) / 14), 9.5); band = Math.max(3.1 * s, (tall() ? (W <= 560 && many() ? 194 : 138) : 96) + inset) / s; viewW = W / s; makeSky();
 }
 function makeSky() {
   if (!W) return; sky = document.createElement('canvas'); sky.width = W; sky.height = H; const c = sky.getContext('2d'), t = theme, gd = c.createLinearGradient(0, 0, 0, H - band * s);

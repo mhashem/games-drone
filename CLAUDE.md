@@ -8,7 +8,7 @@
 2. **No regressions.** What worked before a change works after it. Never delete, skip or loosen a test to get a pass. If a rule of the game really changed, change the test and say why in the commit message.
 3. **One agent per feature.** When several features are asked for, give each its own agent on its own branch or worktree, then merge and run the full suite on the merged code. Do not put all features in one agent.
 4. **Clean context.** One agent per issue or feature. A different agent reviews. A different agent tests afterwards. A different agent answers issue comments.
-5. **CI is a hard gate for `main`.** `.github/workflows/test.yml` must be green before a merge. Work on a branch, never straight on `main`. It runs on pull requests to `main` and by hand only: the repository is private and its minutes are limited (a full run takes about 25). Never use the runners for sweeps or for every push; test locally, with SEED=1, 2 and 3.
+5. **CI is a hard gate for `main`.** `.github/workflows/test.yml` must be green before a merge. Work on a branch, never straight on `main`. It runs on pushes to `next` and `main`, on pull requests to `main`, and by hand. The repository is public, so runners are free; check that it still is (`visibility` in the GitHub API) before using them for anything heavy, because a private one eats the owner's minutes.
 6. `release/1.0.0` is frozen. Do not commit to it.
 
 ## Definition of done

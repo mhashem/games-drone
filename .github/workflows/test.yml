@@ -1,7 +1,8 @@
 name: tests
-# The repository is private: every minute here comes out of the owner's Actions quota.
-# So it runs on pull requests to main and by hand, not on every push. Run tests/test_game.py locally while working.
+# The repository is public since 26 Dec 2026, so standard runners cost nothing. If it goes private again, take `push` out: minutes then come out of the owner's quota.
 on:
+  push:
+    branches: [next, main]
   pull_request:
     branches: [main]
   workflow_dispatch:
