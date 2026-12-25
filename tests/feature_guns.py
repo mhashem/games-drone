@@ -133,3 +133,6 @@ async def test(pg, page, E, ok):
           if(__game.guArmed!==2)bad.push('arm');const s=__game.scale.s;if((-1.4+1)*s<-20)bad.push('gun off screen');return bad}''')
         await q.evaluate('__game.view(50)'); await q.wait_for_timeout(60); p = await q.evaluate('guXY(__game.s.ens[0].x,1)'); await (q.touchscreen.tap(*p) if touch else q.mouse.click(*p)); n = await q.evaluate('__game.guShells().length')
         ok(f'{w}x{h}: guns tab fits, tap and fire works', not bad and n == 1, [bad, n]); await q.context.close()
+
+    r = await E('''()=>['KeyR','KeyT','KeyH','KeyJ','KeyF','KeyG'].map(c=>{const G=T.G;T.field(31);G.guArm(0);const a=G.guArmed;dispatchEvent(new KeyboardEvent('keydown',{code:c}));dispatchEvent(new KeyboardEvent('keyup',{code:c}));return [a,G.guArmed]})''')
+    ok('the key of any aircraft, first or second, puts the armed gun down', r == [[0, -1]] * 6, r)

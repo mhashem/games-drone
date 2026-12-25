@@ -133,3 +133,6 @@ async def test(pg, page, E, ok):
     r = await E('''()=>{const G=T.G;return [1,8,21,31,40].map(L=>{G.auto=G.wing=true;G.diff=1;G.start(L);let bad=0,down=0,n=0;const f=G.flyers;while(G.s.state==='play'&&n<60*150){G.tick(1/60);n++;for(const o of f()){if(![o.x,o.y,o.vx,o.vy,o.hp].every(isFinite)||o.hp>o.max+1e-9||ld.am(o)>G.ldMs(o)||o.x<-60)bad++;if(o.ld?.m==='down')down++}if(n%300===0)G.draw()}return [L,bad,down/60|0,G.s.state]})}''')
     ok('real stages left alone: numbers stay sane', all(x[1] == 0 for x in r), r)
     r = await E('''()=>{const G=T.G,o=ld.go(8,['her'],{wing:false,x:10});o.msl=0;const n=T.run(700,()=>o.msl===1);return [n/60,!!o.ld]}'''); ok('hovering over the base still reloads one every 10 s, as before', 9.8 < r[0] < 10.2 and not r[1], r)
+
+    r = await E('''()=>{const G=T.G;T.field(12,1,true);T.bare();G.scout(40);T.run(200);const cv=document.getElementById('cv'),ev=t=>cv.dispatchEvent(new PointerEvent(t,{pointerId:1,clientX:800,clientY:200}));ev('pointerdown');G.ptr.moved=20;T.run(20);const a=G.ptr.mode;G.hud();document.getElementById('ldB').click();T.run(5);const b=G.ldOn(G.s.her);ev('pointerup');T.run(5);return [a,b,G.ldOn(G.s.her)]}''')
+    ok('the landing button works while another finger still steers', r == ['fly', True, True], r)

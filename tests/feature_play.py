@@ -5,8 +5,8 @@ import random
 async def test(pg, page, E, ok):
     print(' After a stage')
     r = await E('''()=>{const G=T.G,t=q=>document.querySelector(q).textContent;G.bdLend=false;T.field(1);G.base=94;G.bd.now.m=10;G.hud();G.s.queue.length=0;for(let i=0;i<200&&G.s.state==='play';i++)G.tick(1/60);
-      return [G.s.state,t('#lv').includes('مرحلة 1 '),t('#bdGold bdi')===String(G.bd.now.m)&&G.bd.now.m>10,t('#sc')===String(G.s.score),t('#dp').trim().endsWith('نقّي تطوير زيادة:'),t('#dp').includes('ذهب: +')]}''')
-    ok('won: the bar behind the card has the last gold and score, still of this stage, and the text ends with the question', r == ['won'] + [True] * 5, r)
+      return [G.s.state,t('#lv').includes('مرحلة 1 '),t('#bdGold bdi')===String(G.bd.now.m)&&G.bd.now.m>10,t('#sc')===String(G.s.score),t('#dp').includes('ذهب: +'),t('#dp').indexOf('ذهب: +')<t('#dp').indexOf('نقّي تطوير زيادة')]}''')
+    ok('won: the bar behind the card has the last gold and score, still of this stage, and the text names the gold before the question', r == ['won'] + [True] * 5, r)
     r = await E('''()=>{const G=T.G;T.field(6);G.base=1;G.hud();T.foe('tank',9,{sp:0,cd:0});G.scout(60);G.s.her.x=60;T.run(3600,()=>G.s.state!=='play');return [G.s.state,document.getElementById('hpn').textContent,document.getElementById('hpb').style.width,document.getElementById('lv').textContent.includes('مرحلة 6 ')]}''')
     ok('lost: the bar says that the base has nothing left', r == ['lost', '0', '0%', True], r)
 

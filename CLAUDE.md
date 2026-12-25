@@ -69,7 +69,9 @@ A feature file adds data (`DR.push`, `Object.assign(EN, ...)`, `DEF.x = ...`, `U
 | `click`, `key` | button / code | return true if handled |
 | `tap`, `mapTap` | X, Y, enemy under the finger or null / x | a tap on the field or the mini map, in metres; return true if handled |
 | `flyers` | | return a list of live aircraft objects shaped like the heron (`flyers()` gives all of them) |
-| `aim`, `mapTap` | L / x | a target was tapped while leading an aircraft, the mini map was tapped; return true if handled |
+| `strike` | L | a target was tapped while leading an aircraft; return true if its own weapon took it |
+| `line` | e | metres: how close to the base this gun or anti-air truck may drive (0 = no limit) |
+| `taken` | e, aircraft, own | return true if another aircraft already deals with e; own = with its own missile, not a drone |
 | `taken` | e, h, own | return true if aircraft h must leave target e to another; own = with its own missile |
 | `coming`, `boost` | e | return the damage already on its way to e, a damage factor for e (1 = none) |
 | `save`, `load` | / sv | return fields to store / read them back with defaults |

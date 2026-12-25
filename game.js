@@ -512,7 +512,7 @@ function punch(i, e) { const q = spec(i); return q.pow * armor(e, i === 4 ? e.x 
 const coming = e => drones.reduce((a, d) => a + (!d.dead && d.lock?.e === e ? punch(d.i, e) : 0), 0) + run('coming', e).reduce((a, b) => a + b, 0);
 function order(e, i, by = her) {                                           // launch from the base without touching the player's own pick
   const keep = sel, d = launch(i, {e}); sel = keep; if (!d) return null;
-  d.cmd = true; d.by = by; if (by) { by.say = 1; pop(by.x, by.y - (by.pn ? 3 : 1.6), DR[i].n + ' على ' + NAME[e.kind], by.col || '#5ce0c0', .95); } tone(760, 1180, .09, .1); return d;
+  d.cmd = true; d.by = by; if (by) { by.say = 1; pop(by.x, by.y - (by.pn ? 3 : 1.6), DR[i].n + ' على ' + (NAME[e.kind] || 'صاروخ'), by.col || '#5ce0c0', .95); } tone(760, 1180, .09, .1); return d;
 }
 function command(dt, h = her) {
   if (!auto || !h || h.dead || ldDown(h)) return;
@@ -606,12 +606,13 @@ function saveNow() { store.set(pack()); }
 const UP = [['sp', 'محرّك أقوى', 'سرعة كل الدرونز +12%'], ['pow', 'متفجّرات أتقل', 'قوة التدمير +20%'], ['rad', 'موجة أوسع', 'مدى الانفجار +13%'], ['hp', 'درع', 'بتتحمّل رصاصتين زيادة'], ['rt', 'شحن أسرع', 'الدرونز بترجع أسرع بربع'], ['cap', 'منصّة أكبر', 'درون زيادة جاهزة من كل نوع'], ['eye', 'كاميرا أقوى', 'الهيرون بيكشف 20% أبعد'], ['def', 'دفاع أشرس', 'دفاعات القاعدة أقوى بربع']];
 function win() {
   state = 'won'; follow = null; sfx.win(); const g0 = gen(), pct = stat.s ? Math.round(stat.h / stat.s * 100) : 0, bonus = Math.round(base) * 2; score += bonus; const fresh1 = level === maxL, name = $('lv').textContent, st = base >= 90 ? 3 : base >= 50 ? 2 : 1, done = level; stars[done] = Math.max(stars[done] || 0, st); level++; if (fresh1) maxL = level;
-  dialog(done === ST.length ? 'ربحت الحرب كلها!' : 'صدّيت الهجوم', `نجوم المرحلة: ${st} من 3. وقّعت ${stat.k} هدف. هنّي أطلقوا ${stat.s} مرة وصابوا ${stat.h} (${pct}%). ` + (gen() > g0 ? 'الدرونز صارت جيل ' + gen() + '، ' : 'الدرونز صارت ') + 'أسرع وأقوى.', true); run('win', done, st); if (fresh1) $('dp').textContent += ' نقّي تطوير زيادة:';
+  dialog(done === ST.length ? 'ربحت الحرب كلها!' : 'صدّيت الهجوم', `نجوم المرحلة: ${st} من 3. وقّعت ${stat.k} هدف. هنّي أطلقوا ${stat.s} مرة وصابوا ${stat.h} (${pct}%). ` + (gen() > g0 ? 'الدرونز صارت جيل ' + gen() + '، ' : 'الدرونز صارت ') + 'أسرع وأقوى.', true); run('win', done, st);
   hud(); $('lv').textContent = name;                              // behind the card: the last numbers, still of this stage
   if (!fresh1) { $('dgo').textContent = 'المرحلة ' + level; $('dgo').onclick = () => start(level); saveNow(); $('dalt').hidden = true; return; }
   const o = UP.filter(u => !(u[0] === 'cap' && up.cap > 2)).sort(() => R() - .5).slice(0, 3);
-  $('ups').innerHTML = o.map(u => `<button data-u="${u[0]}"><b>${u[1]}</b><span>${u[2]}</span></button>`).join('');
-  $('ups').onclick = e => { const b = e.target.closest('button'); if (!b || state !== 'won') return; own[b.dataset.u]++; start(level); };
+  const first = o[0][0]; $('ups').innerHTML = o.map(u => `<button data-u="${u[0]}"><b>${u[1]}</b><span>${u[2]}</span></button>`).join('');
+  $('ups').onclick = e => { const b = e.target.closest('button'); if (!b || state !== 'won') return; own[first]--; own[b.dataset.u]++; start(level); };
+  $('dp').textContent += ' نقّي تطوير زيادة. إذا رحت عالمراحل بلا ما تنقّي، بتاخد أول واحد.'; own[first]++;   // the first one counts until another is picked, so leaving or closing the page here loses nothing
   $('dgo').hidden = true; $('dalt').hidden = true; saveNow();
 }
 function lose() { if (state !== 'play') return; state = 'lost'; run('lose', level); blast(6, 2, 6, 10, false); dialog('القاعدة وقعت', `وصلت للمرحلة ${level} بـ ${score} نقطة. التطويرات بعدها معك.`); $('dgo').textContent = 'عيد المرحلة'; $('dp').textContent += ' وفيك تغيّر الصعوبة من «المراحل».'; $('dgo').onclick = () => start(level); $('dalt').hidden = true; hud(); }
@@ -622,7 +623,7 @@ function stages() {                                              // pick a stage
 }
 const PARTS = [[1, 'السرب والهيرون'], [21, 'الريبر والمدافع'], [31, 'البيرقدار والمدى البعيد'], [41, 'بلا نهاية']];
 function drawStages() {
-  $('grid').innerHTML = Array.from({length: Math.max(ST.length, maxL)}, (_, i) => { const L = i + 1, q = stars[L] || 0, h = PARTS.find(p => p[0] === L); return (h ? `<h3>${h[1]}</h3>` : '') + `<button data-l="${L}" ${L > maxL && !OPEN ? 'disabled' : ''} class="${L === maxL ? 'now' : stage(L).boss ? 'bs' : ''}"><b>${L}</b><span>${stage(L).n}</span><i>${L > maxL && !OPEN ? 'مقفولة' : [0, 1, 2].map(k => `<svg viewBox="0 0 20 20" class="${k < q ? 'f' : ''}"><path d="M10 1l2.700 6 6.300.600-4.800 4.300 1.500 6.400L10 15l-5.700 3.300 1.500-6.400L1 7.600 7.300 7z"/></svg>`).join('')}</i></button>`; }).join('');
+  $('grid').innerHTML = Array.from({length: Math.max(ST.length, maxL)}, (_, i) => { const L = i + 1, q = stars[L] || 0, h = PARTS.find(p => p[0] === L); return (h ? `<h3>${h[1]}</h3>` : '') + `<button data-l="${L}" aria-label="مرحلة ${L}، ${stage(L).n}، ${L > maxL && !OPEN ? 'مقفولة' : 'نجوم: ' + q + ' من 3'}" ${L > maxL && !OPEN ? 'disabled' : ''} class="${L === maxL ? 'now' : stage(L).boss ? 'bs' : ''}"><b>${L}</b><span>${stage(L).n}</span><i>${L > maxL && !OPEN ? 'مقفولة' : [0, 1, 2].map(k => `<svg viewBox="0 0 20 20" class="${k < q ? 'f' : ''}"><path d="M10 1l2.700 6 6.300.600-4.800 4.300 1.500 6.400L10 15l-5.700 3.300 1.500-6.400L1 7.600 7.300 7z"/></svg>`).join('')}</i></button>`; }).join('');
   $('new').textContent = sure ? 'أكيد؟ بيروح كل شي' : 'لعبة جديدة'; diffs();
 }
 function diffs() { document.querySelectorAll('.df').forEach(q => { q.innerHTML = DIFF.map((d, i) => `<button data-d="${i}" aria-pressed="${i === diff}">${d.n}</button>`).join(''); }); }
@@ -633,7 +634,7 @@ function evo() {
   list.forEach((i, n) => { x.setTransform(k, 0, 0, -k, c.width * (n % per + .5) / per, c.height * ((n / per | 0) + .55) / rows); drawDrone(x, i, gen(), n); });
 }
 function pause() {
-  if (state === 'play') { state = 'pause'; dialog('استراحة', 'كبسة عالهدف بتبعت الدرون لحالها. ضلّك كابس لتسوقها بإيدك، وفيك تفوت فيها عالبيوت.'); $('dgo').textContent = 'كمّل'; $('dgo').onclick = pause; $('dalt').hidden = false; $('dalt').textContent = 'عيد المرحلة'; $('dalt').onclick = () => start(level); }
+  if (state === 'play') { state = 'pause'; saveNow(); dialog('استراحة', 'كبسة عالهدف بتبعت الدرون لحالها. ضلّك كابس لتسوقها بإيدك، وفيك تفوت فيها عالبيوت.'); $('dgo').textContent = 'كمّل'; $('dgo').onclick = pause; $('dalt').hidden = false; $('dalt').textContent = 'عيد المرحلة'; $('dalt').onclick = () => start(level); }
   else if (state === 'pause') { state = 'play'; $('dlg').hidden = true; }
 }
 
@@ -868,7 +869,7 @@ function hud() {
   $('her').className = 'card ' + (act && act === her ? 'on' : her || herT < 1 && !her ? (her ? '' : 'no') : 'new'); run('hud'); $('her').lastElementChild.style.width = her ? ldBar(her) * 100 + '%' : herT < 1 ? herT * 100 + '%' : 0;
   const ms = her ? her.dead ? 0 : her.msl : herT < 1 ? 0 : mslN(); $('her').querySelectorAll('.ms b').forEach((b, i) => b.className = i < ms ? 'f' : '');
   $('her').querySelector('em').textContent = role();
-  const C = act?.scout; if (C) { $('boom').className = 'cmd' + (auto ? ' yes' : ''); $('boom').textContent = auto ? 'آلي' : 'يدوي'; $('boom').setAttribute('aria-label', 'قيادة ' + (act.label || 'الهيرون')); return map(); } $('boom').removeAttribute('aria-label');
+  const C = act?.scout; if (C) { $('boom').className = 'cmd' + (auto ? ' yes' : ''); $('boom').textContent = auto ? 'آلي' : 'يدوي'; $('boom').setAttribute('aria-label', 'قيادة ' + (act.label || 'الهيرون') + ': ' + (auto ? 'آلي' : 'يدوي')); return map(); } $('boom').removeAttribute('aria-label');
   $('boom').className = act && !act.scout ? '' : 'no'; $('boom').textContent = act?.ammo ? 'صواريخ' : 'فجّر';
   map();
 }
@@ -888,7 +889,7 @@ function tap(x, y) {
   const X = wx(x), Y = wy(y), reach = Math.max(1.6, 26 / s); let best = null, bd = reach;
   for (const e of ens) { if (!seen(e)) continue; const d = e.veh ? Math.hypot(Math.max(0, Math.abs(e.x - X) - e.w / 2), Math.max(0, Math.abs(Y - e.h / 2) - e.h / 2)) : Math.hypot(e.x - X, e.y + 1 - Y); if (d < bd) { bd = d; best = e; } }
   if (ask('tap', X, Y, best)) return;
-  let mine = drones.find(d => !d.dead && Math.hypot(d.b.getPosition().x - X, d.b.getPosition().y - Y) < 1.4); if (mine?.lead && !mine.lead.dead && !mine.lead.gone) mine = mine.lead; if (mine && !best) { act = follow = mine; claim(mine); mine.lock = null; mine.way = []; mine.tx = mine.b.getPosition().x; mine.ty = mine.b.getPosition().y; return; }
+  let mine = drones.find(d => !d.dead && Math.hypot(d.b.getPosition().x - X, d.b.getPosition().y - Y) < 1.4); if (mine?.lead) { if (!mine.lead.dead && !mine.lead.gone) mine = mine.lead; else mine.lead = null; } if (mine && !best) { act = follow = mine; claim(mine); mine.lock = null; mine.way = []; mine.tx = mine.b.getPosition().x; mine.ty = mine.b.getPosition().y; return; }
   let L = best && {e: best}; if (!L) { const h = houses.find(h => X > h.x - .6 && X < h.x + 8.6 && Y < h.top * S + 2 && Y > -.5 && (h.left ?? 1) > .15); if (h) L = {x: X, y: Math.max(.5, Y)}; }
   if (L && act?.scout && ask('strike', L)) return;                    // an aircraft with its own weapon for it
   if (best && auto && act?.scout) {                              // point at a target: the heron picks the drone
@@ -911,7 +912,8 @@ function hold() {
 }
 function swap() { auto = !auto; const n = act?.label || 'الهيرون'; tip(auto ? `قيادة آلية: ${n} بيختار الدرون وبيبعتها` : `قيادة يدوية: ${n} بيكشف، وإنت بتبعت`, 3); store.set(pack()); hud(); }
 $('bot').addEventListener('click', e => { audio(); const b = e.target.closest('button'); if (!b || state !== 'play') return; if (b.dataset.tab) { tab(b.dataset.tab); return; } if (ask('click', b)) return; if (b.id === 'her') { scout(); return; } if (b.id === 'boom') { if (act?.scout) { swap(); return; } if (act && !act.scout) fire(act); else tip('نقّي درون بالأول', 1.5); return; } const i = +b.dataset.i; sel = i; if (launch(i) && level === 1) tip('ضلّك كابس عالشاشة لتسوقها، أو كبوس على هدف', 4); });
-addEventListener('keydown', e => { if (e.repeat && e.code !== 'Space') return; const k = e.code; if (k === 'Tab' && state === 'play') { e.preventDefault(); const l = [...document.querySelectorAll('[data-tab]')].map(q => q.dataset.tab); tab(l[(l.indexOf(bar) + 1) % l.length]); return; } if (state === 'play' && ask('key', k)) return; if (/^(Arrow|Space)/.test(k) && state === 'play') e.preventDefault(); if (k === 'KeyP' || k === 'Escape') pause(); if (/^Digit[1-5]$/.test(k)) { audio(); launch(+k[5] - 1); } if (k === 'Space' && state === 'play' && act && !act.scout) fire(act); if (k === 'KeyC' && state === 'play') swap(); if (k === 'KeyH' || k === 'Digit6') { audio(); scout(); } key(k, 1); });
+addEventListener('keydown', e => { if (e.repeat) { if (state === 'play' && e.code === 'Space') e.preventDefault(); return; }   // a key held down counts once: the falcon must not fire and then blow itself up
+  const k = e.code; if (k === 'Tab' && state === 'play') { e.preventDefault(); const l = [...document.querySelectorAll('[data-tab]')].map(q => q.dataset.tab); tab(l[(l.indexOf(bar) + 1) % l.length]); return; } if (state === 'play' && ask('key', k)) return; if (/^(Arrow|Space)/.test(k) && state === 'play') e.preventDefault(); if (k === 'KeyP' || k === 'Escape') pause(); if (/^Digit[1-5]$/.test(k)) { audio(); launch(+k[5] - 1); } if (k === 'Space' && state === 'play' && act && !act.scout) fire(act); if (k === 'KeyC' && state === 'play') swap(); if (k === 'KeyH' || k === 'Digit6') { audio(); scout(); } key(k, 1); });
 addEventListener('keyup', e => key(e.code, 0)); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; ptr.down = false; });
 function key(k, v) { keys[k] = v; keys.x = (keys.ArrowRight || keys.KeyD || 0) - (keys.ArrowLeft || keys.KeyA || 0); keys.y = (keys.ArrowUp || keys.KeyW || 0) - (keys.ArrowDown || keys.KeyS || 0); }
 mc.addEventListener('pointerdown', e => { audio(); const q = mc.getBoundingClientRect(); const x = (e.clientX - q.left - 8) / (q.width - 16) * (WORLD + 3); if (!ask('mapTap', x)) scout(x); });
