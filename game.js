@@ -1,10 +1,13 @@
-{
 'use strict';
 const pl = planck, V = (x, y) => new pl.Vec2(x, y), $ = i => document.getElementById(i);
 const cv = $('cv'), g = cv.getContext('2d');
 const R = Math.random, rr = (a, b) => a + R() * (b - a), cl = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
 const pick = a => a[R() * a.length | 0], calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const WORLD = 112, CEIL = 14.5, S = 1.15;           // metres: field length, flight ceiling, house block size
+/* ---------- plug-in points: features added from stage 21 on live in their own files and hang on here ----------
+   plug('step', fn) adds fn; run('step', dt) calls all of them; ask('foe', e, dt) stops at the first that returns true. */
+const HOOK = {}, plug = (k, f) => (HOOK[k] = HOOK[k] || []).push(f), run = (k, ...a) => (HOOK[k] || []).map(f => f(...a)), ask = (k, ...a) => (HOOK[k] || []).some(f => f(...a) === true);
+let WORLD = 112;                                                 // metres: field length, set by each stage (M.len)
+const CEIL = 14.5, S = 1.15;                         // metres: flight ceiling, house block size
 const GROUND = 1, CELL = 2, DEBRIS = 4, DRONE = 8, RAG = 16;
 
 /* ---------- drones, enemies, scenery ---------- */
@@ -34,8 +37,13 @@ const ST = [
   {n: 'أول موجة'}, {n: 'صواريخ عالكتف', rpg: .4}, {n: 'حيطان من حديد', sh: .45}, {n: 'سباق الجيبات', jeep: 1, num: .8}, {n: 'الوحش', boss: 1, num: .8},
   {n: 'الضيعة', hs: 4, num: 1.1}, {n: 'رتل المدرّعات', tank: 1, num: .6}, {n: 'سرب العدو', fpv: 2}, {n: 'عتمة', eye: .7}, {n: 'الوحش رجع', boss: 1, tank: .4},
   {n: 'عين العدو', spy: 1, rpg: .4}, {n: 'بيت بيت', hs: 4, num: 1.2}, {n: 'هجوم خاطف', sp: 1.35, jeep: 1, num: .85}, {n: 'ليل ودروع', eye: .75, sh: .5}, {n: 'وحشين', boss: 2, num: .8},
-  {n: 'مدينة محاصرة', hs: 4, tank: .5}, {n: 'كل شي سوا', rpg: .3, sh: .3, jeep: .5, tank: .5, num: .9}, {n: 'العاصفة', eye: .6, fpv: 1}, {n: 'زحف المشاة', num: 1.35, spy: 1}, {n: 'المعركة الكبيرة', boss: 3, tank: .5, spy: 1, fpv: 1}];
-const stage = L => ST[L - 1] || {...ST[5 + (L * 7) % 15], n: 'بلا نهاية ' + (L - ST.length)};
+  {n: 'مدينة محاصرة', hs: 4, tank: .5}, {n: 'كل شي سوا', rpg: .3, sh: .3, jeep: .5, tank: .5, num: .9}, {n: 'العاصفة', eye: .6, fpv: 1}, {n: 'زحف المشاة', num: 1.35, spy: 1}, {n: 'المعركة الكبيرة', boss: 3, tank: .5, spy: 1, fpv: 1},
+  // 21-30: reaper. 31-40: reaper and bayraktar, longer fields. fm, fh, fr = enemy mortars, howitzers, rocket trucks. heavy, light = share of heavy and light tanks per squad. aa = anti-air trucks
+  {n: 'الريبر وصل', len: 150, num: .7}, {n: 'سباق مع الوقت', len: 150, num: .7, jeep: 1, sp: 1.2}, {n: 'هاون العدو', len: 150, num: .75, fm: 2}, {n: 'دبابات تقيلة', len: 150, num: .6, heavy: .6, light: .5}, {n: 'مدى أبعد', len: 170, num: .7, fm: 1, boss: 1},
+  {n: 'ضيعة محصّنة', len: 160, num: .8, hs: 4, heavy: .4, fm: 1}, {n: 'سما مقفولة', len: 160, num: .7, aa: 2, fpv: 1}, {n: 'مدافع عالتلّة', len: 170, num: .7, fh: 2, light: .5}, {n: 'عين على المدافع', len: 170, num: .7, fm: 2, fh: 1, eye: .8, spy: 1}, {n: 'وحوش ومدافع', len: 170, num: .7, boss: 2, fh: 1, aa: 1},
+  {n: 'البيرقدار وصل', len: 200, num: .7, light: .5, fm: 1}, {n: 'من بعيد لبعيد', len: 210, num: .7, fh: 3, aa: 1}, {n: 'راجمات', len: 200, num: .7, fr: 2, fm: 1}, {n: 'رتل مصفّح', len: 200, num: .5, heavy: 1, light: 1, tank: .5, aa: 1}, {n: 'تلات وحوش', len: 200, num: .7, boss: 3, fh: 1},
+  {n: 'ليل المدافع', len: 210, num: .7, eye: .7, fm: 3, fh: 2}, {n: 'سرب مقابل سرب', len: 200, num: .7, fpv: 3, spy: 1, aa: 1}, {n: 'سما ونار', len: 210, num: .75, aa: 2, fr: 2, heavy: .4}, {n: 'الحصار', len: 210, num: .85, hs: 4, fm: 2, fh: 2, heavy: .5, fpv: 1}, {n: 'المعركة الأخيرة', len: 220, num: .85, boss: 3, fm: 2, fh: 2, fr: 1, aa: 2, heavy: .6, fpv: 1, spy: 1}];
+const stage = L => ST[L - 1] || {...ST[25 + (L * 7) % 15], n: 'بلا نهاية ' + (L - ST.length)};
 const TH = [
   {sky: ['#3d3a78', '#f2845c', '#ffd08a'], h: ['#c9707a', '#8f4c70', '#5b3260'], gr: ['#b0683f', '#6d3a35'], sun: '#fff0b8', sx: .74, sy: .5, lt: 0},
   {sky: ['#1f8fc4', '#7fd0dc', '#fff0c9'], h: ['#8fc0b8', '#5b9a86', '#3c7461'], gr: ['#d6a860', '#93643b'], sun: '#fffbe0', sx: .3, sy: .2, lt: 0},
@@ -46,7 +54,7 @@ const TH = [
 /* ---------- state ---------- */
 let W, H, dpr, s, band, viewW, cam = 0, shake = 0, slow = 0, now = 0, state = 'menu', theme = TH[0], sky;
 let world, cells = [], houses = [], ens = [], drones = [], bombs = [], shots = [], parts = [], rags = [], scars = [], trees = [], queue = [], pops = [];
-let act = null, follow = null, holdCam = 0, focusX = 0, base = 100, sel = 0, auto = true, charge = [], spawnT = 0, tipT = 0, bigT = 0, level = 1, score = 0;
+let act = null, follow = null, holdCam = 0, focusX = 0, base = 100, sel = 0, bar = 'air', auto = true, charge = [], spawnT = 0, tipT = 0, bigT = 0, level = 1, score = 0;
 let her = null, herT = 1, herW = 0, wing = true, vis = [], diff = 1, maxL = 1, stars = {}, bag = [], stat = {s: 0, h: 0, k: 0}, up = fresh(), own = fresh(), guns = {}, muted = false;
 const keys = {}, ptr = {down: false, id: null, x: 0, y: 0, t: 0, moved: 0, mode: ''};
 function fresh() { return {sp: 0, pow: 0, rad: 0, hp: 0, rt: 0, cap: 0, eye: 0, def: 0}; }
@@ -219,7 +227,8 @@ function hurt(e, dmg, x, y) {
   if (e.dead || dmg <= 0) return false;
   e.hp -= dmg; e.flash = .12;
   if (e.hp > 0) { if (dmg > 8) sfx.hit(); return false; }
-  e.dead = true; ens.splice(ens.indexOf(e), 1); stat.k++; score += e.pts; pop(e.x, e.y + 2.6, '+' + e.pts, '#fff6e6', 1);
+  e.dead = true; ens.splice(ens.indexOf(e), 1); stat.k++; run('die', e); score += e.pts; pop(e.x, e.y + 2.6, '+' + e.pts, '#fff6e6', 1);
+  if (ask('wreck', e, x, y)) return true;
   if (e.air) { P('flash', e.x, e.y + 1, 0, 0, .1, 1); for (let i = 0; i < (e.kind === 'spy' ? 9 : e.kind === 'fpv' ? 4 : 1); i++) debris(e.x + rr(-.4, .4), e.y + 1, rr(.2, .9), rr(.12, .3), i % 2 ? '#3a3140' : '#8a3030', rr(-5, 5), rr(0, 6)); for (let i = 0; i < 10; i++) P('fire', e.x, e.y + 1, rr(-4, 4), rr(-3, 4), .5, .4); sfx.boom(e.kind === 'spy' ? 3 : 1.2); }
   else if (e.veh) wreck(e, x); else ragdoll(e, x, y);
   return true;
@@ -289,6 +298,7 @@ function drawGuns() {
   }
 }
 function drawFoe(e) {
+  if (ask('drawFoe', e)) return;
   g.save(); g.translate(e.x, e.y + 1); const F = e.flash > 0;
   if (e.kind === 'spy') { g.scale(e.dir, 1); plane(g, e.t || 0, F, '#4a4452', '#2c2733', '#ff4d3d'); }
   else if (e.kind === 'dart') { g.rotate(Math.atan2(e.vy, e.vx)); rnd(g, F ? '#fff' : '#3a3140', -.6, -.1, 1.1, .2, .08); poly(g, '#ff4d3d', .45, .12, .8, 0, .45, -.12); disc(g, '#ffb347', -.7, 0, .2, .1); }
@@ -296,7 +306,7 @@ function drawFoe(e) {
   g.restore(); if (e.kind === 'spy' && e.hp < e.max) { rect(g, '#00000066', e.x - 1.2, e.y + 2.7, 2.4, .16); rect(g, '#ff6b35', e.x - 1.2, e.y + 2.7, 2.4 * e.hp / e.max, .16); }
 }
 function stepEnemy(e, dt) {
-  e.flash -= dt; e.cd -= dt; if (e.air) return stepFoe(e, dt);
+  e.flash -= dt; e.cd -= dt; if (ask('foe', e, dt)) return; if (e.air) return stepFoe(e, dt);
   let near = null, nd = 99;
   for (const d of her && (e.veh || e.kind === 'rpg') ? [...drones, her] : drones) { if (d.dead) continue; const p = d.b.getPosition(), q = Math.hypot(p.x - e.x, p.y - e.y - 1), lim = d.i === 3 ? 9 : 19; if (q < lim && q < nd && p.x > 6) { near = d; nd = q; } }
   e.see = near ? e.see + dt : 0;
@@ -447,10 +457,14 @@ function selfDefend(dt) {                                        // answer whoev
   if (!h.said) { h.said = 1; pop(h.x, h.y - 2.4, 'الهيرون عم يدافع عن حالو', '#ffd166', 1); }
   if (!h.msl) tip('خلصوا صواريخ الهيرون. رجّعو فوق القاعدة ليتسلّح', 4);
 }
+/* live aircraft of ours that can point a target out: {x, y, r (metres seen to each side), dead, name} */
+const spotters = () => [...(her && !her.dead ? [{x: her.x, y: her.y, r: eyeR(), name: 'heron', o: her}] : []), ...run('spotters').flat()];
+const spotted = x => spotters().find(q => Math.abs(q.x - x) < q.r);
 function look() {                                                // which stretches of the field are visible right now
   const e = stage(level).eye || 1; vis = [[-9, 27 * e]];
   for (const d of drones) { const x = d.b.getPosition().x; if (!d.dead) vis.push([x - 11 * e, x + 11 * e]); }
   if (her && !her.dead) { const q = eyeR() * cl(her.y / HY, .3, 1); vis.push([her.x - q, her.x + q]); }
+  run('sights', vis);
   vis.sort((a, b) => a[0] - b[0]); vis = vis.reduce((a, v) => { const l = a[a.length - 1]; if (l && v[0] <= l[1]) l[1] = Math.max(l[1], v[1]); else a.push(v); return a; }, []);
   for (const e of ens) if (vis.some(v => e.x > v[0] && e.x < v[1])) {
     if (!e.met && e.kind === 'spy') pop(e.x, e.y + 3, 'هيرون العدو!', '#ffd166', 1.2);
@@ -505,16 +519,16 @@ function big(s) { $('big').textContent = s; $('big').style.opacity = 1; bigT = 1
 
 /* ---------- levels ---------- */
 function build(L) {
-  level = L; theme = TH[(L - 1) % 5]; newWorld(); makeSky();
+  level = L; WORLD = stage(L).len || 112; theme = TH[(L - 1) % 5]; newWorld(); makeSky();
   cells = []; houses = []; ens = []; drones = []; bombs = []; shots = []; parts = []; rags = []; scars = []; pops = []; queue = []; act = follow = null; bag = [];
-  her = null; herT = 1; herW = 0; vis = []; step.w = 0; guns = {}; for (const k in DEF) if (L >= DEF[k].lv) guns[k] = {...DEF[k], k, cd: 1, burst: 0, a: .5, tier: 1 + (L - DEF[k].lv >> 2)}; const nh = stage(L).hs || Math.min(4, 1 + (L >> 1) + (L > 2 ? 1 : 0)), xs = nh === 1 ? [48] : nh === 2 ? [40, 66] : nh === 3 ? [34, 55, 77] : [30, 47, 64, 82];
+  her = null; herT = 1; herW = 0; vis = []; step.w = 0; guns = {}; for (const k in DEF) if (L >= DEF[k].lv) guns[k] = {...DEF[k], k, cd: 1, burst: 0, a: .5, tier: 1 + (L - DEF[k].lv >> 2)}; const nh = stage(L).hs || Math.min(4, 1 + (L >> 1) + (L > 2 ? 1 : 0)), xs = nh === 1 ? [48] : nh === 2 ? [40, 66] : nh === 3 ? [34, 55, 77] : [30, 47, 64, 82].map(x => x * (.6 + .4 * WORLD / 112));
   xs.forEach((x, i) => house(x + rr(-2, 2), L === 1 ? 1 : (i + L) % 2 ? 2 : 1, L > 2 && (i + L) % 3 === 0));
-  trees = Array.from({length: 26}, (_, i) => ({x: i * 5.2 + rr(-2, 2), h: rr(2.6, 5.4), k: R() < .55 ? 0 : 1}));
-  base = 100; stat = {s: 0, h: 0, k: 0}; charge = DR.map((d, i) => spec(i).cap); if (level < DR[sel].lv) sel = 0;
+  trees = Array.from({length: Math.ceil(WORLD / 4.3)}, (_, i) => ({x: i * 5.2 + rr(-2, 2), h: rr(2.6, 5.4), k: R() < .55 ? 0 : 1}));
+  base = 100; stat = {s: 0, h: 0, k: 0}; charge = DR.map((d, i) => spec(i).cap); if (level < DR[sel].lv) sel = 0; bar = 'air'; resize(); run('build', L);
 }
 function kit(L) {
   up = {...own}; const order = ['pow', 'rt', 'sp', 'def', 'rad', 'hp', 'cap', 'eye']; let have = Object.values(up).reduce((a, b) => a + b, 0);
-  if (L > maxL) for (let i = 0; have < L - 1; i++, have++) up[order[i % order.length]]++;
+  if (L > maxL) for (let i = 0; have < Math.min(L - 1, 22); i++, have++) up[order[i % order.length]]++;
 }
 function start(L) {
   kit(L); build(L); state = 'play'; spawnT = 0; let t = .5;
@@ -527,6 +541,7 @@ function start(L) {
     if (M.boss && q >= squads - M.boss) add('boss', 2);
     if (L > 7 && q % 2 === 1) for (let i = 0; i < Math.round((1 + (L - 8) / 6 + (M.fpv || 0)) * DIFF[diff].num); i++) add('fpv', .7);
     if (M.spy && q === 1) add('spy', .5);
+    run('wave', M, add, q, squads, L);
     t += Math.max(2, 7.5 - L * .5);
   }
   // the first squad is already on the field
@@ -535,30 +550,31 @@ function start(L) {
   cards(); $('tip').hidden = true; big(stage(L).n); saveNow();
   if (L === 1) tip('الهيرون عم يحمي القاعدة. كبوس كرتو ووجّهو لقدّام ليهاجم', 8); else { const nw = DR.find(d => d.lv === L), df = Object.values(DEF).find(d => d.lv === L); if (df) tip('وصل للقاعدة ' + df.n + '. ' + df.info, 6); else if (L === 8) tip('العدو صار عندو درونات! مضاد الدرونات بيساعدك، وفيك تكبس عليهن', 7); else if (L === 11) tip('هيرون العدو عم يوجّه صواريخ على قاعدتك. وقّعو', 7); else if (nw) tip('درون جديدة: ' + nw.n + '. ' + nw.info, 6); if (L === 3) setTimeout(() => state === 'play' && tip('حامل الدرع ما بتأثّر فيه من قدّام. انزل عليه من فوق', 6), 7000); }
 }
-const pack = () => ({level: maxL, up: own, score, sel, diff, stars, auto});
+const pack = () => ({level: maxL, up: own, score, sel, diff, stars, auto, ...Object.assign({}, ...run('save'))});
 function saveNow() { store.set(pack()); }
 const UP = [['sp', 'محرّك أقوى', 'سرعة كل الدرونز +12%'], ['pow', 'متفجّرات أتقل', 'قوة التدمير +20%'], ['rad', 'موجة أوسع', 'مدى الانفجار +13%'], ['hp', 'درع', 'بتتحمّل رصاصتين زيادة'], ['rt', 'شحن أسرع', 'الدرونز بترجع أسرع بربع'], ['cap', 'منصّة أكبر', 'درون زيادة جاهزة من كل نوع'], ['eye', 'كاميرا أقوى', 'الهيرون بيكشف 20% أبعد'], ['def', 'دفاع أشرس', 'دفاعات القاعدة أقوى بربع']];
 function win() {
   state = 'won'; follow = null; sfx.win(); const g0 = gen(), pct = stat.s ? Math.round(stat.h / stat.s * 100) : 0, bonus = Math.round(base) * 2; score += bonus; const fresh1 = level === maxL, st = base >= 90 ? 3 : base >= 50 ? 2 : 1, done = level; stars[done] = Math.max(stars[done] || 0, st); level++; if (fresh1) maxL = level;
   dialog(done === ST.length ? 'ربحت الحرب كلها!' : 'صدّيت الهجوم', `نجوم المرحلة: ${st} من 3. وقّعت ${stat.k} هدف. هنّي أطلقوا ${stat.s} مرة وصابوا ${stat.h} (${pct}%). ` + (gen() > g0 ? 'الدرونز صارت جيل ' + gen() + '، ' : 'الدرونز صارت ') + 'أسرع وأقوى.' + (fresh1 ? ' نقّي تطوير زيادة:' : ''), true);
-  if (!fresh1) { $('dgo').textContent = 'المرحلة ' + level; $('dgo').onclick = () => start(level); $('dalt').hidden = false; $('dalt').textContent = 'المراحل'; $('dalt').onclick = stages; saveNow(); return; }
+  if (!fresh1) { $('dgo').textContent = 'المرحلة ' + level; $('dgo').onclick = () => start(level); saveNow(); $('dalt').hidden = true; return; }
   const o = UP.filter(u => !(u[0] === 'cap' && up.cap > 2)).sort(() => R() - .5).slice(0, 3);
   $('ups').innerHTML = o.map(u => `<button data-u="${u[0]}"><b>${u[1]}</b><span>${u[2]}</span></button>`).join('');
   $('ups').onclick = e => { const b = e.target.closest('button'); if (!b || state !== 'won') return; own[b.dataset.u]++; start(level); };
   $('dgo').hidden = true; $('dalt').hidden = true; saveNow();
 }
-function lose() { if (state !== 'play') return; state = 'lost'; blast(6, 2, 6, 10, false); dialog('القاعدة وقعت', `وصلت للمرحلة ${level} بـ ${score} نقطة. التطويرات بعدها معك.`); $('dgo').textContent = 'عيد المرحلة'; $('dp').textContent += ' وفيك تغيّر الصعوبة من «المراحل».'; $('dgo').onclick = () => start(level); $('dalt').hidden = false; $('dalt').textContent = 'المراحل'; $('dalt').onclick = stages; }
-function reset() { own = fresh(); score = 0; sel = 0; maxL = 1; stars = {}; start(1); }
+function lose() { if (state !== 'play') return; state = 'lost'; blast(6, 2, 6, 10, false); dialog('القاعدة وقعت', `وصلت للمرحلة ${level} بـ ${score} نقطة. التطويرات بعدها معك.`); $('dgo').textContent = 'عيد المرحلة'; $('dp').textContent += ' وفيك تغيّر الصعوبة من «المراحل».'; $('dgo').onclick = () => start(level); $('dalt').hidden = true; }
+function reset() { own = fresh(); score = 0; sel = 0; maxL = 1; stars = {}; run('load', {}); start(1); }
 let sure = false;
 function stages() {                                              // pick a stage already reached, and the difficulty
   if (state !== 'menu') { state = 'menu'; $('hud').hidden = true; follow = act = null; } sure = false; $('menu').hidden = true; $('dlg').hidden = true; $('stg').hidden = false; drawStages();
 }
+const PARTS = [[1, 'السرب والهيرون'], [21, 'الريبر والمدافع'], [31, 'البيرقدار والمدى البعيد'], [41, 'بلا نهاية']];
 function drawStages() {
-  $('grid').innerHTML = Array.from({length: Math.max(ST.length, maxL)}, (_, i) => { const L = i + 1, q = stars[L] || 0; return `<button data-l="${L}" ${L > maxL && !OPEN ? 'disabled' : ''} class="${L === maxL ? 'now' : ''}"><b>${L}</b><span>${stage(L).n}</span><i>${L > maxL && !OPEN ? 'مقفولة' : [0, 1, 2].map(k => `<svg viewBox="0 0 20 20" class="${k < q ? 'f' : ''}"><path d="M10 1l2.700 6 6.300.600-4.800 4.300 1.500 6.400L10 15l-5.700 3.300 1.500-6.400L1 7.600 7.300 7z"/></svg>`).join('')}</i></button>`; }).join('');
+  $('grid').innerHTML = Array.from({length: Math.max(ST.length, maxL)}, (_, i) => { const L = i + 1, q = stars[L] || 0, h = PARTS.find(p => p[0] === L); return (h ? `<h3>${h[1]}</h3>` : '') + `<button data-l="${L}" ${L > maxL && !OPEN ? 'disabled' : ''} class="${L === maxL ? 'now' : stage(L).boss ? 'bs' : ''}"><b>${L}</b><span>${stage(L).n}</span><i>${L > maxL && !OPEN ? 'مقفولة' : [0, 1, 2].map(k => `<svg viewBox="0 0 20 20" class="${k < q ? 'f' : ''}"><path d="M10 1l2.700 6 6.300.600-4.800 4.300 1.500 6.400L10 15l-5.700 3.300 1.500-6.400L1 7.600 7.300 7z"/></svg>`).join('')}</i></button>`; }).join('');
   $('new').textContent = sure ? 'أكيد؟ بيروح كل شي' : 'لعبة جديدة'; diffs();
 }
 function diffs() { document.querySelectorAll('.df').forEach(q => { q.innerHTML = DIFF.map((d, i) => `<button data-d="${i}" aria-pressed="${i === diff}">${d.n}</button>`).join(''); }); }
-function dialog(t, p, art) { $('dt').textContent = t; $('dp').textContent = p; $('ups').innerHTML = ''; $('dgo').hidden = false; $('dlg').hidden = false; $('evo').hidden = !art; if (art) evo(); $('tip').hidden = true; }
+function dialog(t, p, art) { $('dt').textContent = t; $('dp').textContent = p; $('ups').innerHTML = ''; $('dgo').hidden = false; $('dlg').hidden = false; $('dstg').onclick = stages; $('evo').hidden = !art; if (art) evo(); $('tip').hidden = true; }
 function evo() {
   const c = $('evo'), w = c.clientWidth, h = c.clientHeight, x = c.getContext('2d'); c.width = w * dpr; c.height = h * dpr;
   const list = DR.map((d, i) => i).filter(i => level >= DR[i].lv), k = Math.min(w / list.length / 3.4, h / 2.4) * dpr;
@@ -577,7 +593,7 @@ function step(dt) {
     if (!ens.length && queue.length && queue[0].t > spawnT + 1.5) spawnT = queue[0].t - 1.5;
     DR.forEach((d, i) => { const q = spec(i); if (charge[i] < q.cap) charge[i] = Math.min(q.cap, charge[i] + dt / q.rt); });
     for (const e of [...ens]) if (!e.dead && state === 'play') stepEnemy(e, dt);
-    stepScout(dt); selfDefend(dt); look(); command(dt); defend(dt); if (state !== 'play') return;
+    stepScout(dt); selfDefend(dt); look(); command(dt); defend(dt); run('step', dt); if (state !== 'play') return;
     if (!ens.length && !queue.length && !drones.some(d => d.dead) && !(step.w > now)) { if (!step.w) step.w = now + 1.4; else { step.w = 0; win(); return; } } else if (ens.length) step.w = 0;
   }
   for (const d of [...drones]) stepDrone(d, dt);
@@ -609,7 +625,7 @@ const rnd = (c, f, x, y, w, h, r) => { c.fillStyle = f; c.beginPath(); c.roundRe
 
 function resize() {
   dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr;
-  s = Math.max(Math.min(W / 30, H / 19), 9.5); band = Math.max(3.1 * s, 92) / s; viewW = W / s; makeSky();
+  s = Math.max(Math.min(W / 30, H / 19), 9.5); band = Math.max(3.1 * s, tabbed() ? 138 : 92) / s; viewW = W / s; makeSky();
 }
 function makeSky() {
   if (!W) return; sky = document.createElement('canvas'); sky.width = W; sky.height = H; const c = sky.getContext('2d'), t = theme, gd = c.createLinearGradient(0, 0, 0, H - band * s);
@@ -654,6 +670,7 @@ function drawDrone(c, i, tier, t, flash, ammo = 3) {
   c.restore();
 }
 function drawSoldier(e) {
+  if (ask('drawFoe', e)) return;
   const rpg = e.kind === 'rpg', c1 = e.flash > 0 ? '#fff' : rpg ? '#7a4a3a' : '#66704a', c2 = rpg ? '#53302a' : '#454d35', f = Math.cos(e.aim) < 0 ? -1 : 1, run = e.st === 'run' || (e.st === 'march' && e.walk) || e.st === 'climb', k = run ? Math.sin(e.ph) * .34 : .12, bob = run ? Math.abs(Math.cos(e.ph)) * .07 : 0;
   g.save(); g.translate(e.x, e.y); disc(g, '#0000002e', 0, 0, .55, .1);
   for (const [q, col] of [[-k, c2], [k, c1]]) { line(g, col, .21, 0, .82 + bob, q * .7 + f * .06, .45, q, .1); line(g, '#241d24', .16, q, .07, q + f * .13, .07); }
@@ -666,6 +683,7 @@ function drawSoldier(e) {
 }
 function wheel(x, r, a) { disc(g, '#241f24', x, r, r); disc(g, '#8b8474', x, r, r * .45); line(g, '#241f24', .06, x - Math.cos(a) * r * .4, r - Math.sin(a) * r * .4, x + Math.cos(a) * r * .4, r + Math.sin(a) * r * .4); }
 function drawVeh(e) {
+  if (ask('drawFoe', e)) return;
   g.save(); g.translate(e.x, 0); disc(g, '#00000038', 0, 0, e.w * .56, .14); const F = e.flash > 0;
   if (e.kind === 'boss') { g.scale(1.5, 1.5); }
   if (e.kind === 'jeep') {
@@ -713,7 +731,7 @@ function draw() {
   for (const e of ens) if (!e.veh && seen(e) && on(e.x, 5)) { g.globalAlpha = fade(e); e.air ? 0 : drawSoldier(e); g.globalAlpha = 1; }
   for (const o of cells) { const p = o.b.getPosition(); if (on(p.x, 5)) drawCell(o); }
   for (const e of ens) if (e.veh && seen(e) && on(e.x, 8)) { g.globalAlpha = fade(e); drawVeh(e); g.globalAlpha = 1; }
-  drawGuns(); fog(); for (const e of ens) if (e.air && seen(e) && on(e.x, 5)) { g.globalAlpha = fade(e); drawFoe(e); g.globalAlpha = 1; }
+  drawGuns(); run('drawBack'); fog(); run('drawFront'); for (const e of ens) if (e.air && seen(e) && on(e.x, 5)) { g.globalAlpha = fade(e); drawFoe(e); g.globalAlpha = 1; }
   for (const q of rags) { g.globalAlpha = Math.min(1, q.t); const c1 = q.kind === 'rpg' ? '#7a4a3a' : '#66704a', c2 = q.kind === 'rpg' ? '#53302a' : '#454d35'; q.bs.forEach((b, i) => { const p = b.getPosition(); g.save(); g.translate(p.x, p.y); g.rotate(b.getAngle()); if (i === 1) { disc(g, '#e0a57e', 0, -.02, .17); g.fillStyle = c2; g.beginPath(); g.arc(0, 0, .23, 0, 3.14); g.fill(); } else rnd(g, i ? c1 : c2, -b.sz[0] / 2, -b.sz[1] / 2, b.sz[0], b.sz[1], .09); g.restore(); }); g.globalAlpha = 1; }
   if (her) drawScout();
   for (const d of drones) {
@@ -767,17 +785,31 @@ function drawScout() {
 function mark(x, y, r, c) { g.strokeStyle = c; g.lineWidth = .11; for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(x, y, r, i * 1.571 + now * 1.5, i * 1.571 + .8 + now * 1.5); g.stroke(); } }
 
 /* ---------- HUD ---------- */
+// the bar under the field. Up to stage 20 it is one row; from 21 on it has tabs. plug('cards', group => html) adds cards to a group.
+const GROUPS = [['air', 'درونز'], ['planes', 'طيارات'], ['guns', 'مدافع'], ['base', 'القاعدة']], tabbed = () => level > 20;
+const ICON = {air: '<path d="M3 7h6M15 7h6M6 7v3l4 2h4l4-2V7M10 12v3h4v-3"/>', planes: '<path d="M12 3v18M3 12l9-3 9 3M8 20l4-1.500 4 1.500"/>', guns: '<path d="M4 18a3 3 0 1 0 6 0 3 3 0 1 0-6 0M8 15l11-9 1.500 2L11 17"/>', base: '<path d="M4 20V9l3-2v2l5-3 5 3V7l3 2v11zM10 20v-5h4v5"/>'};
+const card = (attr, name, color, inner = '') => `<button class="card" ${attr} aria-label="${name}" style="--c:${color}"><canvas width="184" height="92"></canvas><em></em>${inner}<span class="nm">${name}</span><i></i></button>`;
+function group(k) {
+  return (k === 'air' ? DR.map((d, i) => level >= d.lv ? card(`data-i="${i}"`, d.n, d.c) : '').join('') : k === 'planes' ? card('id="her"', 'هيرون', '#5ce0c0', '<span class="ms"><b></b><b></b><b></b><b></b></span>') : '') + run('cards', k).join('');
+}
 function cards() {
-  $('bot').innerHTML = DR.map((d, i) => level >= d.lv ? `<button data-i="${i}" aria-label="${d.n}"><canvas width="184" height="92"></canvas><em></em>${d.n}<i></i></button>` : '').join('') + '<button id="her" aria-label="هيرون"><canvas width="184" height="92"></canvas><em></em><span class="ms"><b></b><b></b><b></b><b></b></span>هيرون<i></i></button><button id="boom">فجّر</button>';
+  const G = GROUPS.map(([k, n]) => [k, n, group(k)]).filter(q => q[2]);
+  $('bot').className = tabbed() ? 'tabs' : '';
+  $('bot').innerHTML = (tabbed() ? `<div id="tabs" role="tablist">${G.map(([k, n]) => `<button data-tab="${k}" role="tab"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${n}<u></u></button>`).join('')}</div>` : '') + `<div id="row">${G.map(q => `<div class="grp" data-g="${q[0]}">${q[2]}</div>`).join('')}<button id="boom">فجّر</button></div>`;
   $('bot').querySelectorAll('[data-i]').forEach(b => { const c = b.querySelector('canvas').getContext('2d'); c.setTransform(54, 0, 0, -54, 92, 50); drawDrone(c, +b.dataset.i, gen(), .4); });
   const c = $('her').querySelector('canvas').getContext('2d'); c.setTransform(36, 0, 0, -36, 96, 56); plane(c, .4);
+  run('cardsReady'); tab(bar);
+}
+function tab(k) {
+  bar = k; if (!tabbed()) return;
+  $('bot').querySelectorAll('.grp').forEach(q => q.hidden = q.dataset.g !== k); $('bot').querySelectorAll('[data-tab]').forEach(q => q.setAttribute('aria-selected', q.dataset.tab === k)); run('tab', k);
 }
 const role = () => !auto || !her || her.dead ? '' : guard() ? 'حماية' : 'هجوم';
 const mc = $('map'), mg = mc.getContext('2d');
 function hud() {
   $('hpn').textContent = Math.ceil(base); $('hpb').style.width = base + '%'; $('hpb').style.background = base < 35 ? '#ff6b35' : '#5ce0c0'; $('lv').textContent = 'مرحلة ' + level + ' · ' + DIFF[diff].n; $('sc').textContent = score;
-  $('bot').querySelectorAll('[data-i]').forEach(b => { const i = +b.dataset.i, c = charge[i]; b.className = (i === sel ? 'on ' : '') + (c < 1 ? 'no' : ''); b.children[1].textContent = Math.floor(c); b.lastElementChild.style.width = (c >= spec(i).cap ? 0 : c % 1 * 100) + '%'; });
-  $('her').className = act?.scout ? 'on' : her || herT < 1 && !her ? (her ? '' : 'no') : 'new'; $('her').lastElementChild.style.width = her ? her.hp / her.max * 100 + '%' : herT < 1 ? herT * 100 + '%' : 0;
+  $('bot').querySelectorAll('[data-i]').forEach(b => { const i = +b.dataset.i, c = charge[i]; b.className = 'card ' + (i === sel ? 'on ' : '') + (c < 1 ? 'no' : ''); b.querySelector('em').textContent = Math.floor(c); b.lastElementChild.style.width = (c >= spec(i).cap ? 0 : c % 1 * 100) + '%'; });
+  $('her').className = 'card ' + (act && act === her ? 'on' : her || herT < 1 && !her ? (her ? '' : 'no') : 'new'); run('hud'); $('her').lastElementChild.style.width = her ? her.hp / her.max * 100 + '%' : herT < 1 ? herT * 100 + '%' : 0;
   const ms = her ? her.dead ? 0 : her.msl : herT < 1 ? 0 : MSL.n; $('her').querySelectorAll('.ms b').forEach((b, i) => b.className = i < ms ? 'f' : '');
   $('her').querySelector('em').textContent = role();
   const C = act?.scout; if (C) { $('boom').className = 'cmd' + (auto ? ' yes' : ''); $('boom').textContent = auto ? 'آلي' : 'يدوي'; $('boom').setAttribute('aria-label', 'قيادة الهيرون'); return map(); } $('boom').removeAttribute('aria-label');
@@ -790,6 +822,7 @@ function map() {
   for (const q of houses) if ((q.left ?? 1) > .3) poly(mg, '#d9a688', X(q.x), h - 9, X(q.x), h - 15, X(q.x + 4), h - 20, X(q.x + 8), h - 15, X(q.x + 8), h - 9);
   for (const e of ens) if (seen(e)) e.veh ? rect(mg, '#ff6b35', X(e.x) - 4, h - 15, 8, 5) : e.air ? poly(mg, '#ff4d3d', X(e.x) - 5, 11, X(e.x) + 4, 7, X(e.x) + 4, 15) : disc(mg, '#ff8f6b', X(e.x), h - 12, 2.2); for (const d of drones) disc(mg, DR[d.i].c, X(d.b.getPosition().x), 11, 3);
   let a = 0; for (const v of [...vis, [WORLD + 3, 0]]) { if (v[0] > a) rect(mg, '#c9a58a55', X(a), 4, X(Math.min(v[0], WORLD + 3)) - X(a), h - 8); a = Math.max(a, v[1]); }
+  run('map', X, h);
   if (her) { const x = X(her.x); poly(mg, '#5ce0c0', x - 6 * her.dir, 7, x + 7 * her.dir, 11, x - 6 * her.dir, 15); }
 }
 
@@ -819,8 +852,8 @@ function hold() {
   if (ptr.mode === 'fly' && act) { act.tx = wx(ptr.x); act.ty = cl(wy(ptr.y), .45, CEIL); const p = act.b.getPosition(), dx = act.tx - p.x, dy = act.ty - p.y, n = Math.hypot(dx, dy); if (n > 2.5) { act.tx = p.x + dx / n * 14; act.ty = p.y + dy / n * 14; } }
 }
 function swap() { auto = !auto; tip(auto ? 'قيادة آلية: الهيرون بيختار الدرون وبيبعتها' : 'قيادة يدوية: الهيرون بيكشف، وإنت بتبعت', 3); store.set(pack()); hud(); }
-$('bot').addEventListener('click', e => { audio(); const b = e.target.closest('button'); if (!b || state !== 'play') return; if (b.id === 'her') { scout(); return; } if (b.id === 'boom') { if (act?.scout) { swap(); return; } if (act && !act.scout) fire(act); else tip('نقّي درون بالأول', 1.5); return; } const i = +b.dataset.i; sel = i; if (launch(i) && level === 1) tip('ضلّك كابس عالشاشة لتسوقها، أو كبوس على هدف', 4); });
-addEventListener('keydown', e => { if (e.repeat && e.code !== 'Space') return; const k = e.code; if (/^(Arrow|Space)/.test(k) && state === 'play') e.preventDefault(); if (k === 'KeyP' || k === 'Escape') pause(); if (/^Digit[1-5]$/.test(k)) { audio(); launch(+k[5] - 1); } if (k === 'Space' && state === 'play' && act && !act.scout) fire(act); if (k === 'KeyC' && state === 'play') swap(); if (k === 'KeyH' || k === 'Digit6') { audio(); scout(); } key(k, 1); });
+$('bot').addEventListener('click', e => { audio(); const b = e.target.closest('button'); if (!b || state !== 'play') return; if (b.dataset.tab) { tab(b.dataset.tab); return; } if (ask('click', b)) return; if (b.id === 'her') { scout(); return; } if (b.id === 'boom') { if (act?.scout) { swap(); return; } if (act && !act.scout) fire(act); else tip('نقّي درون بالأول', 1.5); return; } const i = +b.dataset.i; sel = i; if (launch(i) && level === 1) tip('ضلّك كابس عالشاشة لتسوقها، أو كبوس على هدف', 4); });
+addEventListener('keydown', e => { if (e.repeat && e.code !== 'Space') return; const k = e.code; if (k === 'Tab' && state === 'play' && tabbed()) { e.preventDefault(); const l = [...document.querySelectorAll('[data-tab]')].map(q => q.dataset.tab); tab(l[(l.indexOf(bar) + 1) % l.length]); return; } if (state === 'play' && ask('key', k)) return; if (/^(Arrow|Space)/.test(k) && state === 'play') e.preventDefault(); if (k === 'KeyP' || k === 'Escape') pause(); if (/^Digit[1-5]$/.test(k)) { audio(); launch(+k[5] - 1); } if (k === 'Space' && state === 'play' && act && !act.scout) fire(act); if (k === 'KeyC' && state === 'play') swap(); if (k === 'KeyH' || k === 'Digit6') { audio(); scout(); } key(k, 1); });
 addEventListener('keyup', e => key(e.code, 0)); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; ptr.down = false; });
 function key(k, v) { keys[k] = v; keys.x = (keys.ArrowRight || keys.KeyD || 0) - (keys.ArrowLeft || keys.KeyA || 0); keys.y = (keys.ArrowUp || keys.KeyW || 0) - (keys.ArrowDown || keys.KeyS || 0); }
 mc.addEventListener('pointerdown', e => { audio(); const q = mc.getBoundingClientRect(); scout((e.clientX - q.left - 8) / (q.width - 16) * (WORLD + 3)); });
@@ -848,6 +881,7 @@ addEventListener('resize', () => { resize(); if (!$('dlg').hidden && !$('evo').h
 function boot(d) {
   resize(); build(1); const sv = d?.level ? d : store.get();
   if (sv) { own = {...fresh(), ...sv.up}; score = sv.score || 0; maxL = sv.level || 1; diff = sv.diff ?? 1; stars = sv.stars || {}; auto = sv.auto ?? true; sel = sv.sel || 0; }
+  run('load', sv || {});
   if (maxL > 1) $('play').textContent = 'كمّل: ' + stage(maxL).n;
   $('play').onclick = () => { audio(); start(maxL); }; $('all').onclick = stages; $('back').onclick = () => { $('stg').hidden = true; $('menu').hidden = false; $('play').textContent = maxL > 1 ? 'كمّل: ' + stage(maxL).n : 'يلّا نلعب'; };
   $('grid').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) { audio(); start(+b.dataset.l); } };
@@ -855,7 +889,4 @@ function boot(d) {
   document.querySelectorAll('.df').forEach(q => q.onclick = e => { const b = e.target.closest('button'); if (b) { diff = +b.dataset.d; diffs(); store.set(pack()); } });
   diffs(); requestAnimationFrame(frame);
 }
-self.__game = {get s() { return {state, level, ens, drones, houses, cells, base, charge, stat, cam, act, score, queue, her, herT, vis, sel, auto, follow}; }, set auto(v) { auto = v; }, set wing(v) { wing = v; }, guard, span, pace, role, spec, suits, scout, seen, spawn, look, hurt, kill, DR, DEF, ST, stages, set own(v) { own = v; }, get own() { return own; }, get maxL() { return maxL; }, get guns() { return guns; }, get bombs() { return bombs; }, get pops() { return pops; }, get shots() { return shots; }, get now() { return now; }, MSL, damage, shoot, hud, set diff(v) { diff = v; }, start, launch, tick, draw, tap, setLock, get up() { return up; }, set up(v) { up = v; }, view(x) { cam = x - viewW / 2; focusX = x; holdCam = 9; }};
-const hot = self.claude?.hot; hot?.snapshot?.(pack);
-hot?.ready ? hot.ready(boot) : boot(hot?.data);
-}
+self.__game = {get s() { return {state, level, ens, drones, houses, cells, base, charge, stat, cam, act, score, queue, her, herT, vis, sel, auto, follow}; }, set auto(v) { auto = v; }, set wing(v) { wing = v; }, guard, span, pace, role, spec, suits, scout, spotters, spotted, tab, cards, blast, fire, HOOK, stage, get WORLD() { return WORLD; }, get bar() { return bar; }, pack, seen, spawn, look, hurt, kill, DR, DEF, ST, stages, set own(v) { own = v; }, get own() { return own; }, get maxL() { return maxL; }, get guns() { return guns; }, get bombs() { return bombs; }, get pops() { return pops; }, get shots() { return shots; }, get now() { return now; }, MSL, damage, shoot, hud, set diff(v) { diff = v; }, start, launch, tick, draw, tap, setLock, get up() { return up; }, set up(v) { up = v; }, view(x) { cam = x - viewW / 2; focusX = x; holdCam = 9; }};

@@ -32,17 +32,29 @@ h1,h2{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;line-height:1.05;ma
 #map{flex:1 1 120px;height:34px;border-radius:12px;background:#2a1633d9;max-width:460px;margin-inline:auto}
 .ic{width:44px;height:44px;border-radius:12px;background:#2a1633d9;flex:none;padding:0;display:grid;place-items:center}
 .ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-#bot{position:fixed;bottom:8px;left:0;right:0;display:flex;justify-content:center;gap:8px;padding:0 10px;pointer-events:none}
-#bot button{pointer-events:auto;position:relative;flex:0 1 104px;height:74px;border-radius:14px;background:#38203fee;overflow:hidden;padding:0 0 5px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:14px;box-shadow:inset 0 0 0 2px #ffffff1f}
-#bot button.on{box-shadow:inset 0 0 0 3px var(--sun)}
-#bot button.no{opacity:.55}
-#bot canvas{position:absolute;top:2px;left:0;right:0;margin:auto;width:100%;max-width:92px;height:auto}
-#bot em{position:absolute;top:4px;right:7px;font:800 14px Tajawal,sans-serif;color:var(--sun)}
-#bot i{position:absolute;bottom:0;right:0;height:4px;background:var(--mint);width:0}
-#bot #boom{background:var(--hot);color:#2a0f08;justify-content:center;font:400 24px Lalezar,Tajawal,sans-serif;padding:0;flex-basis:92px}
+#bot{position:fixed;bottom:0;left:0;right:0;padding:0 10px max(8px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;pointer-events:none}
+#bot button{pointer-events:auto}
+#row,.grp{display:flex;justify-content:center;gap:8px;min-width:0}.grp[hidden]{display:none}
+#row{width:100%;max-width:980px}.grp{flex:0 1 auto}
+.card,#boom{position:relative;flex:0 1 104px;width:104px;height:74px;border-radius:16px;overflow:hidden;padding:0 0 6px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:14px;box-shadow:inset 0 0 0 1.500px #ffffff26,0 3px 0 #1a0d20;transition:transform .12s}
+.card{background:radial-gradient(90% 75% at 50% 26%,color-mix(in srgb,var(--c) 42%,#38203f),#38203f 72%)}
+.card:active,#boom:active{transform:translateY(3px);box-shadow:inset 0 0 0 1.500px #ffffff26}
+.card.on{box-shadow:inset 0 0 0 3px var(--sun),0 3px 0 #1a0d20;transform:translateY(-3px)}
+.card.no canvas,.card.no .nm{opacity:.45}
+.card.new{box-shadow:inset 0 0 0 3px var(--mint),0 3px 0 #1a0d20}
+.card canvas{position:absolute;top:3px;left:0;right:0;margin:auto;width:100%;max-width:92px;height:auto}
+.card em{position:absolute;top:5px;right:5px;min-width:20px;padding:0 5px;border-radius:9px;background:#1a0d20b8;font:800 13px/18px Tajawal,sans-serif;color:var(--sun);text-align:center}.card em:empty{display:none}
+.card .nm{position:relative;white-space:nowrap;text-shadow:0 1px 2px #1a0d20}
+.card i{position:absolute;bottom:0;right:0;height:4px;background:var(--c);width:0}
+#boom{background:linear-gradient(#ff8450,#f2552c);color:#2a0f08;justify-content:center;font:400 24px Lalezar,Tajawal,sans-serif;padding:0;flex-basis:92px}#boom.no{opacity:.55}
+#tabs{display:flex;gap:4px;margin-bottom:6px;background:#2a1633e6;border-radius:15px;padding:3px;pointer-events:auto;box-shadow:inset 0 0 0 1px #ffffff1f}
+#tabs button{display:flex;align-items:center;gap:6px;background:none;border-radius:12px;min-height:40px;padding:0 14px;font-size:15px;position:relative;white-space:nowrap}
+#tabs [aria-selected=true]{background:var(--sun);color:#2a1633}
+#tabs svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.900;stroke-linecap:round;stroke-linejoin:round}
+#tabs u{position:absolute;top:5px;left:6px;width:9px;height:9px;border-radius:50%;background:var(--hot);display:none}#tabs .hot u{display:block}
 #tip{position:fixed;left:50%;transform:translateX(-50%);top:62px;background:#fff6e6;color:#2a1633;border-radius:12px;padding:7px 14px;font-weight:700;width:max-content;max-width:92vw;text-align:center;pointer-events:none}
 #big{position:fixed;left:0;right:0;top:26%;text-align:center;font:400 clamp(30px,6vw,54px)/1.1 Lalezar,Tajawal,sans-serif;pointer-events:none;opacity:0;transition:opacity .35s;text-shadow:0 3px 0 #2a1633}
-@media(max-width:560px){#top{flex-wrap:wrap;gap:6px}#base{flex:1 1 90px}#map{order:9;flex-basis:100%;max-width:none}#bot{gap:6px;padding:0 6px}#bot{gap:4px}#bot button{font-size:13px}#bot #boom{font-size:17px}#sc{display:none}#tip{top:112px}}
+@media(max-width:560px){#top{flex-wrap:wrap;gap:6px}#base{flex:1 1 90px}#map{order:9;flex-basis:100%;max-width:none}#bot{padding-inline:6px}#sc{display:none}#tip{top:112px}}
 </style>
 <div id="hud" hidden>
   <div id="top">
@@ -91,7 +103,7 @@ h1,h2{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;line-height:1.05;ma
   <h2 id="dt"></h2><p id="dp"></p>
   <canvas id="evo"></canvas>
   <div id="ups"></div>
-  <div class="row"><button class="go" id="dgo"></button><button class="alt" id="dalt" hidden></button></div>
+  <div class="row"><button class="go" id="dgo"></button><button class="alt" id="dalt" hidden></button><button class="alt" id="dstg">المراحل</button></div>
 </div></div>
 
 <style>
@@ -103,17 +115,18 @@ h1,h2{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;line-height:1.05;ma
 #stg h2{font-size:36px;margin-inline-end:auto}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:9px;margin:12px 0 0}
 #grid button{background:var(--panel);border-radius:14px;padding:9px 12px;text-align:start;min-height:92px;display:flex;flex-direction:column}
-#grid button:nth-child(5n){background:#7d2b45}
+#grid h3{grid-column:1/-1;margin:10px 0 0;font:400 24px/1.1 Lalezar,Tajawal,sans-serif;color:var(--sun)}#grid h3:first-child{margin-top:0}
+#grid .bs{background:#7d2b45}
 #grid .now{background:var(--hot)!important;color:#2a0f08}
 #grid :disabled{opacity:.42;cursor:default}
 #grid b{font:400 27px/1 Lalezar,Tajawal,sans-serif}
 #grid span{line-height:1.25;margin-top:2px}
 #grid i{margin-top:auto;font-style:normal;font-size:13px;display:flex;gap:2px}
 #grid svg{width:16px;height:16px;fill:#ffffff30}#grid svg.f{fill:var(--sun)}#grid .now svg{fill:#2a0f0830}#grid .now svg.f{fill:#fff6e6}
-#bot #her{background:#174f52f2}#bot #her em{font-size:12px;color:var(--mint)}#bot #boom.cmd{background:#38203fee;color:var(--ink)}#bot #boom.yes{background:var(--mint);color:#0d3330}#bot #her.new{box-shadow:inset 0 0 0 3px var(--mint)}
-#her .ms{position:absolute;top:22px;right:7px;display:flex;gap:2px}#her .ms b{width:4px;height:9px;border-radius:3px 3px 1px 1px;background:#ffffff38}#her .ms b.f{background:var(--sun)}
+#her em{font-size:12px;color:var(--mint)}#bot #boom.cmd{background:#38203fee;color:var(--ink)}#bot #boom.yes{background:var(--mint);color:#0d3330}
+#her .ms{position:absolute;top:26px;right:7px;display:flex;gap:2px}#her .ms b{width:4px;height:9px;border-radius:3px 3px 1px 1px;background:#ffffff38}#her .ms b.f{background:var(--sun)}
 #map{cursor:pointer;touch-action:none}
-@media(max-width:560px){#bot button,#bot #boom{flex:1 1 0;font-size:12.5px}#bot #boom{font-size:13px}#bot canvas{top:20px}}
+@media(max-width:560px){#row,.grp{gap:4px}.grp{flex:1 1 0;display:contents}.grp[hidden]{display:none}.card,#boom{flex:1 1 0;width:0;font-size:12.5px}#boom{font-size:14px}.card canvas{top:20px}#her em{right:3px;left:3px;padding:0}#tabs{width:100%}#tabs button{flex:1;justify-content:center;padding:0 4px;gap:4px;font-size:13.5px}}
 </style>
 <div class="ov" id="stg" hidden><div>
   <div class="row"><h2>المراحل</h2><div class="df" role="group" aria-label="الصعوبة"></div><button class="alt" id="new">لعبة جديدة</button><button class="alt" id="back">رجوع</button></div>
@@ -122,5 +135,6 @@ h1,h2{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;line-height:1.05;ma
 
 <script src="planck.min.js"></script>
 <script src="game.js"></script>
+<script src="main.js"></script>
 </body>
 </html>

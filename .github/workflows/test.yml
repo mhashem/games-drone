@@ -1,0 +1,17 @@
+name: tests
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install playwright && playwright install --with-deps chromium
+      - run: for f in *.js; do node --check "$f"; done
+      - run: python3 tests/test_game.py quick
+      - if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+        run: python3 tests/test_game.py
