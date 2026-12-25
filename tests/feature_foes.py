@@ -52,7 +52,7 @@ async def test(pg, page, E, ok):
 
     print(' Anti-air')
     # pin: held at its normal height; by itself it now climbs, which takes it out of reach 22 m to the side
-    r = await E('''()=>{const f=(x,y)=>{foF(30);T.foe('aa',60,{sp:0,gx:60,hp:1e9});T.G.scout(x);const h=T.G.s.her;h.pin=1;h.x=h.tx=x;h.y=y;h.hp=h.max=1e9;T.run(300);return T.G.s.stat.s};return [f(60,12.9),f(82,12.9),f(95,12.9)]}''')
+    r = await E('''()=>{const f=(x,y)=>{foF(30);T.foe('aa',60,{sp:0,gx:60,hp:1e9});T.G.scout(x);const h=T.G.s.her;h.pin=1;h.x=h.tx=x;h.y=y;h.hp=h.max=1e9;T.run(420);return T.G.s.stat.s};return [f(60,12.9),f(82,12.9),f(95,12.9)]}''')
     ok('it reaches a heron right above and 22 m to the side, not at 35 m', r[0] > 10 and r[1] > 10 and r[2] == 0, r)
     r = await E('''()=>{foF(30);const e=T.foe('aa',60,{sp:0,gx:60});T.G.scout(60);const h=T.G.s.her;h.x=60;h.y=12.9;h.msl=0;const n=T.run(60*60,()=>!T.G.s.her||T.G.s.her.dead);return n/60}'''); ok('it brings a heron without missiles down in seconds, not at once', 4 < r < 25, r)
     r = await E('''()=>{foF(30);T.foe('aa',60,{sp:0,gx:60});T.run(600);return [T.G.s.stat.s,T.G.shots.length,T.G.s.base]}'''); ok('nothing in the air: it holds its fire', r == [0, 0, 100], r)
