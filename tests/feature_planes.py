@@ -4,7 +4,7 @@ async def test(pg, page, E, ok):
     # pnStill: a harmless enemy that does not move. pnMine(e): our plane missiles in flight at e. pnXY: screen place of a field point
     HELP = '''()=>{const G=T.G;
       G.own=Object.fromEntries(Object.keys(G.own).map(k=>[k,0]));   // earlier checks may have won a random upgrade
-      window.pnField=(L,auto=false,d=1)=>{T.field(L,d,auto);G.auto=auto;G.wing=false;T.bare();for(const q in G.guns)delete G.guns[q]};
+      window.pnField=(L,auto=false,d=1)=>{T.field(L,d,auto);G.auto=auto;G.wing=false;T.bare();for(const q in G.guns)delete G.guns[q];G.guList.forEach(q=>q.au=1e9)};   // the base artillery keeps quiet too
       window.pnPut=(k,x)=>{G.pnTake(k,x);const o=G.pnF[k].o;o.x=x;o.y=o.alt;o.vx=0;return o};
       window.pnAt=(k,x=60,o={})=>{pnField(o.L||(k==='tb2'?31:21),o.auto??true,o.d??1);const p=pnPut(k,x);if(!o.think)p.think=1e9;return p};
       window.pnStill=(k,x,o={})=>T.foe(k,x,{sp:0,cd:1e9,bold:1,...o});
@@ -55,7 +55,7 @@ async def test(pg, page, E, ok):
     slow, fast = max(r[0]), min(r[0]); ok('only the aircraft the player leads commands at full rate', fast < slow and r == [[slow, fast, slow], [slow, slow, fast], [fast, slow, slow], [slow, fast, slow]], r)
     r = await E('''()=>{const go=n=>{pnField(31,true);const G=T.G;G.scout(60);G.s.her.x=60;G.s.her.y=12.9;if(n){pnPut('tb2',62);pnPut('reaper',61)}G.flyers().forEach(o=>{o.ms=0;o.hv=0});for(let i=0;i<24;i++)pnStill(i%2?'tank':'rpg',50+i,{hp:1e9});const s=new Set();T.run(60*20,()=>{G.s.charge.fill(2);G.s.drones.forEach(d=>s.add(d))});return s.size};return [go(0),go(1)]}''')
     ok('three aircraft over one crowd do not multiply the orders', 15 < r[0] and r[1] <= r[0] * 1.75, r)
-    r = await E('''()=>{const o=pnAt('reaper',60,{think:1});o.ms=0;const a=pnStill('rpg',80),b=pnStill('rpg',T.G.span(o)[1]+6,{hp:1e9});T.run(60*3,()=>T.G.s.drones.length);const d=T.G.s.drones[0],q=[d.lock.e===a,d.by===o,d.i===0];let far=false;T.run(60*12,()=>{b.seen=1e9;far=far||T.G.s.drones.some(x=>x.lock&&x.lock.e===b)});return [...q,!far,a.dead]}''')
+    r = await E('''()=>{const o=pnAt('reaper',60,{think:1});o.ms=0;const a=pnStill('rpg',80),b=pnStill('rpg',T.G.span(o)[1]+6,{hp:1e9});T.run(60*3,()=>T.G.s.drones.length);const d=T.G.s.drones[0],q=[d.lock.e===a,d.by===o,d.i===5];let far=false;T.run(60*12,()=>{b.seen=1e9;far=far||T.G.s.drones.some(x=>x.lock&&x.lock.e===b)});return [...q,!far,a.dead]}''')
     ok('it sends the drone that suits, inside its own wider zone', r == [True] * 5, r)
     r = await E('''()=>{const n=x=>{const o=pnAt('reaper',60,{think:1});o.ms=o.hv=0;const e=pnStill('rpg',x);T.run(60*3,()=>{e.seen=1e9;return T.G.s.drones.length});return T.G.s.drones.length};const G=T.G,o=pnAt('reaper',60),z=G.span(o)[1];return [n(z-1.5)>0,n(z+4)]}'''); ok('nothing outside its zone', r == [True, 0], r)
     r = await E('''()=>{pnField(31,true);const G=T.G,a=pnPut('reaper',60),b=pnPut('tb2',62);a.ms=a.hv=b.ms=0;const e=pnStill('rpg',61);let mx=0,over=0;T.run(60*20,()=>{a.think=Math.min(a.think||0,.05);b.think=Math.min(b.think||0,.05);G.s.charge.fill(2);const f=G.s.drones.filter(d=>d.lock&&d.lock.e===e);mx=Math.max(mx,f.length);return e.dead});return [mx,e.dead]}'''); ok('two aircraft on one soldier send one drone', r == [1, True], r)
@@ -98,7 +98,7 @@ async def test(pg, page, E, ok):
     r = await E('''()=>{const f=(k,foe,x)=>{const o=pnAt(k,60,{L:31,auto:false});o.hp=o.max=1e9;T.foe(foe,x,{sp:0});T.run(60*8);return T.G.s.stat.s>0};return [f('reaper','rpg',60),f('reaper','tank',62),f('tb2','rpg',60),f('tb2','jeep',62),f('reaper','rifle',60)]}'''); ok('rockets and vehicles shoot at them, riflemen cannot', r == [True, True, True, True, False], r)
     r = await E('''()=>{const f=k=>{let far=0;for(let x=8;x<20;x+=.5){pnField(21);let o;if(k==='her'){T.G.scout(60);o=T.G.s.her;o.x=60;o.y=12.9;o.vx=0}else o=pnPut(k,60);const e=T.foe('rpg',60+x,{sp:0,cd:1e9,bold:1});T.run(3);if(e.see>0)far=x}return far};return [f('her'),f('reaper')]}'''); ok('rockets reach the reaper from less far than the heron', r[1] < r[0], r)
     r = await E('''()=>{const G=T.G,a=pnAt('reaper',60,{L:31}).max,b=pnAt('tb2',60).max;pnField(31);G.scout(60);return [b,G.s.her.max,a]}'''); ok('reaper is the toughest, bayraktar the weakest', r[0] < r[1] < r[2], r)
-    r = await E('''()=>{const o=pnAt('reaper',60,{auto:false});o.hp=o.max=1e9;for(let i=0;i<5;i++)T.foe('rpg',58+i,{sp:0,hp:1e9});T.run(60*300);const S=T.G.s.stat;return [S.s,S.h/S.s]}'''); ok('soldiers still hit about 30%', r[0] > 200 and .25 < r[1] < .32, r)
+    r = await E('''()=>{const o=pnAt('reaper',60,{auto:false});o.hp=o.max=1e9;for(let i=0;i<5;i++)T.foe('rpg',58+i,{sp:0,hp:1e9});T.run(60*300);const S=T.G.s.stat;return [S.s,S.h/S.s]}'''); ok('rocket soldiers hit about 25%, their rate from stage 21 on', r[0] > 200 and .215 < r[1] < .285, r)
     r = await E('''()=>{const o=pnAt('reaper',60);pnStill('tank',62,{hp:1e9});o.hp=0;T.G.damage(o,1);const c=pnCount(400);T.G.draw();return [c.n,T.G.s.drones.length]}'''); ok('a falling one neither shoots nor commands', r == [0, 0], r)
 
     print(' Restart, win, lose')

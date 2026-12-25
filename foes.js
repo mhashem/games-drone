@@ -14,8 +14,8 @@ Object.assign(EN, {
 Object.assign(NAME, {heavy: 'دبابة تقيلة', light: 'دبابة خفيفة', aa: 'مضاد طيران', fmort: 'هاون', fhow: 'مدفع', frock: 'راجمة'});
 Object.assign(RANK, {heavy: 50, light: 36, aa: 48, fmort: 46, fhow: 52, frock: 54});
 Object.assign(DEF, {
-  dome: {lv: 24, own: 1, x: 4.5, y: 2.95, n: 'القبّة', info: 'بتوقّع قذايف وصواريخ العدو بالجو، بس مش كلها'},
-  radar: {lv: 29, own: 1, x: -.2, y: 2.95, n: 'رادار المدافع', info: 'بس يضرب مدفع، بيبيّنلك وين هوّي'}});
+  dome: {lv: 24, own: 1, x: 3.9, y: 2.95, n: 'القبّة', info: 'بتوقّع قذايف وصواريخ العدو بالجو، بس مش كلها'},
+  radar: {lv: 29, own: 1, x: -.25, y: 2.95, n: 'رادار المدافع', info: 'بس يضرب مدفع، بيبيّنلك وين هوّي'}});
 const foBoost = {dome: 0, radar: 0};                              // steps bought in the base: each one is +20%
 const foKINDS = ['heavy', 'light', 'aa', 'fmort', 'fhow', 'frock'];
 /* accuracy and damage to our drones, from stage 21 on. An rpg always takes 5 (step() in game.js) */
@@ -27,12 +27,12 @@ const foRate = () => guns.dome ? 1.15 / (1 - .53 * (1 + .07 * (guns.dome.tier - 
 const foDome = q => ({p: Math.min(.9, .55 * (1 + .07 * (q.tier - 1)) * (1 + .2 * foBoost.dome)), cd: 1.5 / ((1 + .12 * (q.tier - 1)) * (1 + up.def * .25) * (1 + .2 * foBoost.dome)), r: 25});
 const foShow = q => (3.2 + .5 * (q.tier - 1)) * (1 + .2 * foBoost.radar);   // seconds a gun stays revealed
 const foEye = () => Math.min(24, 27 * (stage(level).eye || 1) - 4);         // where the base itself sees
-let foShells = [], foInts = [], foWrecks = [], foBooms = [], foBags = {}, foSum = 0, foLone = 0, foHint = 0, foTip = null, foT = 0, foAcc = {}, foDomeS = {t: 0, h: 0};
+let foShells = [], foInts = [], foWrecks = [], foBooms = [], foBags = {}, foSum = 0, foLone = 0, foHint = 0, foAcc = {}, foDomeS = {t: 0, h: 0};
 
 plug('build', L => {
-  foShells = []; foInts = []; foWrecks = []; foBooms = []; foBags = {}; foLone = 0; foHint = 0; foT = 0; foAcc = {}; foDomeS = {t: 0, h: 0};
+  foShells = []; foInts = []; foWrecks = []; foBooms = []; foBags = {}; foLone = 0; foHint = 0; foAcc = {}; foDomeS = {t: 0, h: 0};
   const M = stage(L); foSum = (M.fm || 0) * foW.fmort + (M.fh || 0) * foW.fhow + (M.fr || 0) * foW.frock;
-  foTip = foTIPS[L] || null;
+  if (foTIPS[L]) hint(foTIPS[L], 6, 5);
 });
 const foTIPS = {
   23: 'هاون! قاعد بعيد وعم يقصف القاعدة. كشفو وابعتلو نحلة أو عنقود',
@@ -70,8 +70,8 @@ function foFire(e) {
   if (k === 'frock') sfx.rocket(); else { hiss(.35, 700, .3); tone(110, 40, .25, .3); }
   if (guns.radar) e.rev = Math.max(e.rev || 0, now + foShow(guns.radar)); else if (!seen(e)) foHint = 1.6;
 }
-function foDrive(e, dt) {                                        // true once it stands in its place
-  const d = e.gx - e.x; if (Math.abs(d) < .15) { e.walk = 0; return true; }
+function foDrive(e, dt) {                                        // true once it stands in its place, or at the wall: plug('line', e => x) says how far it may go
+  const d = Math.max(e.gx, ...run('line', e)) - e.x; if (Math.abs(d) < .15) { e.walk = 0; return true; }
   e.walk = 1; e.st = 'march'; e.dir = Math.sign(d); e.x += Math.sign(d) * Math.min(Math.abs(d), e.sp * e.v * dt); e.ph -= Math.sign(d) * dt * (e.soft ? 7.5 : e.sp * 1.6); return false;
 }
 function foGun(e, dt) {
@@ -84,13 +84,13 @@ function foGun(e, dt) {
 /* anti-air: walks behind the front and shoots everything of ours that flies, as high as the heron */
 function foAA(e, dt) {
   e.gx ??= Math.min(WORLD, rr(31, 38)); e.kick = (e.kick || 0) - dt; const set = foDrive(e, dt);
-  let near = null, nd = e.reach; for (const d of [...drones, ...spotters().map(q => q.o)]) { if (!d?.b || d.dead || d.gone) continue; const p = d.b.getPosition(), q = Math.hypot(p.x - e.x, p.y - 2); if (p.x > 6 && q < nd && (d.i !== 3 || q < 13)) { near = d; nd = q; } }
-  e.see = near ? e.see + dt : 0;
+  let near = null, nd = e.reach; for (const d of [...drones, ...spotters().map(q => q.o)]) { if (!d?.b || d.dead || d.gone) continue; const p = d.b.getPosition(), q = Math.hypot(p.x - e.x, p.y - 2), lim = d.i === 3 ? 13 : e.reach * (DR[d.i]?.lim ?? 19) / 19; if (p.x > 6 && q < nd && q < lim) { near = d; nd = q; } }   // small and fast ones are noticed later, as by the others
+  e.see = near ? e.see + dt * (DR[near.i]?.nt ?? 1) : 0;
   if (near) { const p = near.b.getPosition(); e.aim = Math.atan2(p.y - 2.2, p.x - e.x); } else e.aim = lerp(e.aim, Math.PI - .7, .08);
   if (e.cd > 0) return;
   e.twin = !e.twin; const o = e.twin ? .16 : -.16, mx = e.x + .7 + Math.cos(e.aim) * 1.9 - Math.sin(e.aim) * o, my = 2.2 + Math.sin(e.aim) * 1.9 + Math.cos(e.aim) * o;
   if (near && e.see > .3) { const p = near.b.getPosition(); if (ray(mx, my, p.x, p.y).f < .97) { e.cd = .3; return; } shoot(e, mx, my, near); e.kick = .06; e.cd = rr(...e.rate); }
-  else if (!near && set && e.x < 26) { base = Math.max(0, base - DIFF[diff].dmg * e.siege); e.cd = rr(1, 1.8); P('flash', mx, my, 0, 0, .06, .6); P('spark', rr(3, 7), rr(.6, 3), rr(-2, 4), rr(2, 6), .4, .06); sfx.gun(); if (base <= 0) lose(); }
+  else if (!near && set && e.x < 26) { e.cd = rr(1, 1.8); P('flash', mx, my, 0, 0, .06, .6); sfx.gun(); if (ask('siege', e, DIFF[diff].dmg * e.siege)) return; base = Math.max(0, base - DIFF[diff].dmg * e.siege); P('spark', rr(3, 7), rr(.6, 3), rr(-2, 4), rr(2, 6), .4, .06); if (base <= 0) lose(); }
 }
 plug('foe', (e, dt) => { if (e.arty) { foGun(e, dt); return true; } if (e.kind === 'aa') { foAA(e, dt); return true; } });
 
@@ -122,8 +122,7 @@ function foSky(dt) {
   foShells = foShells.filter(q => !q.gone);
 }
 plug('step', dt => {
-  foT += dt; foHint -= dt;
-  if (foTip && foT > 5 && (tipT <= 0 || foT > 15)) { tip(foTip, 6); foTip = null; }
+  foHint -= dt;
   foSky(dt); if (state !== 'play') return;
   for (const e of ens) {
     if (e.rev > now) e.seen = Math.max(e.seen || 0, Math.min(now + .7, e.rev));

@@ -33,7 +33,7 @@ function pnTake(k, x) {                                          // same as scou
   if (x === undefined && f.o && act === f.o) { f.o.tx = d.home; f.o.sel = false; act = follow = null; tip(d.label + ' رجع عالقاعدة يتسلّح', 2.5); return; }
   const o = f.o || pnTakeOff(k, d.wait); if (x !== undefined) o.tx = cl(x, 6, WORLD - 2);
   take(o);
-  if (d.use && level === d.lv && !f.told) { f.told = true; f.tip = 0; tip(d.use, 6); }
+  if (d.use && level === d.lv && !f.told) { f.told = true; unhint(d.tip); tip(d.use, 6); }
 }
 
 /* ---------- weapons ---------- */
@@ -77,8 +77,7 @@ plug('boost', e => pnLased(e) ? pnUp : 1);
 plug('step', dt => {
   for (const k in pnF) {
     const f = pnF[k], d = PN[k], o = f.o;
-    if (!o) { if (f.T < 1) f.T = Math.min(1, f.T + dt / pnSecs(k)); else if (wing && (f.w += dt) >= (f.first ? 4 : 1)) { if (f.first && level === d.lv) f.tip = 6; pnTakeOff(k, Math.min(d.wait, WORLD - 2)); } continue; }
-    if (f.tip > 0 && ((f.tip -= dt) <= 0 || tipT <= 0)) { f.tip = 0; tip(d.tip, 8); }   // lets the stage's own tip finish first
+    if (!o) { if (f.T < 1) f.T = Math.min(1, f.T + dt / pnSecs(k)); else if (wing && (f.w += dt) >= (f.first ? 4 : 1)) { if (f.first && level === d.lv) hint(d.tip, 8, 0); pnTakeOff(k, Math.min(d.wait, WORLD - 2)); } continue; }
     if (glide(o, dt)) { f.o = null; f.T = 0; continue; }
     if (o.dead) continue;
     command(dt, o); pnArms(o, dt); if (state !== 'play') return;

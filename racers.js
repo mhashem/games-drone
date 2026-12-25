@@ -10,7 +10,7 @@ DR.push(
   {n: 'سهم', c: '#e6ecf7', d: '#66748f', sp: 34, rad: 1.3, pow: 105, hw: .13, hh: .58, hp: 4, cap: 3, rt: 5, lv: 26, vm: 2.2, rc: 1, acc: 120, gr: .25, top: 52, lim: 15, nt: .6, hz: 1.6, draw: rcDraw, info: 'بيخرق المدرّعات وبيكسر الباب وبيكمّل. كل ما كان أسرع ضربتو أقوى'},
   {n: 'رعد', c: '#b4ea3d', d: '#5d8a1c', sp: 30, rad: 1.6, pow: 58, hw: .15, hh: .31, hp: 2, cap: 2, rt: 7, lv: 32, vm: .9, rc: 1, acc: 120, gr: .25, top: 48, lim: 16, nt: .7, hz: 1.75, draw: rcDraw, info: 'تلاتة بكبسة وحدة، كل وحدة على هدف'});
 const RC_DOOR = 22, RC_DIVE = 15, RC_LOW = 7;                    // speed through a door or window, distance where the dive starts, cruising height
-let rcTrails = [], rcClock = 0, rcTold = false;
+let rcTrails = [];
 
 /* ---------- flight ---------- */
 const rcWrap = a => Math.atan2(Math.sin(a), Math.cos(a)), rcAlive = d => d && !d.gone && !d.dead;
@@ -197,7 +197,6 @@ plug('drawFront', () => {                                        // streaks behi
 plug('map', X => { for (const d of drones) if (DR[d.i].rc && !d.dead) { const x = X(d.b.getPosition().x), v = d.b.getLinearVelocity().x, k = v < -2 ? -1 : 1; poly(mg, DR[d.i].c, x + 6 * k, 11, x - 3 * k, 7.5, x - 3 * k, 14.5); if (Math.abs(v) > 12) rect(mg, DR[d.i].c + '99', k > 0 ? x - 12 : x + 3, 10.3, 9, 1.4); } });
 
 /* ---------- stage start, keys ---------- */
-plug('build', () => { rcTrails = []; rcClock = 0; rcTold = false; });
-plug('step', dt => { rcClock += dt; if (rcTold || rcClock < 9) return; const d = DR.find(q => q.rc && q.lv === level); if (!d) { rcTold = true; return; } if ($('tip').hidden) { rcTold = true; tip('درون سباق جديدة: ' + d.n + '. ' + d.info, 6); } });
+plug('build', L => { rcTrails = []; const d = DR.find(q => q.rc && q.lv === L); if (d) hint('درون سباق جديدة: ' + d.n + '. ' + d.info, 6, 9); });
 plug('key', k => { if (!/^Digit[789]$/.test(k)) return false; audio(); launch(+k[5] - 2); return true; });
 Object.assign(self.__game, {rcBonus, rcSuits, rcNear, rcNext, rcTrails: () => rcTrails, punch, coming, ptr});

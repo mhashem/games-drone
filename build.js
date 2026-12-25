@@ -14,7 +14,7 @@ const BDI = {
   art: {n: 'مدافع', c: '#ff6b35', p: [400, 1400, 2200]},
   dome: {n: 'قبّة', c: '#5fd8ff', p: [500, 1600, 2400]}};
 const bdKeys = ['wall', 'gun', 'shop', 'art', 'dome'], bdZero = () => ({m: 0, wall: 0, gun: 0, shop: 0, art: 0, dome: 0});
-let bdOwn = bdZero(), bdNow = bdOwn, bdLentL = 0, bdLend = true, bdHp = 0, bdFixed = 0, bdT = 0, bdTold = false, bdFx = {}, bdHit = 0;
+let bdOwn = bdZero(), bdNow = bdOwn, bdLentL = 0, bdLend = true, bdHp = 0, bdFixed = 0, bdT = 0, bdFx = {}, bdHit = 0;
 const bdOn = () => level >= BD.from;
 const bdMax = () => BD.hp[bdNow.wall], bdUp = () => bdOn() && bdHp > 0;
 // guns.js and foes.js own these two; without them the cards stay away
@@ -41,7 +41,7 @@ function bdFloor(q, L) {                                         // the base a p
   return q;
 }
 HOOK.build = [L => {                                             // first in line, so that every other file already sees this stage's boosts
-  bdFixed = 0; bdT = 0; bdFx = {}; bdHit = 0; bdTold = L !== BD.from;
+  bdFixed = 0; bdT = 0; bdFx = {}; bdHit = 0;
   if (L < BD.from) { bdNow = bdOwn; bdLentL = 0; }
   else if (L > maxL) {                                           // lent; the same loan goes on while the player repeats the stage or goes to the next one
     if (bdLentL !== L && bdLentL !== L - 1 || !bdLend || bdNow === bdOwn) bdNow = {...bdOwn};
@@ -49,6 +49,7 @@ HOOK.build = [L => {                                             // first in lin
   } else { bdNow = bdOwn; bdLentL = 0; }
   if (L >= BD.from) bdNow.m = cl(bdNow.m, BD.start, BD.cap);
   bdHp = L < BD.from ? 0 : bdMax(); bdApply();
+  if (L === BD.from) hint('صار فيك تعمّر القاعدة من تبويب «القاعدة»', 6, BD.tip, () => bar !== 'base');
 }, ...(HOOK.build || [])];
 
 /* ---------- gold ---------- */
@@ -82,7 +83,7 @@ function bdBuy(k) {
   bdNow.m -= q.price;
   if (k === 'fix') { base = Math.min(100, base + BD.fix); bdFixed++; }
   else { if (q.act === 'buy') bdNow[k]++; if (k === 'wall') bdHp = bdMax(); bdApply(); }
-  bdFx[k] = .7; const [x, w] = {fix: [3, 4], wall: [BD.x, 1.4], gun: [12.4, 1], shop: [4.9, 1.6], art: [14.7, 1], dome: [.5, 2]}[k];
+  bdFx[k] = .7; const [x, w] = {fix: [3, 4], wall: [BD.x, 1.4], gun: [12.4, 1], shop: [14.7, 1.2], art: [16.6, .6], dome: [1.8, 1]}[k];
   for (let i = 0; i < 9; i++) P('dust', x + rr(-w, w), rr(.1, .7), rr(-1.2, 1.2), rr(.4, 1.8), rr(.6, 1.2), .55);
   for (let i = 0; i < 6; i++) P('spark', x + rr(-w, w) * .6, rr(.8, 2.2), rr(-4, 4), rr(3, 7), rr(.3, .5), .06);
   pop(x, 3.6, k === 'fix' ? `+${BD.fix} للقاعدة` : q.act === 'fix' ? 'تصلّح السور' : `${BDI[k].n} ${bdNow[k]}`, '#ffd166', 1.1);
@@ -108,12 +109,12 @@ HOOK.foe = [e => {                                               // first in lin
   else if (e.bdStop !== undefined) { e.stop = e.bdStop; delete e.bdStop; }
   return false;
 }, ...(HOOK.foe || [])];
+plug('line', e => bdUp() && e.x > BD.x ? bdLine(e) : 0);
 plug('siege', (e, n) => e.x > BD.x && e.x < BD.x + 13 && bdWallHit(n));
 plug('sights', v => { if (bdUp()) v.push([BD.x - 1, BD.x + 9]); });   // a lamp: whoever attacks the wall can be seen, also on dark stages
 
 plug('step', dt => {
   if (!bdOn()) return; bdT += dt; bdHit -= dt; for (const k in bdFx) if ((bdFx[k] -= dt) <= 0) delete bdFx[k];
-  if (!bdTold && bdT > BD.tip && $('tip').hidden) { bdTold = true; if (bar !== 'base') tip('صار فيك تعمّر القاعدة من تبويب «القاعدة»', 6); }
   if (bdUp() && bdHp < bdMax() * .35 && R() < .08) P('smoke', BD.x + rr(-.5, .5), 1.6, 0, 1, 1.2, .5);
 });
 
@@ -137,7 +138,7 @@ function bdWall(c, lv, f) {                                      // f = share of
     crack('#4b505c', 2);
   } else {
     const h = 2.85, a = f < .5 ? h - .5 : h;
-    line(c, '#39465c', .2, -1.5, .06, -.35, 2.1); line(c, '#39465c', .14, -1.05, .06, -.35, 1.15); rnd(c, '#39465c', -1.7, 0, 2.7, .2, .06);
+    line(c, '#39465c', .2, -1.5, .06, -.35, 2.1); line(c, '#39465c', .14, -1.05, .06, -.35, 1.15); rnd(c, '#39465c', -1.5, 0, 2.5, .2, .06);
     poly(c, '#5d6b80', -.4, 0, .55, 0, .55, a, .2, f < .5 ? a - .25 : a, -.4, h); poly(c, '#8494ab', .2, 0, .55, 0, .55, a, .2, f < .5 ? a - .25 : a);
     for (const y of [.35, 1.05, 1.75]) { rect(c, '#46536a', -.4, y, .95, .09); for (const x of [-.25, .4]) disc(c, '#c3cfdf', x, y + .3, .06); }
     for (let i = 0; i < 3; i++) poly(c, i % 2 ? '#2a1f33' : '#ffd166', -.4 + i * .317, 2.2, -.083 + i * .317, 2.2, -.083 + i * .317, 2.45, -.4 + i * .317, 2.45);
@@ -151,7 +152,8 @@ function bdTower(c, lv) {                                        // its gun is d
   if (lv > 1) rnd(c, k, -.72, .1, 1.44, h * .42, .08), rect(c, '#ffffff2e', -.72, .1 + h * .42 - .1, 1.44, .08);
   rnd(c, k, -.95, h - .12, 1.9, .24, .06); if (lv > 1) rnd(c, k, .5, h, .42, .42, .07); if (lv > 2) { rnd(c, '#8494ab', -.92, h, .4, .55, .07); disc(c, '#ffd166', -.72, h + .28, .1); }
 }
-function bdShop(c, lv) {                                         // a bay in the front of the base
+function bdShop(c, lv) {                                         // a small hangar of its own; higher with each level
+  rnd(c, '#65516f', -1.7, 0, 3.4, BD_HANGAR[lv], .12); rect(c, '#8c6f96', -1.7, BD_HANGAR[lv] - .16, 3.4, .16);
   rnd(c, '#2a1f33', -1.5, 0, 3, 1.02, .1); rect(c, '#ffd16640', -1.36, 0, 2.72, .88);
   for (let i = 0; i < 4; i++) rect(c, '#8c7a99', -1.36, .62 + i * .08, 2.72, .05);
   line(c, '#2b2433', .08, -.7, .28, .1, .28); disc(c, '#ffc933', -.3, .26, .24, .13); for (const x of [-.7, .1]) line(c, '#fff6e6', .05, x - .22, .38, x + .22, .38);
@@ -159,22 +161,23 @@ function bdShop(c, lv) {                                         // a bay in the
   if (lv > 1) { c.save(); c.translate(1.15, 1.52); c.rotate(calm ? 0 : now * .5); for (let i = 0; i < 4; i++) { c.rotate(.785); rect(c, '#ffc933', -.38, -.08, .76, .16); } disc(c, '#ffc933', 0, 0, .28); disc(c, '#4a3a55', 0, 0, .12); c.restore(); }
   if (lv > 2) for (let i = 0; i < 4; i++) disc(c, calm || Math.sin(now * 4 - i) > -.2 ? '#5ce0c0' : '#1d7f78', -1.2 + i * .5, 2.3, .11);
 }
+const BD_HANGAR = [0, 1.4, 2.1, 2.6], BDP = {gun: [12.4, 1], shop: [14.7, .75], art: [16.5, .48], wall: [BD.x, 1]};   // place and size of each part, one next to the other
 function bdAmmo(c, lv) {
   const box = (x, y) => { rnd(c, '#5b6745', x, y, 1, .56, .06); rect(c, '#7b895b', x, y + .44, 1, .1); rect(c, '#ffd166', x + .36, y + .16, .28, .14); };
   const shell = x => { rnd(c, '#c9a03c', x, 0, .22, .62, .04); poly(c, '#3a3140', x, .62, x + .22, .62, x + .11, .98); };
   box(-1, 0); if (lv > 1) box(.02, 0); if (lv > 2) box(-.5, .56); for (let i = 0; i < lv; i++) shell((lv > 1 ? 1.08 : .1) + i * .27);
 }
 const bdGrow = k => calm || !bdFx[k] ? 1 : (t => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2)(cl(1 - (bdFx[k] - .2) / .5, .05, 1));   // rises out of the ground with a small overshoot
-function bdPart(k, x, f) { g.save(); g.translate(x, 0); g.scale(1, bdGrow(k)); f(); g.restore(); }
+function bdPart(k, f) { const [x, z] = BDP[k]; g.save(); g.translate(x, 0); g.scale(z, z * bdGrow(k)); f(); g.restore(); }
 plug('drawBase', () => {
   if (!bdOn() || state === 'menu') return; const q = bdNow, n = bdSum(q);
-  if (n > 1) { const h = .7 + Math.min(3, n / 5 | 0) * .55; rnd(g, '#5d6b80', 6.05, 0, 1.1, h, .08); rect(g, '#8494ab', 6.05, h - .14, 1.1, .1); for (let y = .25; y < h - .2; y += .5) for (const x of [6.22, 6.97]) disc(g, '#c3cfdf', x, y, .055); }   // plates climb the corner
-  if (n > 7) { line(g, '#2a1f33', .12, 16.6, 0, 16.6, 3.3, 17.2, 3.3); disc(g, '#ffe9a333', 17.2, 3.1, .75); disc(g, '#ffe9a3', 17.2, 3.18, .17, .12); }
+  if (n > 1) { const h = .7 + Math.min(3, n / 5 | 0) * .55; rnd(g, '#5d6b80', 6.72, 0, .42, h, .08); rect(g, '#8494ab', 6.72, h - .14, .42, .1); for (let y = .25; y < h - .2; y += .5) disc(g, '#c3cfdf', 6.93, y, .055); }   // plates climb the corner
+  if (n > 7) { line(g, '#2a1f33', .12, 15.8, q.shop ? BD_HANGAR[q.shop] * .75 : 0, 15.8, 3.3, 16.4, 3.3); disc(g, '#ffe9a333', 16.4, 3.1, .75); disc(g, '#ffe9a3', 16.4, 3.18, .17, .12); }
   if (q.dome && bdHas('dome')) for (let i = 0; i < q.dome; i++) line(g, '#5fd8ff', .07, 1, 2.4 - i * .17, 2.6, 2.4 - i * .17);
-  if (q.shop) bdPart('shop', 4.45, () => bdShop(g, q.shop));
-  if (q.gun) bdPart('gun', 12.4, () => bdTower(g, q.gun));
-  if (q.art && bdHas('art')) bdPart('art', 14.5, () => bdAmmo(g, q.art));
-  if (q.wall) bdPart('wall', BD.x + (bdHit > 0 && !calm ? rr(-.04, .04) : 0), () => { disc(g, '#00000030', 0, 0, 1.6, .12); bdWall(g, q.wall, bdHp / bdMax()); });
+  if (q.shop) bdPart('shop', () => bdShop(g, q.shop));
+  if (q.gun) bdPart('gun', () => bdTower(g, q.gun));
+  if (q.art && bdHas('art')) bdPart('art', () => bdAmmo(g, q.art));
+  if (q.wall) bdPart('wall', () => { if (bdHit > 0 && !calm) g.translate(rr(-.04, .04), 0); disc(g, '#00000030', 0, 0, 1.6, .12); bdWall(g, q.wall, bdHp / bdMax()); });
 });
 plug('drawFront', () => {
   if (!bdUp() || bdHp >= bdMax()) return; const f = bdHp / bdMax(), y = [0, 2.3, 3, 3.6][bdNow.wall];
@@ -191,7 +194,7 @@ function bdPaint(k, q) {                                         // the card sho
   if (k === 'fix') { at(29, 0, 80); rnd(c, '#65516f', -1.7, 0, 2.6, 1.3, .12); rect(c, '#8c6f96', -1.7, 1.1, 2.6, .2); rect(c, '#2a1f33', -1.3, .45, .9, .3); c.translate(.75, 1.05); c.rotate(-.7); rnd(c, '#c9d3df', -.13, -1, .26, 1.5, .1); disc(c, '#c9d3df', 0, .75, .42); poly(c, '#38203f', -.16, .72, .16, .72, .16, 1.3, -.16, 1.3); }
   else if (k === 'wall') { at(lv > 2 ? 22 : lv > 1 ? 27 : 32); bdWall(c, lv, q.act === 'fix' ? Math.min(.6, bdHp / bdMax()) : 1); }
   else if (k === 'gun') { at([0, 23, 20, 18][lv]); bdTower(c, lv); c.translate(0, 1.75 + lv * .5); poly(c, '#2a1f33', -.5, -.4, .5, -.4, .25, .1, -.25, .1); rnd(c, '#a68ab0', -.35, -.15, .7, .6, .12); c.rotate(.3); for (const y of [-.12, .06]) rnd(c, '#c9b8d0', 0, y, 1.3, .1, .03); }
-  else if (k === 'shop') { at(lv > 2 ? 27 : lv > 1 ? 31 : 35); if (lv > 1) rnd(c, '#65516f', -1.7, 0, 3.4, lv > 2 ? 2.6 : 2.1, .12); else rnd(c, '#65516f', -1.7, 0, 3.4, 1.4, .12); bdShop(c, lv); }
+  else if (k === 'shop') { at(lv > 2 ? 27 : lv > 1 ? 31 : 35); bdShop(c, lv); }
   else if (k === 'art') { at(lv > 2 ? 34 : 38, lv > 2 ? -14 : lv > 1 ? -12 : 12); bdAmmo(c, lv); }
   else { at(31, 0, 79); c.fillStyle = '#5fd8ff2e'; c.beginPath(); c.ellipse(0, 0, 1.9, 1.95, 0, 0, 3.142); c.fill(); c.strokeStyle = '#5fd8ff'; c.lineWidth = .1; for (let i = 0; i < lv; i++) { c.beginPath(); c.ellipse(0, 0, 1.9 - i * .3, 1.95 - i * .3, 0, 0, 3.142); c.stroke(); } rnd(c, '#65516f', -.8, 0, 1.6, .5, .08); line(c, '#e9edf2', .1, 0, .5, 0, .8); poly(c, '#e9edf2', -.4, 1.1, .4, .75, .1, .62, -.3, .8); }
 }
@@ -212,7 +215,7 @@ function bdHud() {
 }
 plug('hud', bdHud); plug('cardsReady', bdHud); plug('tab', bdHud);
 
-Object.assign(self.__game, {BD, BDI, BOOST, bdBuy, bdItem, bdCan, bdHas, bdWallHit, bdFloor, bdZero, bdApply, bdHud});
+Object.assign(self.__game, {BD, BDI, BDP, BOOST, bdBuy, bdItem, bdCan, bdHas, bdWallHit, bdFloor, bdZero, bdApply, bdHud});
 Object.defineProperties(self.__game, {
   bd: {get: () => ({now: bdNow, own: bdOwn, lent: bdNow !== bdOwn, hp: bdHp, max: bdMax(), up: bdUp(), fixed: bdFixed, t: bdT, fx: bdFx})},
   bdLend: {get: () => bdLend, set(v) { bdLend = v; }}, bdHp: {set(v) { bdHp = v; }}, base: {get: () => base, set(v) { base = v; }}, maxL: {get: () => maxL, set(v) { maxL = v; }}});

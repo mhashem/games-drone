@@ -529,13 +529,23 @@ function command(dt, h = her) {
 /* ---------- particles and labels ---------- */
 function P(k, x, y, vx, vy, t, r) { if (parts.length > 420) parts.shift(); parts.push({k, x, y, vx, vy, t, T: t, r, a: R() * 6}); }
 function pop(x, y, s, c, z) { pops.push({x, y, s, c, z, t: 1.3}); }
-function tip(s, t = 3) { $('tip').textContent = s; $('tip').hidden = false; tipT = t; }
+/* tips of a stage wait here for their turn, so that features which start in the same stage never talk over each other:
+   at = seconds into the stage, still = asked when its turn comes. One that an answer to the player cuts short is shown again. */
+let hints = [], hintT = 0, hintOn = null;
+function hint(s, t = 6, at = 5, still) { hints.push({s, t, at, still}); hints.sort((a, b) => a.at - b.at); }
+function unhint(s) { hints = hints.filter(h => h.s !== s); if (hintOn?.s === s) hintOn = null; }
+function cutHint() { if (hintOn && !$('tip').hidden && tipT > hintOn.t - 3) hints.unshift(hintOn); hintOn = null; }
+function nextHint(dt) {
+  hintT += dt; if (!hints.length || hints[0].at > hintT || !$('tip').hidden) return;
+  const h = hints.shift(); hintOn = null; if (h.still && !h.still()) return; tip(h.s, h.t); hintOn = h;
+}
+function tip(s, t = 3) { cutHint(); $('tip').textContent = s; $('tip').hidden = false; tipT = t; }
 function big(s) { $('big').textContent = s; $('big').style.opacity = 1; bigT = 1.8; }
 
 /* ---------- levels ---------- */
 function build(L) {
   level = L; WORLD = stage(L).len || 112; theme = TH[(L - 1) % 5]; newWorld(); makeSky();
-  cells = []; houses = []; ens = []; drones = []; bombs = []; shots = []; parts = []; rags = []; scars = []; pops = []; queue = []; act = follow = null; bag = [];
+  cells = []; houses = []; ens = []; drones = []; bombs = []; shots = []; parts = []; rags = []; scars = []; pops = []; queue = []; act = follow = null; bag = []; hints = []; hintOn = null; hintT = 0;
   her = null; herT = 1; herW = 0; vis = []; step.w = 0; guns = {}; for (const k in DEF) if (L >= DEF[k].lv) guns[k] = {...DEF[k], k, cd: 1, burst: 0, a: .5, tier: 1 + (L - DEF[k].lv >> 2)}; const nh = stage(L).hs || Math.min(4, 1 + (L >> 1) + (L > 2 ? 1 : 0)), xs = nh === 1 ? [48] : nh === 2 ? [40, 66] : nh === 3 ? [34, 55, 77] : [30, 47, 64, 82].map(x => x * (.6 + .4 * WORLD / 112));
   xs.forEach((x, i) => house(x + rr(-2, 2), L === 1 ? 1 : (i + L) % 2 ? 2 : 1, L > 2 && (i + L) % 3 === 0));
   trees = Array.from({length: Math.ceil(WORLD / 4.3)}, (_, i) => ({x: i * 5.2 + rr(-2, 2), h: rr(2.6, 5.4), k: R() < .55 ? 0 : 1}));
@@ -589,7 +599,7 @@ function drawStages() {
   $('new').textContent = sure ? 'أكيد؟ بيروح كل شي' : 'لعبة جديدة'; diffs();
 }
 function diffs() { document.querySelectorAll('.df').forEach(q => { q.innerHTML = DIFF.map((d, i) => `<button data-d="${i}" aria-pressed="${i === diff}">${d.n}</button>`).join(''); }); }
-function dialog(t, p, art) { $('dt').textContent = t; $('dp').textContent = p; $('ups').innerHTML = ''; $('dgo').hidden = false; $('dlg').hidden = false; $('dstg').onclick = stages; $('evo').hidden = !art; if (art) evo(); $('tip').hidden = true; }
+function dialog(t, p, art) { $('dt').textContent = t; $('dp').textContent = p; $('ups').innerHTML = ''; $('dgo').hidden = false; $('dlg').hidden = false; $('dstg').onclick = stages; $('evo').hidden = !art; if (art) evo(); cutHint(); $('tip').hidden = true; }
 function evo() {
   const c = $('evo'), w = c.clientWidth, h = c.clientHeight, x = c.getContext('2d'); c.width = w * dpr; c.height = h * dpr;
   const list = DR.map((d, i) => i).filter(i => level >= DR[i].lv), rows = list.length > 5 && w < 480 ? 2 : 1, per = Math.ceil(list.length / rows), k = Math.min(w / per / (list.length > 5 ? 2.6 : 3.4), h / rows / (rows > 1 ? 1.7 : 2.4)) * dpr;
@@ -608,7 +618,7 @@ function step(dt) {
     if (!ens.length && queue.length && queue[0].t > spawnT + 1.5) spawnT = queue[0].t - 1.5;
     DR.forEach((d, i) => { const q = spec(i); if (charge[i] < q.cap) charge[i] = Math.min(q.cap, charge[i] + dt / q.rt); });
     for (const e of [...ens]) if (!e.dead && state === 'play') stepEnemy(e, dt);
-    stepScout(dt); selfDefend(dt); look(); command(dt); defend(dt); run('step', dt); if (state !== 'play') return;
+    stepScout(dt); selfDefend(dt); look(); command(dt); defend(dt); run('step', dt); if (state !== 'play') return; nextHint(dt);
     if (!ens.length && !queue.length && !drones.some(d => d.dead) && !(step.w > now)) { if (!step.w) step.w = now + 1.4; else { step.w = 0; win(); return; } } else if (ens.length) step.w = 0;
   }
   for (const d of [...drones]) stepDrone(d, dt);
@@ -728,7 +738,7 @@ function drawCell(o) {
 function drawBase() {
   rnd(g, '#4a3a55', -4, 0, 11, 2.6, .4); poly(g, '#65516f', -4, 2.6, 7, 2.6, 7.4, 2.95, -4, 2.95); rect(g, '#2a1f33', 1, 1.1, 4.4, .55); rect(g, '#ffd166', 1.2, 1.25, 1.3 , .22);
   line(g, '#2a1f33', .14, .6, 2.9, .6, 6.4); const a = now * 1.4; line(g, '#fff6e6', .1, .6 - Math.cos(a) * .8, 6.4, .6 + Math.cos(a) * .8, 6.4); disc(g, Math.sin(now * 5) > 0 ? '#5ce0c0' : '#1d7f78', .6, 6.7, .13);
-  rect(g, '#2a1f33', 2.7, 2.95, 4, .18); for (let i = 0; i < 4; i++) rect(g, '#ffd166', 2.8 + i, 2.97, .5, .12);
+  const pad = guns.dome ? 2 : 0; rect(g, '#2a1f33', 2.7 + pad, 2.95, 4 - pad, .18); for (let i = pad; i < 4; i++) rect(g, '#ffd166', 2.8 + i, 2.97, .5, .12);
   for (let r = 0; r < 3; r++) for (let i = 0; i < 4 - r; i++) { rnd(g, '#b7925f', 7.1 + i * .95 + r * .47, r * .46, .92, .46, .2); rnd(g, '#d6b37e', 7.2 + i * .95 + r * .47, r * .46 + .26, .7, .14, .07); }
   run('drawBase');
   if (base < 50 && R() < .2) P('smoke', rr(1, 6), 3, 0, 1.5, 1.6, .8);
@@ -909,4 +919,4 @@ function boot(d) {
   document.querySelectorAll('.df').forEach(q => q.onclick = e => { const b = e.target.closest('button'); if (b) { diff = +b.dataset.d; diffs(); store.set(pack()); } });
   diffs(); requestAnimationFrame(frame);
 }
-self.__game = {get s() { return {state, level, ens, drones, houses, cells, base, charge, stat, cam, act, score, queue, her, herT, vis, sel, auto, follow}; }, set auto(v) { auto = v; }, set wing(v) { wing = v; }, guard, span, pace, role, flyers, coming, boost, get scale() { return {s, band, viewW}; }, spec, suits, scout, spotters, spotted, tab, cards, blast, fire, HOOK, stage, get WORLD() { return WORLD; }, get bar() { return bar; }, pack, seen, spawn, look, hurt, kill, DR, DEF, ST, stages, set own(v) { own = v; }, get own() { return own; }, get maxL() { return maxL; }, get guns() { return guns; }, get bombs() { return bombs; }, get pops() { return pops; }, get shots() { return shots; }, get now() { return now; }, MSL, damage, shoot, hud, set diff(v) { diff = v; }, start, launch, tick, draw, tap, setLock, get up() { return up; }, set up(v) { up = v; }, view(x) { cam = x - viewW / 2; focusX = x; holdCam = 9; }};
+self.__game = {get s() { return {state, level, ens, drones, houses, cells, base, charge, stat, cam, act, score, queue, her, herT, vis, sel, auto, follow}; }, set auto(v) { auto = v; }, set wing(v) { wing = v; }, guard, span, pace, role, flyers, coming, boost, get scale() { return {s, band, viewW}; }, spec, suits, scout, spotters, spotted, hint, unhint, get hints() { return hints; }, set hints(v) { hints = v; }, tab, cards, blast, fire, HOOK, stage, get WORLD() { return WORLD; }, get bar() { return bar; }, pack, seen, spawn, look, hurt, kill, DR, DEF, ST, stages, set own(v) { own = v; }, get own() { return own; }, get maxL() { return maxL; }, get guns() { return guns; }, get bombs() { return bombs; }, get pops() { return pops; }, get shots() { return shots; }, get now() { return now; }, MSL, damage, shoot, hud, set diff(v) { diff = v; }, start, launch, tick, draw, tap, setLock, get up() { return up; }, set up(v) { up = v; }, view(x) { cam = x - viewW / 2; focusX = x; holdCam = 9; }};

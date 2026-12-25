@@ -3,11 +3,11 @@
    A shell is an entry of `bombs` with gu = its type: the core moves it, stops it at walls and sets off the blast.
    Tap a gun card to arm it, then tap the field or the mini map. In automatic, the command of the aircraft calls the guns too. */
 const guTYPES = [   // min, max: reach in m. rt: s per shell. cap: shells kept ready. t0, t1: flight time near and far. sc: scatter in m under an aircraft. x, len, sz: place and barrel
-  {k: 'mortar', n: 'هاون', the: 'الهاون', km: '2 كم', lv: 21, c: '#7fd4ff', min: 18, max: 60, rad: 3, pow: 80, vm: .9, rt: 4, cap: 3, t0: 2, t1: 3, sc: .9, x: 6.1, len: 1.35, rest: 1.25, info: 'سريع، وبيوصل لنصّ الطريق'},
-  {k: 'cannon', n: 'مدفع', the: 'المدفع', km: '20 كم', lv: 25, c: '#ffb347', min: 30, max: 130, rad: 4.2, pow: 190, vm: 1.4, rt: 8, cap: 2, t0: 2.2, t1: 3.6, sc: 1.2, x: 3.3, len: 2.1, rest: .85, info: 'قوي عالدبابات من بعيد'},
-  {k: 'long', n: 'مدفع بعيد', the: 'المدفع البعيد', km: '50 كم', lv: 31, c: '#ff7a5c', min: 45, max: 999, rad: 5.6, pow: 320, vm: 1.6, rt: 14, cap: 2, t0: 2.4, t1: 4, sc: 1.5, x: .2, len: 2.7, rest: .8, info: 'بيوصل لآخر الساحة وبيهدّ الحيطان'}];
+  {k: 'mortar', n: 'هاون', the: 'الهاون', km: '2 كم', lv: 21, c: '#7fd4ff', min: 18, max: 60, rad: 3, pow: 80, vm: .9, rt: 4, cap: 3, t0: 2, t1: 3, sc: .9, x: 5.95, len: 1.35, rest: 1.25, info: 'سريع، وبيوصل لنصّ الطريق'},
+  {k: 'cannon', n: 'مدفع', the: 'المدفع', km: '20 كم', lv: 25, c: '#ffb347', min: 30, max: 130, rad: 4.2, pow: 190, vm: 1.4, rt: 8, cap: 2, t0: 2.2, t1: 3.6, sc: 1.2, x: 3.35, len: 2.1, rest: .85, info: 'قوي عالدبابات من بعيد'},
+  {k: 'long', n: 'مدفع بعيد', the: 'المدفع البعيد', km: '50 كم', lv: 31, c: '#ff7a5c', min: 45, max: 999, rad: 5.6, pow: 320, vm: 1.6, rt: 14, cap: 2, t0: 2.4, t1: 4, sc: 1.5, x: .35, len: 2.7, rest: .62, info: 'بيوصل لآخر الساحة وبيهدّ الحيطان'}];
 const guBoost = {pow: 0, rate: 0, cap: 0};                       // raised by the base building: power +20% a step, speed +20% a step, one more shell ready a step
-let guList = [], guArmed = -1, guTap = null, guClock = 0, guTold = true, guFresh = false;
+let guList = [], guArmed = -1, guTap = null, guFresh = false;
 
 const guMax = t => Math.min(t.max, WORLD + 2);
 const guPower = t => t.pow * (1 + (level - 1) * .06) * (1 + guBoost.pow * .2);
@@ -17,6 +17,7 @@ const guLased = e => typeof pnLased === 'function' && !!pnLased(e);
 const guBonus = e => e && !e.dead && guLased(e) && !HOOK.boost ? 1.35 : 1;   // with plug('boost') in place, blast() adds the laser bonus itself
 const guShells = () => bombs.filter(b => b.gu);
 const guDue = e => guShells().reduce((a, b) => a + (b.e0 === e ? b.pow * (e.veh && !e.soft ? b.vm : 1) : 0), 0);
+plug('coming', e => guDue(e) * boost(e));                          // so neither the guns nor the aircraft send more than a target needs
 const guHeld = () => !!act && spotters().some(q => q.o === act);  // the player holds an aircraft
 
 /* ---------- where to aim ---------- */
@@ -45,13 +46,13 @@ function guPlan(q, X, Y, e) {                                    // the flattest
 const guHouse = (x, y) => houses.some(h => (h.left ?? 1) > .15 && x > h.x - .3 && x < h.x + 7 * S + .3 && y < h.top * S + 2);
 
 /* ---------- fire ---------- */
-function guFire(i, X, Y = .3, e = null, byHand = true) {          // answers 'fire', or why not: far, near, spot, load
+function guFire(i, X, Y = .3, e = null, byHand = true) {          // answers 'fire', or why not: far, near, spot, load. A gun that the radar shows needs no aircraft over it
   const q = guList[i], t = q?.t; if (!q || state !== 'play') return 'none';
   if (e?.dead) e = null; const at = e ? e.x : X, say = (s, k) => { if (byHand) tip(s, 2.2); return k; }, y = e ? e.y + .3 : guHouse(X, Y) ? Math.max(.3, Y) : .3;
   const p = guPlan(q, at, y, e);
   if (p.ax > guMax(t) + .5) return say('برّا مدى ' + t.the, 'far');
   if (p.ax < t.min) return say('قريب كتير، ' + t.the + ' ما بيضرب حدّ القاعدة', 'near');
-  const eye = spotted(at); if (!eye) return say('بدها طيارة تشوف الهدف', 'spot');
+  const eye = spotted(at) || (e?.rev > now ? {o: null} : null); if (!eye) return say('بدها طيارة تشوف الهدف', 'spot');
   if (q.n < 1) return say(t.the + ' عم يتعبّى', 'load');
   const sc = t.sc * (guLased(e) ? .2 : 1), o = guArc(q, Math.max(t.min, p.ax + (R() + R() - 1) * sc), p.ay, p.T), base0 = guPower(t);
   if (byHand && p.shut) tip('في بيت بالطريق، القذيفة رح تنزل عليه', 2.2);
@@ -79,9 +80,9 @@ function guCrowd(e, r) { return e.veh || e.air || e.st === 'hide' ? 0 : ens.filt
 function guPick(i) {
   const q = guList[i], t = q.t, own = act && !guHeld() && !act.dead ? act.b.getPosition().x : null; let best = null, bv = 0;
   for (const e of ens) {
-    if (e.air || e.dead || !seen(e) || !spotted(e.x) || (own !== null && Math.abs(e.x - own) < 14)) continue;
+    if (e.air || e.dead || !seen(e) || !(spotted(e.x) || e.rev > now && guHeld()) || (own !== null && Math.abs(e.x - own) < 14)) continue;
     let v = guRank(e); if (!v) { const n = guCrowd(e, t.rad * .8); if (n > 4 && !guShells().some(b => Math.abs(b.ax - guLead(e, b.T - 99 + b.t)) < t.rad)) v = 100 + n; } if (!v) continue;
-    v += (1 - e.x / WORLD) * 5; if (v <= bv || (v >= 200 && coming(e) + guDue(e) >= e.hp)) continue;
+    v += (1 - e.x / WORLD) * 5; if (v <= bv || (v >= 200 && coming(e) >= e.hp)) continue;
     const p = guPlan(q, e.x, e.y + .3, e); if (p.shut || p.ax > guMax(t) || p.ax < t.min || (own !== null && Math.abs(p.ax - own) < 14)) continue;
     best = e; bv = v;
   }
@@ -101,13 +102,11 @@ plug('step', dt => {
   guList.forEach(q => { q.n = Math.min(guCount(q.t), q.n + dt / guRate(q.t)); q.kick = Math.max(0, q.kick - dt * 2.2); if (!q.kick) q.a = lerp(q.a, q.t.rest, .03); });
   for (const b of guShells()) { if (b.t % .06 < dt) P('smoke', b.x, b.y, rr(-.2, .2), .3, .9, .26); if (!b.wh && b.T - 99 + b.t < 1.1) { b.wh = 1; tone(1900, 480, 1.05, .09); } }
   guCommand(dt);
-  if (!guTold && (guClock += dt) > 9 && (tipT <= 0 || guClock > 25)) {   // after the tips of the other features at the same stage
-    guTold = true; const q = guList[guList.length - 1].t; tip('وصل للقاعدة ' + q.n + ' ' + q.km + '. ' + q.info + '. كبوس كرتو وبعدين عالهدف', 7);
-  }
 });
 plug('build', L => {
   guList = guTYPES.filter(t => L >= t.lv).map(t => ({t, x: t.x, n: guCount(t), a: t.rest, kick: 0, au: 1, look: 0}));
-  guArmed = -1; guTap = null; guClock = 0; guFresh = guTYPES.some(t => t.lv === L); guTold = !guFresh;
+  guArmed = -1; guTap = null; const q = guTYPES.find(t => t.lv === L); guFresh = !!q;
+  if (q) hint('وصل للقاعدة ' + q.n + ' ' + q.km + '. ' + q.info + '. كبوس كرتو وبعدين عالهدف', 7, 9.5);
 });
 
 /* ---------- drawing ---------- */
@@ -164,7 +163,7 @@ plug('hud', () => {
 });
 plug('tab', k => { if (k === 'guns') guFresh = false; else { guArmed = -1; guTap = null; } });
 guFirst('click', b => { if (b.dataset.gu !== undefined) { guArm(+b.dataset.gu); hud(); return true; } if (b.id !== 'boom') guArmed = -1; });   // another pick puts the gun down
-guFirst('key', k => { if (/^(Digit\d|KeyH)$/.test(k)) guArmed = -1; });
+guFirst('key', k => { if (/^(Digit\d|Key[HRT])$/.test(k)) guArmed = -1; });
 guFirst('tap', (X, Y, e) => { if (!guList[guArmed]) return false; guAt(X, Y, e && !e.air ? e : null); if (!follow) { focusX = cam + viewW / 2; holdCam = Math.max(holdCam, 5); } return true; });
 guFirst('mapTap', x => { if (!guList[guArmed] || state !== 'play') return false; const X = cl(x, 0, WORLD + 2); guAt(X, .3, null); if (!follow) { focusX = X; holdCam = 6; } return true; });
 

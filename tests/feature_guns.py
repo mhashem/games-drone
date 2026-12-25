@@ -9,7 +9,7 @@ SETUP = '''()=>{const G=T.G;
  // watch launches: list of {k, e, x, at}
  window.guWatch=(n,f)=>{const seen=new Set(G.guShells()),out=[];guRun(n,()=>{for(const b of G.guShells())if(!seen.has(b)){seen.add(b);out.push({k:b.gu,e:b.e0,x:b.ax,at:G.now})}return f&&f()});return out};
  // screen point of a place on the field
- window.guXY=(x,y)=>{const s=Math.max(Math.min(innerWidth/30,innerHeight/19),9.5),band=Math.max(3.1*s,138);return [(x-G.s.cam)*s,innerHeight-band-y*s]};
+ window.guXY=(x,y)=>{const q=G.scale;return [(x-G.s.cam)*q.s,innerHeight-(q.band+y)*q.s]};
 }'''
 
 async def test(pg, page, E, ok):
@@ -128,6 +128,6 @@ async def test(pg, page, E, ok):
           for(const e of vis){const r=R(e);if(r.left<-1||r.right>innerWidth+1||r.top<-1||r.bottom>innerHeight+1||(e.tagName==='BUTTON'&&(r.width<40||r.height<40||e.scrollWidth>e.clientWidth+2)))bad.push(e.textContent.slice(0,14))}
           const c=[...document.querySelectorAll('[data-gu]')];if(c.length!==3)bad.push('cards');
           for(const b of c){const a=R(b),k=[...b.querySelectorAll('.km,em,.nm')].map(R);if(k.some(r=>r.left<a.left||r.right>a.right||r.top<a.top||r.bottom>a.bottom))bad.push('text out of card');if(k[0].right>k[1].left&&k[1].right>k[0].left)bad.push('range over count')}
-          if(__game.guArmed!==2)bad.push('arm');const s=Math.max(Math.min(innerWidth/30,innerHeight/19),9.5);if((-1.4+1)*s<-20)bad.push('gun off screen');return bad}''')
+          if(__game.guArmed!==2)bad.push('arm');const s=__game.scale.s;if((-1.4+1)*s<-20)bad.push('gun off screen');return bad}''')
         await q.evaluate('__game.view(50)'); await q.wait_for_timeout(60); p = await q.evaluate('guXY(__game.s.ens[0].x,1)'); await (q.touchscreen.tap(*p) if touch else q.mouse.click(*p)); n = await q.evaluate('__game.guShells().length')
         ok(f'{w}x{h}: guns tab fits, tap and fire works', not bad and n == 1, [bad, n]); await q.context.close()

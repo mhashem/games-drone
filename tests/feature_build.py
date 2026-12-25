@@ -100,7 +100,7 @@ async def test(pg, page, E, ok):
     await pg.evaluate(__main__.JS); await ready(pg)
     print(' Tip')
     T21 = 'صار فيك تعمّر القاعدة من تبويب «القاعدة»'
-    r = await E('''t=>{const f=(L,busy)=>{T.field(L);let at=0;document.getElementById('tip').hidden=true;T.run(60*24,()=>{if(busy&&T.G.bd.t<20)document.getElementById('tip').hidden=false,document.getElementById('tip').textContent='x';else if(busy)document.getElementById('tip').hidden=true,busy=0;if(bdTip()===t){at=T.G.bd.t;return true}});return +at.toFixed(1)};return [f(21),f(21,1),f(22)]}''', T21); ok('the tip comes 16 s into stage 21, waits for another tip, and only there', r[0] == 16 and 20 <= r[1] < 20.2 and r[2] == 0, r)
+    r = await E('''t=>{const f=(L,busy)=>{T.field(L);T.G.hints=T.G.hints.filter(h=>h.s===t);let at=0;document.getElementById('tip').hidden=true;T.run(60*24,()=>{if(busy&&T.G.bd.t<20)document.getElementById('tip').hidden=false,document.getElementById('tip').textContent='x';else if(busy)document.getElementById('tip').hidden=true,busy=0;if(bdTip()===t){at=T.G.bd.t;return true}});return +at.toFixed(1)};return [f(21),f(21,1),f(22)]}''', T21); ok('the tip comes 16 s into stage 21, waits for another tip, and only there', r[0] == 16 and 20 <= r[1] < 20.2 and r[2] == 0, r)
 
     print(' Look and layouts')
     r = await E('''()=>{for(const w of [1,2,3])for(const h of [1,.6,.3,.1,0]){bdField(25,{wall:w,gun:w,shop:w,art:w,dome:w});T.G.bdHp=T.G.bd.max*h;T.G.view(12);T.run(1);T.G.draw();T.G.hud();const m=document.getElementById('cv').getContext('2d').getTransform();if(m.b||m.c||m.a!==m.d)return false}return true}'''); ok('every level and every state of the wall draws', r)
