@@ -862,7 +862,7 @@ const GROUPS = [['air', 'درونز'], ['planes', 'طيارات'], ['guns', 'م�
 const ICON = {air: '<path d="M3 7h6M15 7h6M6 7v3l4 2h4l4-2V7M10 12v3h4v-3"/>', planes: '<path d="M12 3v18M3 12l9-3 9 3M8 20l4-1.500 4 1.500"/>', guns: '<path d="M4 18a3 3 0 1 0 6 0 3 3 0 1 0-6 0M8 15l11-9 1.500 2L11 17"/>', base: '<path d="M4 20V9l3-2v2l5-3 5 3V7l3 2v11zM10 20v-5h4v5"/>', up: '<path d="M12 3l7 7h-4v5H9v-5H5zM6 20h12"/>'};
 const card = (attr, name, color, inner = '') => `<button class="card" ${attr} aria-label="${name}" style="--c:${color}"><canvas width="184" height="92"></canvas><em></em>${inner}<span class="nm">${name}</span><i></i></button>`;
 function group(k) {
-  return (k === 'air' ? DR.map((d, i) => level >= d.lv ? card(`data-i="${i}"`, d.n, d.c) : '').join('') : '') + (k === (early() ? 'air' : 'planes') ? card('id="her"', 'هيرون', '#5ce0c0', `<span class="ms">${'<b></b>'.repeat(mslN())}</span>`) : '') + run('cards', k).join('');
+  return (k === 'air' ? card('data-sm="1"', 'ذكي', '#ffd166') + DR.map((d, i) => level >= d.lv ? card(`data-i="${i}"`, d.n, d.c) : '').join('') : '') + (k === (early() ? 'air' : 'planes') ? card('id="her"', 'هيرون', '#5ce0c0', `<span class="ms">${'<b></b>'.repeat(mslN())}</span>`) : '') + run('cards', k).join('');
 }
 function cards() {
   const G = GROUPS.map(([k, n]) => [k, n, group(k)]).filter(q => q[2]);

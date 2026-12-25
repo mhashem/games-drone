@@ -61,17 +61,16 @@ plug('build', L => { smRing = smLast = null; smCalls = []; smArt = ''; if (L ===
 
 /* ---------- the card ---------- */
 let smArt = '';
-HOOK.cards = [k => k === 'air' ? card('data-sm="1"', 'ذكي', '#ffd166') : '', ...(HOOK.cards || [])];
 function smCard() {                                              // a target; after a shot, for a moment, the drone that went
   const b = $('bot').querySelector('[data-sm]'); if (!b) return; const i = smLast && now - smLast.t < SM.show && now >= smLast.t ? smLast.i : -1, key = String(i);
   b.className = 'card' + (smOn ? ' on' : ''); b.setAttribute('aria-pressed', smOn); if (smArt === key && b.dataset.k === key) return; smArt = b.dataset.k = key;
-  b.querySelector('.nm').textContent = i < 0 ? 'ذكي' : DR[i].n; b.style.setProperty('--c', i < 0 ? '#ffd166' : DR[i].c);
+  b.querySelector('.nm').textContent = i < 0 ? 'ذكي' : DR[i].n; b.style.cssText = '--c:' + (i < 0 ? '#ffd166' : DR[i].c);
   const c = b.querySelector('canvas').getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 184, 92); c.setTransform(54, 0, 0, -54, 92, 50);
   if (i >= 0) { drawDrone(c, i, gen(), .4); return; }
   const ring = (r, w, k) => { c.strokeStyle = k; c.lineWidth = w; c.beginPath(); c.arc(0, .06, r, 0, 6.29); c.stroke(); }; ring(.56, .2, '#2a1633'); ring(.56, .11, '#ffd166'); ring(.28, .09, '#fff6e6'); disc(c, '#ff6b35', 0, .06, .12);
   for (let k = 0; k < 4; k++) { const a = k * 1.571; line(c, '#2a1633', .2, Math.cos(a) * .62, .06 + Math.sin(a) * .62, Math.cos(a) * .76, .06 + Math.sin(a) * .76); line(c, '#ffd166', .11, Math.cos(a) * .56, .06 + Math.sin(a) * .56, Math.cos(a) * .76, .06 + Math.sin(a) * .76); }
 }
-plug('cardsReady', () => { const g0 = $('bot').querySelector('[data-g=air]'), b = $('bot').querySelector('[data-sm]'); if (b && g0?.firstElementChild !== b) g0?.prepend(b); smCard(); });
+plug('cardsReady', smCard);
 plug('hud', smCard);
 
 /* ---------- what a tap was understood as ---------- */
@@ -112,10 +111,10 @@ const smTALL = 2.2, smWIDE = 5.4;                                  // room one a
 function smLanes(l, dt) {                                        // two that meet on their way pass above and below each other. Only the drawing: heights in the game stay as they are
   const set = [], top = evTop();
   for (const o of l) {
-    const y = evY(o.y), near = set.filter(q => { const x = o.x - q.o.x, v = o.vx - q.o.vx; return Math.min(Math.abs(x), Math.abs(x + v * .25), Math.abs(x + v * .5)) < smWIDE || x * (x + v * .5) < 0; }); let to = 0;
+    const y = evY(o.y), near = set.filter(q => { const x = o.x - q.o.x, v = o.vx - q.o.vx; return Math.min(Math.abs(x), Math.abs(x + v * .35), Math.abs(x + v * .7)) < smWIDE || x * (x + v * .7) < 0; }), d = o.smDy || 0; let to = 0;
     const clear = d => near.every(q => Math.abs(y + d - q.y) >= smTALL - .01);
-    if (!o.ld && !clear(0)) to = near.flatMap(q => [q.y - smTALL - y, q.y + smTALL - y]).filter(d => clear(d) && y + d >= 3.5 && y + d <= Math.max(top, y)).sort((a, b) => Math.abs(a) - Math.abs(b))[0] ?? 0;
-    const d = o.smDy || 0; o.smDy = d + cl(to - d, -7 * dt, 7 * dt); set.push({o, y: y + to});
+    if (!o.ld && near.length && !clear(0)) to = near.flatMap(q => [q.y - smTALL - y, q.y + smTALL - y]).filter(v => clear(v) && y + v >= 3.5 && y + v <= Math.max(top, y)).sort((a, b) => Math.abs(a - d) + Math.abs(a) * .3 - Math.abs(b - d) - Math.abs(b) * .3)[0] ?? 0;   // the free height closest to where it is already
+    o.smDy = d + cl(to - d, -8 * dt, 8 * dt); set.push({o, y: y + to});
   }
 }
 plug('step', dt => { const l = smOrder(); if (l.length > 1) { smPlace(l); smLanes(l, dt); } else for (const o of l) { o.smX = undefined; o.smDy = (o.smDy || 0) * .9; } });
@@ -179,7 +178,7 @@ function smPops(gy) {
 
 /* ---------- tips: on a phone one line at a time, a long one in parts ---------- */
 const smPhone = () => W <= 560 || H <= 430; let smParts = null;
-const smCss = document.createElement('style'); smCss.textContent = '#tip.one{white-space:nowrap;font-size:14px;line-height:1.35;padding:4px 12px;border-radius:10px}@media(max-width:380px){#bot #her .ms{right:2px}#bot #her .fl{left:2px}}'; document.head.append(smCss);
+const smCss = document.createElement('style'); smCss.textContent = '#tip.one{white-space:nowrap;font-size:14px;line-height:1.35;padding:4px 12px;border-radius:10px}@media(max-width:380px){#bot #her .ms{right:2px}#bot #her .fl{left:2px}}@media(max-width:560px){#bot.many [data-g=air]:not([hidden]):has(.card:nth-child(9)){grid-template-columns:repeat(5,minmax(0,1fr))}}'; document.head.append(smCss);
 function smLines(t, max) {                                       // cut at the end of a sentence, else at a comma, else between words
   g.save(); g.font = '700 14px Tajawal,sans-serif'; const wide = q => g.measureText(q).width * 1.06 > max, out = [];
   const cut = (q, by) => { if (!wide(q)) { out.push(q); return; } const k = [/(?<=[.!؟:]) /, /(?<=،) /, / /][by]; if (!k) { out.push(q); return; }
