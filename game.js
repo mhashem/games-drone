@@ -607,9 +607,9 @@ function start(L) {
   const near = (M.gap || 1) * push(L, 'gap'); queue.forEach(q => q.t *= near);                    // under 1: the squads press on closer together
   // the first squad is already on the field
   queue.slice(0, 3).forEach((q, i) => { spawn(q.k); ens[ens.length - 1].x = 64 + i * 2.2; }); queue.splice(0, 3);
-  $('menu').hidden = $('dlg').hidden = $('stg').hidden = true; $('hud').hidden = false; cam = 0; focusX = 20; holdCam = 2;
-  cards(); $('tip').hidden = true; big(stage(L).n); saveNow();
-  if (L === 1) tip('الهيرون عم يحمي القاعدة. كبوس كرتو ووجّهو لقدّام ليهاجم', 8); else { const nw = DR.find(d => d.lv === L && !d.rc), df = Object.values(DEF).find(d => d.lv === L); if (df) tip('وصل للقاعدة ' + df.n + '. ' + df.info, 6); else if (L === 8) tip('العدو صار عندو درونات! مضاد الدرونات بيساعدك، وفيك تكبس عليهن', 7); else if (L === 11) tip('هيرون العدو عم يوجّه صواريخ على قاعدتك. وقّعو', 7); else if (nw) tip('درون جديدة: ' + nw.n + '. ' + nw.info, 6); if (L === 3) hint('حامل الدرع ما بتأثّر فيه من قدّام. انزل عليه من فوق', 6, 7); }
+  $('menu').hidden = $('dlg').hidden = $('stg').hidden = true; $('hud').hidden = false; cam = 0; focusX = phTall() ? viewW / 2 - 1 : 20; holdCam = 2;
+  cards(); $('tip').hidden = true; big((phone() ? 'مرحلة ' + L + '\n' : '') + stage(L).n); saveNow();
+  if (L === 1) tip(phone() ? 'الهيرون عم يحمي القاعدة. خدو من «طيارات» ووجّهو لقدّام ليهاجم' : 'الهيرون عم يحمي القاعدة. كبوس كرتو ووجّهو لقدّام ليهاجم', 8); else { const nw = DR.find(d => d.lv === L && !d.rc), df = Object.values(DEF).find(d => d.lv === L); if (df) tip('وصل للقاعدة ' + df.n + '. ' + df.info, 6); else if (L === 8) tip('العدو صار عندو درونات! مضاد الدرونات بيساعدك، وفيك تكبس عليهن', 7); else if (L === 11) tip('هيرون العدو عم يوجّه صواريخ على قاعدتك. وقّعو', 7); else if (nw) tip('درون جديدة: ' + nw.n + '. ' + nw.info, 6); if (L === 3) hint('حامل الدرع ما بتأثّر فيه من قدّام. انزل عليه من فوق', 6, 7); }
 }
 const pack = () => ({level: maxL, up: own, score, sel, diff, stars, auto, ...Object.assign({}, ...run('save'))});
 function saveNow() { store.set(pack()); }
@@ -637,14 +637,15 @@ function drawStages() {
   $('new').textContent = sure ? 'أكيد؟ بيروح كل شي' : 'لعبة جديدة'; diffs();
 }
 function diffs() { document.querySelectorAll('.df').forEach(q => { q.innerHTML = DIFF.map((d, i) => `<button data-d="${i}" aria-pressed="${i === diff}">${d.n}</button>`).join(''); }); }
-function dialog(t, p, art) { $('dt').textContent = t; $('dp').textContent = p; $('ups').innerHTML = ''; $('dgo').hidden = false; $('dlg').hidden = false; $('dstg').onclick = stages; $('evo').hidden = !art; if (art) evo(); cutHint(); $('tip').hidden = true; }
+function dialog(t, p, art) { $('phP').hidden = true; $('dt').textContent = t; $('dp').textContent = p; $('ups').innerHTML = ''; $('dgo').hidden = false; $('dlg').hidden = false; $('dstg').onclick = stages; $('evo').hidden = !art; if (art) evo(); cutHint(); $('tip').hidden = true; }
 function evo() {
   const c = $('evo'), w = c.clientWidth, h = c.clientHeight, x = c.getContext('2d'); c.width = w * dpr; c.height = h * dpr;
   const list = DR.map((d, i) => i).filter(i => level >= DR[i].lv), rows = list.length > 5 && w < 480 ? 2 : 1, per = Math.ceil(list.length / rows), k = Math.min(w / per / (list.length > 5 ? 2.6 : 3.4), h / rows / (rows > 1 ? 1.7 : 2.4)) * dpr;
   list.forEach((i, n) => { x.setTransform(k, 0, 0, -k, c.width * (n % per + .5) / per, c.height * ((n / per | 0) + .55) / rows); drawDrone(x, i, gen(), n); });
 }
 function pause() {
-  if (state === 'play') { state = 'pause'; saveNow(); dialog('استراحة', 'كبسة عالهدف بتبعت الدرون لحالها. ضلّك كابس لتسوقها بإيدك، وفيك تفوت فيها عالبيوت.'); $('dgo').textContent = 'كمّل'; $('dgo').onclick = pause; $('dalt').hidden = false; $('dalt').textContent = 'عيد المرحلة'; $('dalt').onclick = () => start(level); }
+  if (phShut()) return;                                          // the shop is open: back to the game
+  if (state === 'play') { state = 'pause'; saveNow(); dialog('استراحة', 'كبسة عالهدف بتبعت الدرون لحالها. ضلّك كابس لتسوقها بإيدك، وفيك تفوت فيها عالبيوت.'); $('dgo').textContent = 'كمّل'; $('dgo').onclick = pause; $('dalt').hidden = false; $('dalt').textContent = 'عيد المرحلة'; $('dalt').onclick = () => start(level); phPause(); }
   else if (state === 'pause') { state = 'play'; $('dlg').hidden = true; }
 }
 
@@ -687,11 +688,11 @@ const rect = (c, f, x, y, w, h) => { c.fillStyle = f; c.fillRect(x, y, w, h); };
 const rnd = (c, f, x, y, w, h, r) => { c.fillStyle = f; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
 
 function resize() {
-  dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr;
+  dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; phMode(); if (phone()) { phFit(); makeSky(); return; }
   // tabs make the bar taller: the sky must still fit the highest aircraft under the top bar
   // and on a low screen (a phone on its side) the heron at its normal height must not fly behind the top bar in the first stages either
   const inset = Math.max(0, parseFloat(getComputedStyle($('bot')).paddingBottom) - 8) || 0;   // the phone's home bar lifts the cards: the ground goes up with them, or the soldiers walk behind the tabs
-  s = Math.max(Math.min(W / 30, H / 19, tall() ? (H - 186 - inset) / 16.2 : (H - 146 - inset) / 14), 9.5); band = Math.max(3.1 * s, (tall() ? (W <= 560 && many() ? 194 : 138) : 96) + inset) / s; viewW = W / s; makeSky();
+  s = Math.max(Math.min(W / 30, H / 19, tall() ? (H - 186 - inset) / 16.2 : (H - 146 - inset) / 14), 9.5); band = Math.max(3.1 * s, (tall() ? 138 : 96) + inset) / s; viewW = W / s; makeSky();
 }
 function makeSky() {
   if (!W) return; sky = document.createElement('canvas'); sky.width = W; sky.height = H; const c = sky.getContext('2d'), t = theme, gd = c.createLinearGradient(0, 0, 0, H - band * s);
@@ -704,7 +705,7 @@ function makeSky() {
 function hills() {
   const gy = H - band * s;
   theme.h.forEach((col, i) => {
-    const par = [.12, .28, .5][i], hgt = [.4, .27, .14][i] * gy, off = cam * s * par; g.fillStyle = col; g.beginPath(); g.moveTo(0, gy + 2);
+    const par = [.12, .28, .5][i], hgt = (phTall() ? [.62, .36, .16] : [.4, .27, .14])[i] * gy, off = cam * s * par; g.fillStyle = col; g.beginPath(); g.moveTo(0, gy + 2);
     const pt = x => { const u = (x + off) / (150 - i * 22) + i * 9; return gy - hgt * (.62 + .24 * Math.sin(u) + .14 * Math.sin(u * 2.3 + 1)); };
     for (let x = 0; x <= W + 12; x += 12) g.lineTo(x, pt(x)); g.lineTo(W, gy + 2); g.fill();
     if (i === 1) for (let k = Math.floor(off / 74); k < (off + W) / 74 + 1; k++) { const x = k * 74 - off + (k * 37 % 30), y = pt(x) + 3, w = 9 + (k * 7 % 6); if (k % 3 === 0) continue; g.fillStyle = theme.h[2]; g.fillRect(x, y - w * .8, w * 1.3, w); poly(g, theme.lt ? '#59406e' : '#c4492f', x - 2, y - w * .8, x + w * .65, y - w * 1.4, x + w * 1.3 + 2, y - w * .8); g.fillStyle = theme.sun; g.fillRect(x + w * .5, y - w * .45, 2.5, 3.5); }
@@ -854,15 +855,15 @@ function mark(x, y, r, c) { g.strokeStyle = c; g.lineWidth = .11; for (let i = 0
 
 /* ---------- HUD ---------- */
 // the bar under the field. The tabs stand over the cards; up to stage 20 on a wide screen beside them, so that the field keeps its size. plug('cards', group => html) adds cards to a group.
-const GROUPS = [['air', 'درونز'], ['planes', 'طيارات'], ['guns', 'مدافع'], ['base', 'القاعدة'], ['up', 'تطوير']], early = () => level < 21, tall = () => !early() || W <= 560, many = () => DR.filter(d => level >= d.lv).length > 6;   // many: two rows of drone cards on a narrow screen
+const GROUPS = [['air', 'درونز'], ['planes', 'طيارات'], ['guns', 'مدافع'], ['base', 'القاعدة'], ['up', 'تطوير']], early = () => level < 21, tall = () => !early(), phone = () => W <= 560 || H <= 480;   // phone: the controls of phone.js instead of this bar
 const ICON = {air: '<path d="M3 7h6M15 7h6M6 7v3l4 2h4l4-2V7M10 12v3h4v-3"/>', planes: '<path d="M12 3v18M3 12l9-3 9 3M8 20l4-1.500 4 1.500"/>', guns: '<path d="M4 18a3 3 0 1 0 6 0 3 3 0 1 0-6 0M8 15l11-9 1.500 2L11 17"/>', base: '<path d="M4 20V9l3-2v2l5-3 5 3V7l3 2v11zM10 20v-5h4v5"/>', up: '<path d="M12 3l7 7h-4v5H9v-5H5zM6 20h12"/>'};
 const card = (attr, name, color, inner = '') => `<button class="card" ${attr} aria-label="${name}" style="--c:${color}"><canvas width="184" height="92"></canvas><em></em>${inner}<span class="nm">${name}</span><i></i></button>`;
 function group(k) {
-  return (k === 'air' ? DR.map((d, i) => level >= d.lv ? card(`data-i="${i}"`, d.n, d.c) : '').join('') : '') + (k === (early() ? 'air' : 'planes') ? card('id="her"', 'هيرون', '#5ce0c0', `<span class="ms">${'<b></b>'.repeat(mslN())}</span>`) : '') + run('cards', k).join('');
+  return (k === 'air' ? DR.map((d, i) => level >= d.lv ? card(`data-i="${i}"`, d.n, d.c) : '').join('') : '') + (k === (early() && !phone() ? 'air' : 'planes') ? card('id="her"', 'هيرون', '#5ce0c0', `<span class="ms">${'<b></b>'.repeat(mslN())}</span>`) : '') + run('cards', k).join('');
 }
 function cards() {
-  const G = GROUPS.map(([k, n]) => [k, n, group(k)]).filter(q => q[2]);
-  $('bot').className = 'tabs' + (early() ? ' early' : many() ? ' many' : '');
+  const G = GROUPS.filter(q => !phone() || !/base|up/.test(q[0])).map(([k, n]) => [k, n, group(k)]).filter(q => q[2]);
+  $('bot').className = 'tabs' + (early() && !phone() ? ' early' : '');
   $('bot').innerHTML = `<div id="tabs" role="tablist">${G.map(([k, n]) => `<button data-tab="${k}" role="tab"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${n}<u></u></button>`).join('')}</div><div id="row">${G.map(q => `<div class="grp" data-g="${q[0]}">${q[2]}</div>`).join('')}<button id="boom">فجّر</button></div>`;
   $('bot').querySelectorAll('[data-i]').forEach(b => { const c = b.querySelector('canvas').getContext('2d'); c.setTransform(54, 0, 0, -54, 92, 50); drawDrone(c, +b.dataset.i, gen(), .4); });
   const c = $('her').querySelector('canvas').getContext('2d'); c.setTransform(36, 0, 0, -36, 96, 56); plane(c, .4);
@@ -922,9 +923,9 @@ function hold() {
   if (ptr.mode === 'fly' && act) { act.tx = wx(ptr.x); act.ty = cl(wy(ptr.y), .45, CEIL); const p = act.b.getPosition(), dx = act.tx - p.x, dy = act.ty - p.y, n = Math.hypot(dx, dy); if (n > 2.5) { act.tx = p.x + dx / n * 14; act.ty = p.y + dy / n * 14; } }
 }
 function swap() { auto = !auto; const n = act?.label || 'الهيرون'; tip(auto ? `قيادة آلية: ${n} بيختار الدرون وبيبعتها` : `قيادة يدوية: ${n} بيكشف، وإنت بتبعت`, 3); store.set(pack()); hud(); }
-$('bot').addEventListener('click', e => { audio(); const b = e.target.closest('button'); if (!b || state !== 'play') return; if (b.dataset.tab) { tab(b.dataset.tab); return; } if (ask('click', b)) return; if (b.id === 'her') { scout(); return; } if (b.id === 'boom') { if (act?.scout) { swap(); return; } if (act && !act.scout) fire(act); else tip('نقّي درون بالأول', 1.5); return; } const i = +b.dataset.i; sel = i; if (launch(i) && level === 1) tip('ضلّك كابس عالشاشة لتسوقها، أو كبوس على هدف', 4); });
+$('bot').addEventListener('click', e => { audio(); const b = e.target.closest('button'); if (!b || state !== 'play') return; if (b.dataset.tab) { phone() ? phTray(b.dataset.tab) : tab(b.dataset.tab); return; } if (ask('click', b)) return; if (b.id === 'her') { scout(); return; } if (b.id === 'boom') { if (act?.scout) { swap(); return; } if (act && !act.scout) fire(act); else tip('نقّي درون بالأول', 1.5); return; } const i = +b.dataset.i; sel = i; if (launch(i) && level === 1) tip('ضلّك كابس عالشاشة لتسوقها، أو كبوس على هدف', 4); });
 addEventListener('keydown', e => { if (e.repeat) { if (state === 'play' && e.code === 'Space') e.preventDefault(); return; }   // a key held down counts once: the falcon must not fire and then blow itself up
-  const k = e.code; if (k === 'Tab' && state === 'play') { e.preventDefault(); const l = [...document.querySelectorAll('[data-tab]')].map(q => q.dataset.tab); tab(l[(l.indexOf(bar) + 1) % l.length]); return; } if (state === 'play' && ask('key', k)) return; if (/^(Arrow|Space)/.test(k) && state === 'play') e.preventDefault(); if (k === 'KeyP' || k === 'Escape') pause(); if (/^Digit[1-5]$/.test(k)) { audio(); launch(+k[5] - 1); } if (k === 'Space' && state === 'play' && act && !act.scout) fire(act); if (k === 'KeyC' && state === 'play') swap(); if (k === 'KeyH' || k === 'Digit6') { audio(); scout(); } key(k, 1); });
+  const k = e.code; if (k === 'Tab' && state === 'play' && !phone()) { e.preventDefault(); const l = [...document.querySelectorAll('[data-tab]')].map(q => q.dataset.tab); tab(l[(l.indexOf(bar) + 1) % l.length]); return; } if (state === 'play' && ask('key', k)) return; if (/^(Arrow|Space)/.test(k) && state === 'play') e.preventDefault(); if (k === 'KeyP' || k === 'Escape') pause(); if (/^Digit[1-5]$/.test(k)) { audio(); launch(+k[5] - 1); } if (k === 'Space' && state === 'play' && act && !act.scout) fire(act); if (k === 'KeyC' && state === 'play') swap(); if (k === 'KeyH' || k === 'Digit6') { audio(); scout(); } key(k, 1); });
 addEventListener('keyup', e => key(e.code, 0)); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; ptr.down = false; });
 function key(k, v) { keys[k] = v; keys.x = (keys.ArrowRight || keys.KeyD || 0) - (keys.ArrowLeft || keys.KeyA || 0); keys.y = (keys.ArrowUp || keys.KeyW || 0) - (keys.ArrowDown || keys.KeyS || 0); }
 mc.addEventListener('pointerdown', e => { audio(); const q = mc.getBoundingClientRect(); const x = (e.clientX - q.left - 8) / (q.width - 16) * (WORLD + 3); if (!ask('mapTap', x)) scout(x); });
@@ -937,18 +938,19 @@ function frame(t) {
   requestAnimationFrame(frame); let dt = Math.min(.05, (t - last) / 1000 || 0); last = t; tick(dt); draw();
 }
 function tick(dt) {
+  if (phOpen) return;                                            // the shop: everything stands still, the camera and the tips too
   hold();
   if (state !== 'pause') { const k = slow > 0 ? .35 : 1; slow -= dt; acc += dt * k; while (acc >= 1 / 60) { acc -= 1 / 60; step(1 / 60); } }
   shake = Math.max(0, shake - dt * 2.2); holdCam -= dt;
   let to;
-  if (state === 'menu') to = 26 + Math.sin(now * .08) * 14; else if (follow && !follow.gone) { const p = follow.b.getPosition(); to = p.x + (follow.lock || follow.scout || ptr.mode === 'fly' ? cl(follow.b.getLinearVelocity().x, -9, 9) * .4 : 0) - viewW * (follow.scout ? .5 : .42); }
+  if (state === 'menu') to = 26 + Math.sin(now * .08) * 14; else if (follow && !follow.gone) { const p = follow.b.getPosition(); to = p.x + (follow.lock || follow.scout || ptr.mode === 'fly' ? cl(follow.b.getLinearVelocity().x, -9, 9) * .4 : 0) - viewW * (follow.scout ? phTall() ? .4 : .5 : .42); }
   else if (holdCam > 0) to = focusX - viewW / 2; else if (!ptr.down && (to = flyers().find(q => q.sel && !q.dead))) { act = follow = to; to = cam; } else { const f = ens.reduce((a, e) => seen(e) ? Math.min(a, e.x) : a, 999); to = f < 999 ? f - viewW * .55 : ldGlance() ?? cam; }
   if (ptr.mode !== 'pan' || !ptr.down) cam += (cl(to, ldEdge(), Math.max(-1, WORLD + 3 - viewW)) - cam) * Math.min(1, dt * (follow ? follow.cam || 5 : 2.4));
   if (tipT > 0 && (tipT -= dt) <= 0) $('tip').hidden = true; if (bigT > 0 && (bigT -= dt) <= 0) $('big').style.opacity = 0;
   if (buzz) { const d = state === 'play' && (act || drones[0]); const v = d ? Math.hypot(d.b.getLinearVelocity().x, d.b.getLinearVelocity().y) * (DR[d.i]?.hz || 1) : 0; buzz.v.gain.setTargetAtTime(d ? .035 : 0, ac.currentTime, .06); buzz.o.frequency.setTargetAtTime(110 + v * 7, ac.currentTime, .05); buzz.o2.frequency.setTargetAtTime(163 + v * 9, ac.currentTime, .05); }
   if (state === 'play' && (hudT -= dt) < 0) { hudT = .08; hud(); }
 }
-addEventListener('resize', () => { resize(); if (!$('dlg').hidden && !$('evo').hidden) evo(); });
+addEventListener('resize', () => { if (!world) return; resize(); if (!$('dlg').hidden && !$('evo').hidden) evo(); });
 function boot(d) {
   resize(); build(1); const sv = d?.level ? d : store.get();
   if (sv) { own = {...fresh(), ...sv.up}; score = sv.score || 0; maxL = sv.level || 1; diff = sv.diff ?? 1; stars = sv.stars || {}; auto = sv.auto ?? true; sel = sv.sel || 0; }

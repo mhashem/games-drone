@@ -70,7 +70,7 @@ plug('step', dt => {
 
 /* ---------- drawing. High up it leaves a wide screen, so above the usual heights everything is drawn squeezed under the top edge, and the
    aircraft smaller and with its height on a label. A tall phone has the sky for it and shows the true height. The field keeps its size. ---------- */
-const evTop = () => (H - 66) / s - band - .5;                    // highest place, in metres, that is still under the top bar
+const evTop = () => (H - (phone() ? phTop : 66)) / s - band - .5;                    // highest place, in metres, that is still under the top bar
 function evY(y) { const k = early() ? 13.3 : 14.9, L = Math.max(k - 2, evTop()); return y <= k || L > EV.top + 1 ? y : k + (L - k) * (1 - Math.exp((k - y) / Math.max(1.5, L - k))); }   // on a low screen it even comes down a little, out from behind the top bar
 const evHigh = o => o.dead ? 0 : cl((o.y - evAlt(o) - 1) / 5, 0, 1);
 const evK = o => 1 - .28 * evHigh(o) * cl((o.y - evY(o.y)) / 3, 0, 1);

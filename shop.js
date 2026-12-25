@@ -30,8 +30,8 @@ HOOK.build = [L => {                                             // right after 
   if (!bdLent()) shNow = shOwn; else { if (shPurse !== bdNow) shNow = shCopy(shOwn); if (bdLend) shFloor(shNow, L); else shNow = shZero(); }
   shPurse = bdNow;
   const bare = q => !q.d.some(Boolean) && !q.a.some(Boolean);
-  if (L === 2 && bare(shNow)) hint('جمّعت ذهب! فيك تقوّي الدرونز من تبويب «تطوير»', 6, 12, () => bar !== 'up' && bare(shNow));
-  const k = SHX.find(k => PN[k].lv === L); if (k && !PN[k].own()) hint(`فيك تشتري ${SHN[PN[k].kind]} تاني من تبويب «طيارات»`, 6, 22, () => !PN[k].own());
+  if (L === 2 && bare(shNow)) hint(phone() ? 'جمّعت ذهب! كبوس عليه فوق لتقوّي الدرونز' : 'جمّعت ذهب! فيك تقوّي الدرونز من تبويب «تطوير»', 6, 12, () => bar !== 'up' && bare(shNow));
+  const k = SHX.find(k => PN[k].lv === L); if (k && !PN[k].own()) hint(`فيك تشتري ${SHN[PN[k].kind]} تاني ` + (phone() ? 'من المتجر: كبوس على الذهب فوق' : 'من تبويب «طيارات»'), 6, 22, () => !PN[k].own());
 }, ...(HOOK.build || [])];
 plug('build', () => { for (const k in pnF) pnF[k].esc = !!PN[k].own; });
 plug('save', () => ({sh: shCopy(shOwn)}));
@@ -137,7 +137,7 @@ const shSell = (k, name, c, all) => card(`data-sh="${k}"`, name, c, (all ? shSta
 plug('cards', q => {
   if (q === 'up') return DR.map((d, i) => level >= d.lv ? shSell('d' + i, d.n, d.c, SH.top) : '').join('') + SHA.map(k => shItem(k) ? shSell(k, SHN[k], k === 'her' ? '#5ce0c0' : PN[k].col, SH.atop) : '').join('');
   if (q !== 'planes') return '';
-  return SHX.map(k => shItem(k)?.act === 'buy' ? shSell(k, PN[k].n, PN[k].col) : '').join('') + (Object.keys(pnF).length ? card('data-sh="esc"', 'مرافقة', '#ffd166') : '');
+  return SHX.map(k => !phone() && shItem(k)?.act === 'buy' ? shSell(k, PN[k].n, PN[k].col) : '').join('') + (Object.keys(pnF).length ? card('data-sh="esc"', 'مرافقة', '#ffd166') : '');
 });
 function shArt(b, k) {
   const c = b.querySelector('canvas').getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 184, 92);
@@ -151,7 +151,7 @@ plug('cardsReady', () => {
   for (const k of ['', ...Object.keys(pnF)]) { const b = evCard(k); if (!b) continue; put(b, BOOST.air(k ? PN[k].kind : 'her')); b.insertAdjacentHTML('beforeend', '<span class="rk" hidden><svg viewBox="0 0 20 15"><path d="M2 14L1 4l5 4 4-7 4 7 5-4-1 10z"/></svg><u></u></span>'); const bar = b.querySelector('i'); b.append(bar); }   // the health bar stays the last child
 });
 plug('tab', k => {                                               // up to stage 20 the heron's card is with the drones, as always; the aircraft tab shows it too
-  if (!early()) return; const h = $('her'), at = $('bot').querySelector(`[data-g=${k === 'planes' ? 'planes' : 'air'}]`); if (!h || !at || h.parentNode === at) return; k === 'planes' ? at.prepend(h) : at.append(h);
+  if (!early() || phone()) return; const h = $('her'), at = $('bot').querySelector(`[data-g=${k === 'planes' ? 'planes' : 'air'}]`); if (!h || !at || h.parentNode === at) return; k === 'planes' ? at.prepend(h) : at.append(h);
 });
 function shHud() {
   const l = shLive(), m = shMaster(l); let hot = false;

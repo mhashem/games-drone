@@ -152,8 +152,7 @@ plug('map', (X, h) => {
 
 /* ---------- cards and controls ---------- */
 const guCss = document.createElement('style'); guCss.textContent = `.card .km{position:absolute;top:5px;left:6px;font:800 12px/18px Tajawal,sans-serif;color:var(--ink);text-shadow:0 1px 2px #1a0d20;white-space:nowrap}
-.card.arm{box-shadow:inset 0 0 0 3px var(--c),0 0 14px var(--c);transform:translateY(-3px);background:radial-gradient(90% 75% at 50% 26%,color-mix(in srgb,var(--c) 75%,#38203f),#38203f 85%)}
-@media(max-width:560px){.card.gu .nm{font-size:13px}.card.gu canvas{top:11px}}`; document.head.append(guCss);
+.card.arm{box-shadow:inset 0 0 0 3px var(--c),0 0 14px var(--c);transform:translateY(-3px);background:radial-gradient(90% 75% at 50% 26%,color-mix(in srgb,var(--c) 75%,#38203f),#38203f 85%)}`; document.head.append(guCss);
 const guFirst = (k, f) => (HOOK[k] = HOOK[k] || []).unshift(f);     // an armed gun gets the tap before any other feature
 const guCards = () => [...$('bot').querySelectorAll('[data-gu]')];
 plug('cards', k => k === 'guns' ? guList.map((q, i) => card(`data-gu="${i}"`, q.t.n, q.t.c, `<span class="km">${q.t.km}</span>`)).join('') : '');

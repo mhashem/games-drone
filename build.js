@@ -49,7 +49,7 @@ HOOK.build = [L => {                                             // first in lin
   } else { bdNow = bdOwn; bdLentL = 0; }
   bdNow.m = cl(bdNow.m, bdLent() || L >= BD.from && !bdNow.g ? BD.start : 0, BD.cap); if (L >= BD.from) bdNow.g = 1;   // g: the player's own purse is filled up to `start` once, not on every restart
   bdHp = bdHas('wall') ? bdMax() : 0; bdApply();
-  if (L === BDI.wall.lv) hint('صار فيك تعمّر القاعدة من تبويب «القاعدة»', 6, BD.tip, () => bar !== 'base');
+  if (L === BDI.wall.lv) hint(phone() ? 'صار فيك تعمّر القاعدة: كبوس على الذهب فوق' : 'صار فيك تعمّر القاعدة من تبويب «القاعدة»', 6, BD.tip, () => bar !== 'base');
 }, ...(HOOK.build || [])];
 
 /* ---------- gold ---------- */
@@ -100,7 +100,7 @@ function bdWallHit(n) {                                          // returns true
   if (bdHp > 0) return true;
   const col = ['#b7925f', '#9aa0ab', '#5d6b80'][bdNow.wall - 1]; for (let i = 0; i < 7; i++) debris(BD.x + rr(-.6, .6), rr(.4, 2), rr(.3, .7), rr(.25, .45), col, rr(-5, 2), rr(2, 7));
   for (let i = 0; i < 8; i++) P('dust', BD.x + rr(-1, 1), rr(.2, 2), rr(-2, 2), rr(.3, 2), rr(.8, 1.6), .8);
-  sfx.boom(2.4); if (!calm) shake = Math.min(1, shake + .3); tip('وقع السور! فيك تصلّحو من تبويب «القاعدة»', 3); return true;
+  sfx.boom(2.4); if (!calm) shake = Math.min(1, shake + .3); tip(phone() ? 'وقع السور! كبوس على الذهب فوق لتصلّحو' : 'وقع السور! فيك تصلّحو من تبويب «القاعدة»', 3); return true;
 }
 const bdLine = e => BD.x + .9 + (e.veh ? e.w / 2 + .3 : .2 + (e.bdGap ??= R() * 3.5));   // where this enemy stops; soldiers spread out
 HOOK.foe = [e => {                                               // first in line: only sets how far the enemy may walk, its own code does the rest
@@ -187,8 +187,8 @@ plug('map', (X, h) => { if (bdUp()) rect(mg, bdHp < bdMax() * .35 ? '#ff6b35' : 
 
 /* ---------- the cards ---------- */
 plug('cards', k => k !== 'base' ? '' : Object.keys(BDI).filter(bdHas).map(i => card(`data-bd="${i}"`, BDI[i].n, BDI[i].c, (i === 'fix' ? '' : '<span class="bdl"><b></b><b></b><b></b></span>') + `<span class="bdp">${bdCoinSvg}<bdi></bdi></span>`)).join(''));
-function bdPaint(k, q) {                                         // the card shows what the money buys: the next level
-  const c = $('bot').querySelector(`[data-bd=${k}] canvas`).getContext('2d'), lv = Math.min(3, q.act === 'buy' ? q.lv + 1 : q.lv), at = (z, x = 0, y = 79) => c.setTransform(z, 0, 0, -z, 92 + x, y);
+function bdPaint(k, q, cv = $('bot').querySelector(`[data-bd=${k}] canvas`)) {   // the card shows what the money buys: the next level
+  const c = cv.getContext('2d'), lv = Math.min(3, q.act === 'buy' ? q.lv + 1 : q.lv), at = (z, x = 0, y = 79) => c.setTransform(z, 0, 0, -z, 92 + x, y);
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 184, 92);
   if (k === 'fix') { at(29, 0, 80); rnd(c, '#65516f', -1.7, 0, 2.6, 1.3, .12); rect(c, '#8c6f96', -1.7, 1.1, 2.6, .2); rect(c, '#2a1f33', -1.3, .45, .9, .3); c.translate(.75, 1.05); c.rotate(-.7); rnd(c, '#c9d3df', -.13, -1, .26, 1.5, .1); disc(c, '#c9d3df', 0, .75, .42); poly(c, '#38203f', -.16, .72, .16, .72, .16, 1.3, -.16, 1.3); }
   else if (k === 'wall') { at(lv > 2 ? 22 : lv > 1 ? 27 : 32); bdWall(c, lv, q.act === 'fix' ? Math.min(.6, bdHp / bdMax()) : 1); }
