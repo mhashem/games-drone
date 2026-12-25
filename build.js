@@ -3,7 +3,7 @@
    Gold comes from kills and from the stars of a stage; the tab «القاعدة» spends it.
    bdOwn = what the player really has (saved). bdNow = what this stage uses: bdOwn itself, or a lent copy when the player
    jumped ahead in the open stage list, so that a stage tried early is fair and never touches the saved base. */
-const BD = {from: 21, x: 19, start: 150, cap: 1500, star: 100, dome: 24, tip: 16,   // from: full pay, a purse of at least `start`, and the lent base begin here
+const BD = {from: 21, x: 19, start: 150, cap: 1500, star: 100, dome: 24, tip: 16,   // from: full pay, once a purse of at least `start`, and the lent base begin here
   fix: 25, fixAt: 80, fixUp: 1.6,                                // repair: health given, first price, how the price grows in a stage
   hp: [0, 120, 280, 520], mend: [0, 80, 200, 380],               // wall health per level, price of a full wall repair per level
   gun: [0, .6, 1, 1.5], rt: .15};                                // second gun compared with the first one, recharge speed per workshop level
@@ -14,7 +14,7 @@ const BDI = {
   shop: {lv: 8, n: 'ورشة', c: '#ffc933', p: [400, 1400, 2200]},
   art: {lv: 21, n: 'مدافع', c: '#ff6b35', p: [400, 1400, 2200]},
   dome: {lv: 24, n: 'قبّة', c: '#5fd8ff', p: [500, 1600, 2400]}};
-const bdKeys = ['wall', 'gun', 'shop', 'art', 'dome'], bdZero = () => ({m: 0, wall: 0, gun: 0, shop: 0, art: 0, dome: 0});
+const bdKeys = ['wall', 'gun', 'shop', 'art', 'dome'], bdZero = () => ({m: 0, g: 0, wall: 0, gun: 0, shop: 0, art: 0, dome: 0});
 let bdOwn = bdZero(), bdNow = bdOwn, bdLentL = 0, bdLend = true, bdHp = 0, bdFixed = 0, bdT = 0, bdFx = {}, bdHit = 0;
 const bdPay = () => level < BD.from ? .5 : 1, bdLent = () => bdNow !== bdOwn;   // share of the full pay
 const bdMax = () => BD.hp[bdNow.wall], bdUp = () => bdHas('wall') && bdHp > 0;
@@ -47,7 +47,7 @@ HOOK.build = [L => {                                             // first in lin
     if (bdLentL !== L && bdLentL !== L - 1 || !bdLend || bdNow === bdOwn) bdNow = {...bdOwn};
     bdLentL = L; if (bdLend) bdFloor(bdNow, L); else Object.assign(bdNow, bdZero());
   } else { bdNow = bdOwn; bdLentL = 0; }
-  bdNow.m = cl(bdNow.m, L >= BD.from || bdLent() ? BD.start : 0, BD.cap);
+  bdNow.m = cl(bdNow.m, bdLent() || L >= BD.from && !bdNow.g ? BD.start : 0, BD.cap); if (L >= BD.from) bdNow.g = 1;   // g: the player's own purse is filled up to `start` once, not on every restart
   bdHp = bdHas('wall') ? bdMax() : 0; bdApply();
   if (L === BDI.wall.lv) hint('صار فيك تعمّر القاعدة من تبويب «القاعدة»', 6, BD.tip, () => bar !== 'base');
 }, ...(HOOK.build || [])];
@@ -56,13 +56,13 @@ HOOK.build = [L => {                                             // first in lin
 plug('die', e => { if (state === 'play' && e.kind !== 'dart') bdNow.m += Math.round(e.pts / 2 * bdPay()); });   // the enemy heron never runs out of darts, so they pay nothing
 plug('win', (L, st) => {                                         // level has already moved on here, so not bdPay()
   const n = st * BD.star * (L < BD.from ? .5 : 1); bdNow.m = Math.min(BD.cap, bdNow.m + n);
-  $('dp').textContent += ` ذهب: +${n}، وصار معك ${bdNow.m}${bdNow.m === BD.cap ? ' (أكتر شي بينحمل)' : ''}.`;
+  $('dp').textContent += ` ذهب: +${n}، وصار معك ${bdNow.m}${bdNow.m === BD.cap ? ' (أكتر شي بينحمل)' : ''}.${bdLent() ? ' هيدا ذهب تجربة لأنك نطّيت لقدّام، وما بينحفظ.' : ''}`;
 });
 plug('lose', saveNow);             // the gold of a lost stage stays, also if the page is closed now
 plug('save', () => ({bd: {...bdOwn}}));
 plug('load', sv => {
   const q = sv.bd || {}, num = (v, top) => Number.isFinite(+v) ? cl(Math.floor(+v), 0, top) : 0;
-  bdOwn = {m: num(q.m, BD.cap)}; for (const k of bdKeys) bdOwn[k] = num(q[k], 3); bdNow = bdOwn; bdLentL = 0;
+  bdOwn = {m: num(q.m, BD.cap), g: num(q.g, 1)}; for (const k of bdKeys) bdOwn[k] = num(q[k], 3); bdNow = bdOwn; bdLentL = 0;
 });
 
 /* ---------- buying ---------- */
