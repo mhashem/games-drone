@@ -60,10 +60,11 @@ const keys = {}, ptr = {down: false, id: null, x: 0, y: 0, t: 0, moved: 0, mode:
 function fresh() { return {sp: 0, pow: 0, rad: 0, hp: 0, rt: 0, cap: 0, eye: 0, def: 0}; }
 const store = {get() { try { return JSON.parse(localStorage.getItem('drone-swarm') || 'null'); } catch { return null; } }, set(o) { try { localStorage.setItem('drone-swarm', JSON.stringify(o)); } catch {} }};
 const gen = () => Math.min(5, 1 + (level - 1 >> 1));            // visual generation
+const BOOST = {rt: 1};                                            // recharge speed bought at the base (build.js)
 function spec(i) {                                               // every level makes each drone faster and stronger
   const d = DR[i], L = level - 1;
   return {sp: Math.min(d.top || 1e9, d.sp * (1 + (Math.min(L * .04, .4) + up.sp * .12) * (d.gr ?? 1))), pow: d.pow * (1 + L * .06 + up.pow * .2), rad: d.rad * (1 + Math.min(L * .035, .4) + up.rad * .13),
-    hp: d.hp + (L >> 1) + up.hp * 2, rt: d.rt * DIFF[diff].rt / (1 + L * .02 + up.rt * .25), cap: d.cap + up.cap};
+    hp: d.hp + (L >> 1) + up.hp * 2, rt: d.rt * DIFF[diff].rt / (1 + L * .02 + up.rt * .25) / BOOST.rt, cap: d.cap + up.cap};
 }
 
 /* ---------- sound: everything synthesised ---------- */
@@ -273,9 +274,8 @@ function stepFoe(e, dt) {                                        // enemy aircra
 /* ---------- base defences ---------- */
 function defend(dt) {
   const mul = q => (1 + (q.tier - 1) * .35) * (1 + up.def * .25);
-  for (const k in guns) {
-    const q = guns[k]; if (q.own) continue; q.cd -= dt;   // own: its feature file runs and draws it
-    q.fl = (q.fl || 0) - dt;
+  for (const id in guns) {                                       // k = the type: a second gun has its own id but the same type
+    const q = guns[id], k = q.k; if (q.own) continue; q.cd -= dt; q.fl = (q.fl || 0) - dt;
     const mid = e => e.air ? e.y + 1 : e.veh ? e.h * .6 : e.y + 1, d = e => Math.hypot(e.x - q.x, mid(e) - q.y);
     const ok = k === 'gun' ? e => !e.air && seen(e) && d(e) < 21 && e.st !== 'hide' : k === 'ciws' ? e => e.air && e.kind !== 'spy' && d(e) < 20 : e => e.air && e.kind !== 'dart' && seen(e) && d(e) < 58;
     const rank = k === 'sam' ? e => (e.kind === 'spy' ? 0 : 100) + d(e) : k === 'gun' ? e => (e.veh ? 30 : 0) + d(e) : d;
@@ -291,8 +291,8 @@ function defend(dt) {
   }
 }
 function drawGuns() {
-  for (const k in guns) {
-    const q = guns[k]; if (q.own) continue; g.save(); g.translate(q.x, q.y);
+  for (const id in guns) {
+    const q = guns[id], k = q.k; if (q.own) continue; g.save(); g.translate(q.x, q.y);
     if (k === 'sam') { rnd(g, '#2a1f33', -.7, -.35, 1.4, .4, .1); g.rotate(1); for (let i = 0; i < 2; i++) { rnd(g, '#8c6f96', -.3, -.42 + i * .44, 1.9, .38, .08); disc(g, q.cd < 0 ? '#ff6b35' : '#2a1f33', 1.6, -.23 + i * .44, .1, .15); } }
     else { poly(g, '#2a1f33', -.5, -.4, .5, -.4, .25, .1, -.25, .1); if (k === 'ciws') { rnd(g, '#e9edf2', -.32, -.05, .64, .95, .3); disc(g, '#5ce0c0', 0, .6, .14); } else { rnd(g, '#8c6f96', -.35, -.15, .7, .6, .12); }
       g.rotate(q.a); rnd(g, '#2a1f33', 0, -.12, 1.25, .1, .03); rnd(g, '#2a1f33', 0, .04, 1.25, .1, .03); if (q.fl > 0) disc(g, '#fff0b0', 1.4, 0, .28, .18); }
@@ -340,8 +340,8 @@ function stepEnemy(e, dt) {
     const p = near.b.getPosition(); if (!e.veh || e.st === 'march') if (ray(mx, my, p.x, p.y).f < .97) { e.cd = .3; return; }
     shoot(e, mx, my, near, e.kind === 'rpg'); e.cd = rr(...e.rate);
   } else if (!near && e.x <= e.stop + .1 && e.st === 'march') {
-    base = Math.max(0, base - DIFF[diff].dmg * (e.siege || (e.kind === 'boss' ? 14 : e.kind === 'tank' ? 7 : e.kind === 'rpg' ? 4 : 1.6))); e.cd = e.siege || e.kind === 'tank' || e.kind === 'boss' ? 2 : rr(1, 1.8);
-    P('flash', mx, my, 0, 0, .06, e.veh && e.kind !== 'jeep' ? 1.6 : .5); P('spark', rr(3, 7), rr(.6, 3), rr(-2, 4), rr(2, 6), .4, .06); e.veh && e.kind !== 'jeep' ? (sfx.boom(2), P('smoke', 6, 2, 0, 1, 1, 1)) : sfx.gun();
+    const pain = DIFF[diff].dmg * (e.siege || (e.kind === 'boss' ? 14 : e.kind === 'tank' ? 7 : e.kind === 'rpg' ? 4 : 1.6)); e.cd = e.siege || e.kind === 'tank' || e.kind === 'boss' ? 2 : rr(1, 1.8);
+    P('flash', mx, my, 0, 0, .06, e.veh && e.kind !== 'jeep' ? 1.6 : .5); if (ask('siege', e, pain)) return; base = Math.max(0, base - pain); P('spark', rr(3, 7), rr(.6, 3), rr(-2, 4), rr(2, 6), .4, .06); e.veh && e.kind !== 'jeep' ? (sfx.boom(2), P('smoke', 6, 2, 0, 1, 1, 1)) : sfx.gun();
     if (base <= 0) lose();
   }
 }
@@ -570,14 +570,14 @@ function saveNow() { store.set(pack()); }
 const UP = [['sp', 'محرّك أقوى', 'سرعة كل الدرونز +12%'], ['pow', 'متفجّرات أتقل', 'قوة التدمير +20%'], ['rad', 'موجة أوسع', 'مدى الانفجار +13%'], ['hp', 'درع', 'بتتحمّل رصاصتين زيادة'], ['rt', 'شحن أسرع', 'الدرونز بترجع أسرع بربع'], ['cap', 'منصّة أكبر', 'درون زيادة جاهزة من كل نوع'], ['eye', 'كاميرا أقوى', 'الهيرون بيكشف 20% أبعد'], ['def', 'دفاع أشرس', 'دفاعات القاعدة أقوى بربع']];
 function win() {
   state = 'won'; follow = null; sfx.win(); const g0 = gen(), pct = stat.s ? Math.round(stat.h / stat.s * 100) : 0, bonus = Math.round(base) * 2; score += bonus; const fresh1 = level === maxL, st = base >= 90 ? 3 : base >= 50 ? 2 : 1, done = level; stars[done] = Math.max(stars[done] || 0, st); level++; if (fresh1) maxL = level;
-  dialog(done === ST.length ? 'ربحت الحرب كلها!' : 'صدّيت الهجوم', `نجوم المرحلة: ${st} من 3. وقّعت ${stat.k} هدف. هنّي أطلقوا ${stat.s} مرة وصابوا ${stat.h} (${pct}%). ` + (gen() > g0 ? 'الدرونز صارت جيل ' + gen() + '، ' : 'الدرونز صارت ') + 'أسرع وأقوى.' + (fresh1 ? ' نقّي تطوير زيادة:' : ''), true);
+  dialog(done === ST.length ? 'ربحت الحرب كلها!' : 'صدّيت الهجوم', `نجوم المرحلة: ${st} من 3. وقّعت ${stat.k} هدف. هنّي أطلقوا ${stat.s} مرة وصابوا ${stat.h} (${pct}%). ` + (gen() > g0 ? 'الدرونز صارت جيل ' + gen() + '، ' : 'الدرونز صارت ') + 'أسرع وأقوى.' + (fresh1 ? ' نقّي تطوير زيادة:' : ''), true); run('win', done, st);
   if (!fresh1) { $('dgo').textContent = 'المرحلة ' + level; $('dgo').onclick = () => start(level); saveNow(); $('dalt').hidden = true; return; }
   const o = UP.filter(u => !(u[0] === 'cap' && up.cap > 2)).sort(() => R() - .5).slice(0, 3);
   $('ups').innerHTML = o.map(u => `<button data-u="${u[0]}"><b>${u[1]}</b><span>${u[2]}</span></button>`).join('');
   $('ups').onclick = e => { const b = e.target.closest('button'); if (!b || state !== 'won') return; own[b.dataset.u]++; start(level); };
   $('dgo').hidden = true; $('dalt').hidden = true; saveNow();
 }
-function lose() { if (state !== 'play') return; state = 'lost'; blast(6, 2, 6, 10, false); dialog('القاعدة وقعت', `وصلت للمرحلة ${level} بـ ${score} نقطة. التطويرات بعدها معك.`); $('dgo').textContent = 'عيد المرحلة'; $('dp').textContent += ' وفيك تغيّر الصعوبة من «المراحل».'; $('dgo').onclick = () => start(level); $('dalt').hidden = true; }
+function lose() { if (state !== 'play') return; state = 'lost'; run('lose', level); blast(6, 2, 6, 10, false); dialog('القاعدة وقعت', `وصلت للمرحلة ${level} بـ ${score} نقطة. التطويرات بعدها معك.`); $('dgo').textContent = 'عيد المرحلة'; $('dp').textContent += ' وفيك تغيّر الصعوبة من «المراحل».'; $('dgo').onclick = () => start(level); $('dalt').hidden = true; }
 function reset() { own = fresh(); score = 0; sel = 0; maxL = 1; stars = {}; run('load', {}); start(1); }
 let sure = false;
 function stages() {                                              // pick a stage already reached, and the difficulty
@@ -730,6 +730,7 @@ function drawBase() {
   line(g, '#2a1f33', .14, .6, 2.9, .6, 6.4); const a = now * 1.4; line(g, '#fff6e6', .1, .6 - Math.cos(a) * .8, 6.4, .6 + Math.cos(a) * .8, 6.4); disc(g, Math.sin(now * 5) > 0 ? '#5ce0c0' : '#1d7f78', .6, 6.7, .13);
   rect(g, '#2a1f33', 2.7, 2.95, 4, .18); for (let i = 0; i < 4; i++) rect(g, '#ffd166', 2.8 + i, 2.97, .5, .12);
   for (let r = 0; r < 3; r++) for (let i = 0; i < 4 - r; i++) { rnd(g, '#b7925f', 7.1 + i * .95 + r * .47, r * .46, .92, .46, .2); rnd(g, '#d6b37e', 7.2 + i * .95 + r * .47, r * .46 + .26, .7, .14, .07); }
+  run('drawBase');
   if (base < 50 && R() < .2) P('smoke', rr(1, 6), 3, 0, 1.5, 1.6, .8);
 }
 function draw() {

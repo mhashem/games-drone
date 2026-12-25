@@ -56,12 +56,33 @@ h1,h2{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;line-height:1.05;ma
 #big{position:fixed;left:0;right:0;top:26%;text-align:center;font:400 clamp(30px,6vw,54px)/1.1 Lalezar,Tajawal,sans-serif;pointer-events:none;opacity:0;transition:opacity .35s;text-shadow:0 3px 0 #2a1633}
 @media(max-width:560px){#top{flex-wrap:wrap;gap:6px}#base{flex:1 1 90px}#map{order:9;flex-basis:100%;max-width:none}#bot{padding-inline:6px}#sc{display:none}#tip{top:112px}}
 </style>
+<style>
+/* the base tab and the gold (build.js), and the finish of the bar from stage 21 on */
+.bdc{width:15px;height:15px;flex:none;fill:#ffc933;stroke:#b9791a;stroke-width:1.800}.bdc circle+circle{fill:#ffe08a;stroke:#d99a2b;stroke-width:1.300}
+#bdGold{display:flex;align-items:center;gap:6px;flex:none;color:var(--sun);font-variant-numeric:tabular-nums}#bdGold .bdc{width:18px;height:18px}
+#top.gold #lv,#top.gold #sc{flex:none}
+#bot.tabs::before{content:"";position:absolute;inset:-10px 0 0;z-index:-1;background:linear-gradient(#2a163300,#2a1633b3 45%)}
+#bot.tabs #tabs{box-shadow:inset 0 0 0 1px #ffffff1f,0 3px 0 #1a0d20}
+#bot.tabs #tabs button{transition:background .15s,color .15s,transform .1s}#bot.tabs #tabs button:active{transform:scale(.96)}
+#bot.tabs #tabs [aria-selected=true]{background:linear-gradient(#ffdf8e,#ffc64a);box-shadow:inset 0 1px 0 #ffffff80}
+#bot.tabs #tabs u{box-shadow:0 0 0 2px #2a1633}
+#bot.tabs #boom.no{opacity:1;background:linear-gradient(#6b3f48,#573340);color:#ffd9c9a6}
+.card.bd{padding-bottom:21px;background:radial-gradient(85% 62% at 50% 22%,color-mix(in srgb,var(--c) 58%,#4a2f52),#38203f 78%)}.bd .nm{font-size:13.500px;line-height:1.15}.card.bd canvas{top:0;max-width:78px}
+.bd .bdl{position:absolute;top:7px;inset-inline-start:7px;display:flex;flex-direction:column-reverse;gap:2px}.bd .bdl b{width:9px;height:4px;border-radius:2px;background:#8f7f96;box-shadow:0 0 0 1px #1a0d2099}.bd .bdl b.f{background:var(--sun)}
+.bd .bdp{position:absolute;inset:auto 0 5px;display:flex;justify-content:center;align-items:center;gap:4px;font:800 13.500px/15px Tajawal,sans-serif;color:var(--sun);white-space:nowrap;font-variant-numeric:tabular-nums}
+.bd.rich{box-shadow:inset 0 0 0 1.500px #ffd166b3,0 0 14px #ffd1664d,0 3px 0 #1a0d20}.bd.rich:active{box-shadow:inset 0 0 0 1.500px #ffd166b3}
+.bd.poor canvas{opacity:.78}.bd.poor .bdp{color:#fff6e68c}.bd.poor .bdc{filter:grayscale(.8);opacity:.6}
+.bd.full .bdp{color:var(--mint)}.bd.full .bdc,.bd.fine .bdc{display:none}.bd.fine canvas{opacity:.78}.bd.fine .bdp{color:#fff6e6a6}
+.bd.done{animation:bdDone .45s ease-out}@keyframes bdDone{40%{transform:translateY(-5px) scale(1.04);filter:brightness(1.35)}}
+@media(max-width:560px){#top.gold #bdGold{order:8;height:34px;padding-inline:10px}#top.gold #map{flex:1 1 210px}.card.bd canvas{top:1px;max-width:none;width:74px;right:50%;left:auto;margin:0;transform:translateX(50%)}.bd .bdl{top:5px;inset-inline-start:5px}.bd .bdl b{width:7px;height:3.500px}.bd .nm{font-size:12px}.bd .bdp{font-size:12px;gap:2px}.bd .bdc{width:11px;height:11px}}
+</style>
 <div id="hud" hidden>
   <div id="top">
     <div class="chip" id="base"><span>القاعدة <bdi id="hpn">100</bdi></span><i><b id="hpb"></b></i></div>
     <div class="chip" id="lv">مرحلة 1</div>
     <canvas id="map"></canvas>
     <div class="chip" id="sc">0</div>
+    <div class="chip" id="bdGold" hidden aria-label="ذهب"><svg class="bdc" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9"/><circle cx="10" cy="10" r="5.500"/></svg><bdi>0</bdi></div>
     <button class="ic" id="snd" aria-label="الصوت"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="wav" d="M17 9q2 3 0 6M19.500 6.500q4 5.500 0 11"/></svg></button>
     <button class="ic" id="pz" aria-label="إيقاف مؤقت"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
   </div>
@@ -145,6 +166,7 @@ h1,h2{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;line-height:1.05;ma
 <script src="racers.js"></script>
 <script src="planes.js"></script>
 <script src="foes.js"></script>
+<script src="build.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

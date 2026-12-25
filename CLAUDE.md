@@ -27,6 +27,7 @@
 - The heron leads: the player steers it, it picks the drone for each target in its zone and sends it.
 - Left over the base, the heron defends it by itself while the player fights at the front. Its orders are slower then (`guardBeat`): on medium, a player who does nothing must not win the war.
 - The heron carries four heavy missiles, for self defence only. It reloads over the base, one every 10 s.
+- The base wall (`build.js`) stops ground enemies until they break it. Our drones and shells never touch it. Enemy code that hurts the base from the ground must ask `siege` first. A base alone, however strong, must not win a stage.
 - No stage may stall: every enemy must end up within reach (see 'No stalemates' in the tests).
 - All 40 stages stay open (`OPEN = true`) until the owner says otherwise.
 - Old saves in `localStorage` (`drone-swarm`) must keep loading: new fields need a default.
@@ -48,10 +49,12 @@ A feature file adds data (`DR.push`, `Object.assign(EN, ...)`, `DEF.x = ...`, `U
 | `die`, `wreck` | e / e, x, y | an enemy died; `wreck` returns true to replace the default remains |
 | `aim` | e | an enemy shoots at one of ours: return [hit, damage]; nothing = the 30% bag |
 | `armor` | e, x, y | share of the damage from that point that gets through (1 = all) |
+| `siege` | e, damage | a ground enemy is about to hurt the base; return true if something else took the hit |
+| `win`, `lose` | L, stars / L | a stage ended, before the save (add to the text in `#dp`) |
 | `spotters` | | return a list of live aircraft {x, y, r, name, o} |
 | `sights` | vis | push [x0, x1] stretches that are visible |
 | `drawFoe` | e | return true if you drew it |
-| `drawBack`, `drawFront`, `map` | / / X, h | before the fog, after the fog, on the mini map |
+| `drawBase`, `drawBack`, `drawFront`, `map` | / / / X, h | with the base (behind the enemies), before the fog, after the fog, on the mini map |
 | `cards`, `cardsReady`, `tab`, `hud` | group / / k / | bottom bar: groups `air`, `planes`, `guns`, `base` |
 | `click`, `key` | button / code | return true if handled |
 | `tap`, `mapTap` | X, Y, enemy under the finger or null / x | a tap on the field or the mini map, in metres; return true if handled |
