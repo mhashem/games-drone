@@ -25,6 +25,7 @@
 - Every drone can fly into houses by the door or the window. Houses need two or more hammers to open a wall.
 - Bee is for soldiers, hammer for armour, falcon fires rockets from above and then dives.
 - The heron leads: the player steers it, it picks the drone for each target in its zone and sends it.
+- Any drone the player is not flying is led by the nearest aircraft, whoever launched it (`adopt`). It is the player's while selected or on its way to a target they gave it, and for 2.5 s of hovering (`GRACE`). Never in manual mode, never while it is being steered. A tap on it takes it back.
 - Left over the base, the heron defends it by itself while the player fights at the front. Its orders are slower then (`guardBeat`): on medium, a player who does nothing must not win the war.
 - The heron carries four heavy missiles, for self defence only. It reloads over the base, one every 10 s.
 - The base wall (`build.js`) stops ground enemies until they break it. Our drones and shells never touch it. Enemy code that hurts the base from the ground must ask `siege` first. A base alone, however strong, must not win a stage.
