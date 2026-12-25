@@ -28,6 +28,8 @@
 - Left over the base, the heron defends it by itself while the player fights at the front. Its orders are slower then (`guardBeat`): on medium, a player who does nothing must not win the war.
 - The heron carries four heavy missiles, for self defence only. It reloads over the base, one every 10 s.
 - The base wall (`build.js`) stops ground enemies until they break it. Our drones and shells never touch it. Enemy code that hurts the base from the ground must ask `siege` first. A base alone, however strong, must not win a stage.
+- Guided missiles (`missiles.js`) turn at a limited rate and reach a soldier in a house by an open door or window, or through one clean hole in the roof and at most one floor. The house stays up: holes (`h.hole`, `o.gap`) still carry load in `settle()`.
+- Falcon rockets are never guided: they leave along the nose and burst on the first thing they meet. Artillery shells stay plain arcs.
 - No stage may stall: every enemy must end up within reach (see 'No stalemates' in the tests).
 - All 40 stages stay open (`OPEN = true`) until the owner says otherwise.
 - Old saves in `localStorage` (`drone-swarm`) must keep loading: new fields need a default.

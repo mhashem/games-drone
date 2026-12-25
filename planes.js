@@ -48,7 +48,7 @@ plug('coming', e => bombs.reduce((a, b) => a + (b.pn && b.e === e ? b.pow * (e.v
 function pnBest(o) {                                             // the reaper hunts armour; the bayraktar anything on the ground but a lone rifleman
   const [a, b] = span(o); let best = null, top = -1;
   for (const e of ens) {
-    if (e.dead || e.air || !seen(e) || e.st === 'hide' || e.x < a || e.x > b || (o.pn === 'reaper' ? !e.veh : e.kind === 'rifle') || coming(e) >= e.hp) continue;
+    if (e.dead || e.air || !seen(e) || e.st === 'hide' && !(o.pn === 'tb2' && msIn(e)) || e.x < a || e.x > b || (o.pn === 'reaper' ? !e.veh : e.kind === 'rifle') || coming(e) >= e.hp) continue;
     const v = (RANK[e.kind] ?? (e.veh ? 45 : 20)) + (1 - e.x / WORLD) * 40 + (e === o.foe ? 40 : 0) + (e.focus ? 500 : 0); if (v > top) { top = v; best = e; }
   }
   return best;
@@ -63,7 +63,7 @@ function pnArms(o, dt) {
 plug('strike', L => {                                                 // the player tapped L while leading: true if the aircraft's own weapon took it
   const o = act, e = L.e; if (!o?.pn || o.dead || !pnIn(o, e ? e.x : L.x)) return false;
   if (!e) { if (o.hv < 1 || o.tcd > 0) return o.hv > 0; pnFire(o, L, true); return true; }
-  if (!e.veh) return false;
+  if (!e.veh && !msIn(e)) return false;                          // a soldier in a house: in by the door, the window or the roof
   const big = o.hv > 0 && (e.kind === 'boss' || pnTank(e) && ens.some(q => q !== e && pnTank(q) && seen(q) && Math.abs(q.x - e.x) < 7));
   if (!big && o.ms < 1) return false;
   if (o.tcd <= 0) { if (auto) e.focus = true; pnFire(o, {e}, big); } return true;

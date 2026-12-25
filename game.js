@@ -129,9 +129,8 @@ function house(x, floors, shut) {
   }
   const y = h.top * S;
   for (const k of [-1, 1]) {
-    const cx = x + 3.5 * S, pts = [V(0, 0), V(k * 4.4, 0), V(0, 2.1)], b = world.createBody({position: V(cx + k * .01, y + .01)});
-    b.createFixture({shape: new pl.Polygon(pts), density: .7, friction: .8, filterCategoryBits: CELL});
-    const o = {b, h, type: 'roof', k, hp: 240 * tough, max: 240 * tough, w: 4.4, hh: 2.1, fixed: true, t: 0}; b.k = {cell: o}; cells.push(o);
+    const cx = x + 3.5 * S, b = world.createBody({position: V(cx + k * .01, y + .01)});
+    const o = {b, h, type: 'roof', k, hp: 240 * tough, max: 240 * tough, w: 4.4, hh: 2.1, fixed: true, t: 0}; b.k = {cell: o}; cells.push(o); msRoof(o);   // its shape: strips a missile can punch out (missiles.js)
   }
   h.count = cells.filter(c => c.h === h).length;
 }
@@ -153,13 +152,14 @@ function settle(h) {                                             // blocks with 
   while (q.length) {
     const o = q.shift(), sp = best[o.c + ',' + o.r]; if (o.type === 'wood') continue;
     for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1], ...(o.r % 4 === 0 && o.type === 'stone' ? [[0, 3]] : [])]) {   // a window frame carries the slab over it
-      const k = (o.c + dc) + ',' + (o.r + dr), n = h.g[k], v = sp + (dc ? 1 : 0);
+      const k = (o.c + dc) + ',' + (o.r + dr), n = h.g[k] || h.hole?.[k], v = sp + (dc ? n?.type === 'hole' ? 2 : 1 : 0);   // a punched hole still carries, but less far
       if (n && v <= 4 && (best[k] === undefined || v < best[k])) { best[k] = v; q.push(n); }
     }
   }
   for (const k in h.g) if (best[k] === undefined) loosen(h.g[k]);
+  for (const k in h.hole) if (best[k] === undefined) delete h.hole[k];
   for (const o of cells) if (o.h === h && o.type === 'roof' && o.fixed) {
-    let n = 0; for (let c = 0; c < 4; c++) if (h.g[(o.k < 0 ? c : 6 - c) + ',' + (h.top - 1)]) n++;
+    let n = 0; for (let c = 0; c < 4; c++) { const k = (o.k < 0 ? c : 6 - c) + ',' + (h.top - 1); n += h.g[k] ? 1 : h.hole?.[k] ? .5 : 0; }
     if (n < 2) loosen(o);
   }
   h.left = cells.filter(o => o.h === h && o.fixed).length / h.count;
@@ -174,7 +174,7 @@ function ray(x1, y1, x2, y2) {                                   // first standi
 const inHouse = (h, x, y) => x > h.x && x < h.x + 7 * S && y < h.top * S;
 
 /* ---------- blast ---------- */
-function blast(x, y, rad, pow, mine = true, vm = 1) {
+function blast(x, y, rad, pow, mine = true, vm = 1, wall = 1) {   // wall = share of the damage that standing blocks feel
   sfx.boom(rad); if (!calm) shake = Math.min(1, shake + rad * .13);
   const hidden = ens.map(e => { if (e.veh) return false; const q = ray(x, y, e.x, e.y + 1); return q.f < .92; });
   const hit = new Set(), far = (px, py) => Math.hypot(px - x, py - y), fall = d => cl(1.3 - d / rad, 0, 1);
@@ -183,7 +183,7 @@ function blast(x, y, rad, pow, mine = true, vm = 1) {
     if (!f) continue;
     const a = Math.atan2(p.y - y, p.x - x);
     if (o.fixed) {
-      o.hp -= pow * f; if (o.h) hit.add(o.h);
+      o.hp -= pow * f * wall; if (o.h) hit.add(o.h);
       if (o.hp > 0) continue;
       if (o.hp < -70 || o.type === 'wood' || o.type === 'roof') { shatter(o, a, f); continue; }
       loosen(o);
@@ -191,7 +191,7 @@ function blast(x, y, rad, pow, mine = true, vm = 1) {
     const m = o.b.getMass(), k = m * f * (3 + pow * .055);
     o.b.applyLinearImpulse(V(Math.cos(a) * k, Math.sin(a) * k + m * 2 * f), o.b.getWorldCenter(), true); o.b.applyAngularImpulse(rr(-1, 1) * m, true);
   }
-  for (const h of houses) h.back = h.back.filter(b => far(h.x + (b.c + .5) * S, (b.r + .5) * S) > rad * .5 || pow < 100);
+  for (const h of houses) h.back = h.back.filter(b => far(h.x + (b.c + .5) * S, (b.r + .5) * S) > rad * .5 || pow * wall < 100);
   hit.forEach(settle);
   let kills = 0;
   if (mine) ens.slice().forEach((e, i) => {
@@ -361,8 +361,8 @@ function setLock(d, L) {                                         // L: {e} enemy
   d.lock = L; d.way = []; d.steer = false; d.stuck = 0;
   const p = d.b.getPosition(), e = L.e, tx = e ? e.x : L.x, ty = e ? e.y + 1 : L.y;
   const h = e && !e.veh && !e.air ? houses.find(h => inHouse(h, e.x, e.y + 1)) : null;
-  if (d.ammo && p) {                                              // falcon: climb over the target, fire, then dive
-    if (p.y < 10) d.way.push({x: p.x + 1.5, y: 12.6}); d.way.push({x: h ? h.x - 4 : tx - 4, y: 12.6, over: h ? null : e}); d.enter = null; return;
+  if (d.ammo && p) {                                              // falcon: climb to a place with a clear line, aim, fire, then dive
+    msSpot(d, L, h); return;
   }
   const goal = h ? {x: h.x - 2, y: e.y > 1 ? 6 * S : 1.15} : {x: tx, y: ty};
   const block = houses.filter(q => (q.left ?? 1) > .3 && q !== h && q.x < Math.max(p.x, goal.x) && q.x + 8 > Math.min(p.x, goal.x));
@@ -373,9 +373,7 @@ function setLock(d, L) {                                         // L: {e} enemy
   if (h && p.x < h.x) { d.way.push({...goal, slow: 1}); d.enter = h; } else d.enter = null;
 }
 function salvo(d) {
-  const p = d.b.getPosition(), L = d.lock, near = ens.filter(e => !e.dead && !e.air && e !== L?.e && Math.abs(e.x - (L?.e ? L.e.x : L ? L.x : p.x)) < 12).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x));
-  const aim = L ? (L.e ? [L.e, L.e.veh ? L.e : near[0], near[1] || near[0]] : [null, null, null]) : [near[0], near[1] || near[0], near[2] || near[0]];
-  for (let i = 0; i < 3; i++) { const e = aim[i] || L?.e || null; bombs.push({m: 1, life: 3, t: 9, e, gx: L?.x ?? p.x + 5 + i, gy: L?.y ?? .3, x: p.x + (i - 1) * .4, y: p.y - .5, vx: (i - 1) * 7 + 3, vy: -3, rad: d.rad * .75, pow: d.pow * .8, vm: 1.2}); }
+  const L = d.lock; msRockets(d);
   d.ammo = 0; sfx.rocket(); if (L) setLock(d, L);
 }
 const fire = d => { if (d.ammo) salvo(d); else d.crash = true; };   // the button: rockets first, then the drone itself
@@ -385,11 +383,12 @@ function stepDrone(d, dt) {
   if (ask('drone', d, dt)) return;
   let tx = d.tx, ty = d.ty, ram = false;
   if (d.lock?.e?.dead && d.i === 4) { const e = ens.filter(e => Math.abs(e.x - p.x) < 16).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0]; if (e) setLock(d, {e}); }
-  if (d.lock && d.ammo && !d.way.length) salvo(d);
+  if (d.lock && d.ammo && !d.way.length && msAimed(d, dt)) salvo(d);
   const L = d.lock;
   if (L) {
     if (L.e && L.e.dead) { d.lock = null; d.way = []; d.tx = p.x; d.ty = Math.max(p.y, 6); const c = lead(d); if (d.cmd && auto && c && !c.dead) c.think = Math.min(c.think, alone(c) ? guardBeat : .2); else { if (!act || act.dead) { act = d; follow = d; } tip('الهدف راح، نقّيلها هدف جديد', 2); } }
-    else if (d.way.length) { const w = d.way[0]; if (w.over) w.x = w.over.x - 4; tx = w.x; ty = w.y; if (Math.hypot(tx - p.x, ty - p.y) < (w.slow ? .7 : 1.6)) d.way.shift(); }
+    else if (d.way.length) { const w = d.way[0]; if (w.over) w.x = w.over.x + w.dx; tx = w.x; ty = w.y; if (Math.hypot(tx - p.x, ty - p.y) < (w.slow ? .7 : 1.6)) d.way.shift(); }
+    else if (d.ammo) { tx = d.hx ?? p.x; ty = d.hy ?? p.y; }   // the falcon holds its place while it aims
     else { ram = true; const e = L.e; tx = e ? e.x - (e.veh ? 0 : 0) : L.x; ty = e ? e.y + (e.veh ? e.h * .6 : d.enter ? (e.y > 1 ? .55 + S * .55 : 1.1) : 1) : L.y;
       if (d.enter && p.x < d.enter.x + 1) ty = d.way.length ? ty : (e.y > 1 ? 6 * S : 1.15); }
   }
@@ -398,7 +397,7 @@ function stepDrone(d, dt) {
   if (d === act && (keys.x || keys.y)) { dx = keys.x; dy = keys.y; const n = Math.hypot(dx, dy); dx /= n; dy /= n; sp = d.sp; d.lock = null; d.way = []; d.tx = p.x + dx * 2; d.ty = cl(p.y + dy * 2, .6, CEIL); } else { dx /= dist; dy /= dist; }
   const ax = cl((dx * sp - v.x) * 5.5, -52, 52), ay = cl((dy * sp - v.y) * 5.5, -52, 52);
   b.applyForceToCenter(V(ax * m, (ay + 10) * m), true);
-  const tilt = cl(-ax * .012 - v.x * .02, -.65, .65); b.setAngularVelocity((tilt - b.getAngle()) * 11);
+  const tilt = d.i === 4 ? msTilt(d, ax, v) : cl(-ax * .012 - v.x * .02, -.65, .65); b.setAngularVelocity((tilt - b.getAngle()) * 11);
   if (p.y > CEIL + 1) b.setLinearVelocity(V(v.x, Math.min(v.y, 0)));
   if (p.x < 1 && v.x < 0) b.setLinearVelocity(V(0, v.y));
   if (p.x > WORLD && v.x > 0) b.setLinearVelocity(V(0, v.y));
@@ -618,8 +617,8 @@ function step(dt) {
     o.t -= dt; if (o.t <= 0) { kill(o); continue; }
     if (o.type !== 'bit') { const v = o.b.getLinearVelocity(), p = o.b.getPosition(); if (Math.hypot(v.x, v.y) > 4) for (const e of [...ens]) if (!e.air && Math.abs(e.x - p.x) < .9 && Math.abs(e.y + 1 - p.y) < 1.3) hurt(e, e.veh ? 3 : 60, p.x, p.y); }
   }
-  for (const b of [...bombs]) { b.t -= dt; if (!b.m) b.vy -= 14 * dt; const q = ray(b.x, b.y, b.x + b.vx * dt, b.y + b.vy * dt); b.x += b.vx * dt; b.y += b.vy * dt; if (b.m) { b.life -= dt; const e = b.e && !b.e.dead ? b.e : null; if (e) { b.gx = e.x; b.gy = e.y + (e.veh ? e.h * .6 : 1); } const a = Math.atan2(b.gy - b.y, b.gx - b.x); b.vx = lerp(b.vx, Math.cos(a) * 27, .12); b.vy = lerp(b.vy, Math.sin(a) * 27, .12); P('smoke', b.x, b.y, 0, .3, .6, .2); if (Math.hypot(b.gx - b.x, b.gy - b.y) < .7 || b.life < 0) b.y = Math.max(.31, b.y), b.go = 1; }
-    if (b.go || b.y < .3 || q.o || (b.t < 0 && ens.some(e => Math.abs(e.x - b.x) < 1 && Math.abs(e.y + 1 - b.y) < 1.3))) { bombs.splice(bombs.indexOf(b), 1); blast(b.x, Math.max(.3, b.y), b.rad, b.pow, true, b.vm); } }
+  for (const b of [...bombs]) { if (b.m) { msStep(b, dt); continue; } b.t -= dt; b.vy -= 14 * dt; const q = ray(b.x, b.y, b.x + b.vx * dt, b.y + b.vy * dt); b.x += b.vx * dt; b.y += b.vy * dt;
+    if (b.y < .3 || q.o || (b.t < 0 && ens.some(e => Math.abs(e.x - b.x) < 1 && Math.abs(e.y + 1 - b.y) < 1.3))) { bombs.splice(bombs.indexOf(b), 1); blast(b.x, Math.max(.3, b.y), b.rad, b.pow, true, b.vm); } }
   for (const q of [...shots]) {
     q.t -= dt;
     if (q.d) { if (q.d.gone || q.d.dead) { stat.s--; q.d = null; } else { const p = q.d.b.getPosition(), dx = p.x - q.x, dy = p.y - q.y, n = Math.hypot(dx, dy); if (n < q.sp * dt + .4) { shots.splice(shots.indexOf(q), 1); if (q.rocket) blast(q.x, q.y, 1.6, 20, false); damage(q.d, q.rocket ? 5 : q.dmg); continue; } q.vx = dx / n * q.sp; q.vy = dy / n * q.sp; } }
@@ -715,7 +714,7 @@ function drawVeh(e) {
   if (e.hp < e.max) { rect(g, '#00000066', e.x - 1.3, e.h + .75, 2.6, .2); rect(g, '#ff6b35', e.x - 1.3, e.h + .75, 2.6 * e.hp / e.max, .2); }
 }
 function drawCell(o) {
-  const p = o.b.getPosition(), a = Math.min(1, o.t || (o.fixed ? 1 : 0)), h = o.hh / 2, w = o.w / 2; g.save(); g.translate(p.x, p.y); g.rotate(o.b.getAngle()); if (!o.fixed) g.globalAlpha = a;
+  const p = o.b.getPosition(), a = Math.min(1, o.t || (o.fixed ? 1 : 0)), h = o.hh / 2, w = o.w / 2; g.save(); g.translate(p.x, p.y); g.rotate(o.b.getAngle()); if (!o.fixed) g.globalAlpha = a; msClip(o);
   if (o.type === 'roof') { const k = o.k; poly(g, '#c4492f', 0, 0, k * 4.4, 0, 0, 2.1); for (let i = 1; i < 5; i++) { const y = i * .42 - .3; line(g, '#97301f', .07, 0, y, k * 4.4 * (1 - y / 2.1) * .97, y); } line(g, '#e8745a', .16, k * 4.36, .06, 0, 2.08); }
   else if (o.type === 'bit') { rect(g, o.col, -w, -h, o.w, o.hh); rect(g, '#0000002e', -w, -h, o.w, h * .8); }
   else {
@@ -723,7 +722,7 @@ function drawCell(o) {
     if (o.type === 'wood') for (let i = -1; i < 2; i++) line(g, '#6a3f20', .05, i * .3, -h, i * .3, h); else if (o.type === 'stone') { rect(g, '#0000001c', -w, -.04, o.w, .06); rect(g, '#0000001c', (o.v - .5) * .6, 0, .06, h); rect(g, '#0000001c', (.5 - o.v) * .6, -h, .06, h); }
     if (o.hp < o.max * .75) line(g, '#3a2530', .06, -w * .8, h * .7, -.1, .15, .15, -.2, w * .6, -h * .9); if (o.hp < o.max * .4) line(g, '#3a2530', .06, .1, h, 0, .1, -w * .8, -.3);
   }
-  g.restore();
+  msEdge(o); g.restore();
 }
 function drawBase() {
   rnd(g, '#4a3a55', -4, 0, 11, 2.6, .4); poly(g, '#65516f', -4, 2.6, 7, 2.6, 7.4, 2.95, -4, 2.95); rect(g, '#2a1f33', 1, 1.1, 4.4, .55); rect(g, '#ffd166', 1.2, 1.25, 1.3 , .22);
@@ -743,7 +742,7 @@ function draw() {
   rect(g, '#ffffff38', cam - 2, -.04, viewW + 4, .1); for (let k = Math.floor(cam / 1.7) - 1; k < (cam + viewW) / 1.7 + 1; k++) { const x = k * 1.7 + (k * 13 % 7) * .2; disc(g, '#0000001a', x, -.7 - (k * 5 % 9 + 9) % 9 * .28, .3 + (k * 3 % 4 + 4) % 4 * .12, .07); if (k % 2) line(g, theme.gr[1], .06, x, 0, x - .1, .26, x, 0, x + .12, .22); }
   for (const q of scars) { disc(g, '#1d101a66', q.x, -.12, q.r, .2); disc(g, '#1d101a88', q.x, -.12, q.r * .6, .12); }
   drawBase();
-  for (const h of houses) if (on(h.x + 4, 9)) { for (const b of h.back) { rect(g, '#4b3344', h.x + b.c * S - .01, b.r * S - .01, S + .02, S + .02); if (b.r % 4 === 1 && b.c === 3) { rect(g, '#6d4a55', h.x + b.c * S + .15, b.r * S + .1, .85, .95); rect(g, theme.lt ? '#ffd166' : '#93718a', h.x + b.c * S + .24, b.r * S + .2, .67, .75); } } }
+  for (const h of houses) if (on(h.x + 4, 9)) { for (const b of h.back) { rect(g, '#4b3344', h.x + b.c * S - .01, b.r * S - .01, S + .02, S + .02); if (b.r % 4 === 1 && b.c === 3) { rect(g, '#6d4a55', h.x + b.c * S + .15, b.r * S + .1, .85, .95); rect(g, theme.lt ? '#ffd166' : '#93718a', h.x + b.c * S + .24, b.r * S + .2, .67, .75); } } msBack(h); }
   for (const h of houses) if (on(h.x + 4, 9)) for (const c of [0, 6]) if (h.g[c + ',2']) { rect(g, '#7a5a4c', h.x + c * S, 0, .14, 2 * S); rect(g, '#7a5a4c', h.x + (c + 1) * S - .14, 0, .14, 2 * S); if (h.g[c + ',4'] && h.g[c + ',7']) for (const q of [0, S - .14]) rect(g, '#7a5a4c', h.x + c * S + q, 5 * S, .14, 2 * S); }
   const fade = e => cl((e.seen - now) / .5, 0, 1);
   for (const e of ens) if (!e.veh && seen(e) && on(e.x, 5)) { g.globalAlpha = fade(e); e.air ? 0 : drawSoldier(e); g.globalAlpha = 1; }
@@ -755,10 +754,10 @@ function draw() {
   for (const d of drones) {
     const p = d.b.getPosition(), v = d.b.getLinearVelocity();
     if (!d.dead) { disc(g, '#00000024', p.x, 0, DR[d.i].hw * 1.1, .09); if (d.lock && !calm) { const L = d.lock, x = L.e ? L.e.x : L.x, y = L.e ? L.e.y + 1 : L.y; mark(x, y, L.e?.veh ? 1.9 : 1.05, DR[d.i].c); } if (d === act) { g.setLineDash([.25, .25]); g.strokeStyle = '#fff6e6aa'; g.lineWidth = .06; g.beginPath(); g.ellipse(p.x, p.y, DR[d.i].hw + .75, DR[d.i].hw + .75, 0, 0, 6.29); g.stroke(); g.setLineDash([]); } }
-    g.save(); g.translate(p.x, p.y); g.rotate(d.b.getAngle()); if (v.x < -2) g.scale(-1, 1); if (d.i === 3) g.globalAlpha = .82; drawDrone(g, d.i, gen(), d.t, d.flash > 0, d.ammo); g.restore();
+    g.save(); g.translate(p.x, p.y); g.rotate(d.b.getAngle()); if (d.i === 4 ? d.face < 0 : v.x < -2) g.scale(-1, 1); if (d.i === 3) g.globalAlpha = .82; drawDrone(g, d.i, gen(), d.t, d.flash > 0, d.ammo); g.restore();
     if (!d.dead && d.hp < d.max) { rect(g, '#00000066', p.x - .7, p.y + 1.15, 1.4, .14); rect(g, '#5ce0c0', p.x - .7, p.y + 1.15, 1.4 * Math.max(0, d.hp / d.max), .14); }
   }
-  for (const b of bombs) { if (b.draw) { b.draw(b); continue; } if (b.m) { const n = Math.hypot(b.vx, b.vy) || 1, u = b.vx / n, w = b.vy / n; line(g, '#fff6e6', .2 * (b.big || 1), b.x - u * .7, b.y - w * .7, b.x, b.y); line(g, '#ff5d8f', .2 * (b.big || 1), b.x - u * .1, b.y - w * .1, b.x, b.y); disc(g, '#ffb347', b.x - u, b.y - w, .24); continue; } disc(g, '#2b2433', b.x, b.y, .22); disc(g, '#5ce0c0', b.x, b.y + .05, .1); }
+  for (const b of bombs) { if (b.draw) { b.draw(b); continue; } if (b.m) { msDraw(b); continue; } disc(g, '#2b2433', b.x, b.y, .22); disc(g, '#5ce0c0', b.x, b.y + .05, .1); }
   for (const q of shots) { const n = q.sp, l = q.rocket ? .8 : 1.5; line(g, q.rocket ? '#3a4a33' : q.mine ? '#8ff5dc' : '#ffe9a3', q.rocket ? .2 : .07, q.x - q.vx / n * l, q.y - q.vy / n * l, q.x, q.y); if (q.rocket) disc(g, '#ffb347', q.x - q.vx / n, q.y - q.vy / n, .22); }
   for (const p of parts) {
     if (!on(p.x, 6)) continue; const k = p.t / p.T;
