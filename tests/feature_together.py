@@ -77,6 +77,11 @@ async def test(pg, page, E, ok):
         q = await page(w, h, has_touch=bool(touch), is_mobile=bool(touch)); await q.evaluate(HELP); bad = []
         for L in (21, 31, 40):
             await q.evaluate("L=>{tgF(L,{m:12345,wall:1,gun:2,shop:3});T.G.base=60;T.G.s.act;T.G.scout(40);T.run(3);T.G.hud()}", L)
+            if touch:                                            # a phone: three trays, and the shop (phone.js)
+                import __main__ as M
+                await q.evaluate("()=>{T.G.bd.now.m=1234;T.G.hud()}")
+                for t in ('air', 'planes', 'guns'): await q.tap(f'[data-tab={t}]'); await q.wait_for_timeout(200); bad += [[L, t, x] for x in await q.evaluate(M.PHFIT)]
+                await q.tap('#phG'); bad += [[L, 'shop', x] for x in await q.evaluate(M.PHFIT)]; await q.tap('#phX'); continue
             for t in ('air', 'planes', 'guns', 'base'):
                 await (q.tap if touch else q.click)(f'[data-tab={t}]'); await q.wait_for_timeout(60)
                 bad += [[L, t, x] for x in await q.evaluate('''t=>{const G=T.G,out=[],R=e=>e.getBoundingClientRect(),vis=e=>e.offsetWidth>0,name=e=>e.id||e.dataset.tab||e.textContent.trim().slice(0,12);if(G.bar!==t)out.push('tab '+G.bar);

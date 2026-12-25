@@ -5,7 +5,7 @@
     python3 tests/test_game.py only=air    # one feature file, tests/feature_air.py
     python3 tests/test_game.py quick      # skips the full playthroughs
 """
-import asyncio, functools, glob, http.server, json, os, sys, threading
+import asyncio, functools, glob, http.server, json, os, re, sys, threading
 from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -33,6 +33,32 @@ const foe=(k,x,o={})=>{G.spawn(k);const e=G.s.ens[G.s.ens.length-1];Object.assig
 const bare=()=>{G.s.houses.length=0;[...G.s.cells].forEach(c=>G.kill(c))};
 return {G,clear,run,field,foe,bare}})()'''
 PLAY = open(os.path.join(ROOT, 'tests', 'bot.js')).read()   # the players, shared with tests/sim.js
+# Phones (up to 560 px wide or 480 high, phone.js): the cards are in trays that a button of the dock opens, and what can be bought is in the shop behind the gold.
+async def reach(q, sel):
+    """Bring a card or a tab on the screen the way a player does. Returns what to tap. On larger screens nothing is in the way."""
+    k = await q.evaluate("""s=>{const G=__game;if(!G.phone())return '';const m=/data-(?:bd|sh)="?(\\w+)/.exec(s),t=/data-tab="?(\\w+)/.exec(s);if(m&&m[1]!=='esc')return 'buy '+m[1];
+      const g=t?t[1]:document.querySelector('#bot '+s)?.closest('.grp')?.dataset.g;return g&&!(G.phOn&&G.bar===g)?'tray '+g:t?'open':''}""", sel)
+    if k.startswith('tray'): await q.tap(f'[data-tab={k[5:]}]') if await q.evaluate('navigator.maxTouchPoints>0') else await q.click(f'[data-tab={k[5:]}]')
+    if k.startswith('buy'):
+        if not await q.evaluate('__game.phOpen'): await q.click('#phG')
+        await q.click('[data-part=%s]' % ('base' if await q.evaluate("k=>k in __game.BDI", k[4:]) else 'air' if re.match(r'd\d', k[4:]) else 'planes')); return f'[data-buy={k[4:]}]'
+    return sel
+async def shut(q):
+    if await q.evaluate('__game.phOpen'): await q.click('#phX')
+# everything that is on the screen of a phone right now: top row, dock, and the open tray or the shop. Returns what is wrong
+PHFIT = '''()=>{const G=__game,out=[],R=e=>e.getBoundingClientRect(),vis=e=>e.offsetWidth>0,name=e=>e.id||e.dataset.tab||e.dataset.buy||e.dataset.part||e.dataset.gu||e.dataset.i||e.textContent.trim().slice(0,12);G.hud();
+  const hit=(l,why)=>{for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){const a=R(l[i]),b=R(l[j]);if(a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1)out.push(why+' '+name(l[i])+' '+name(l[j]))}};
+  const inside=(e,a,q)=>{for(const x of e.querySelectorAll(q)){const r=R(x);if(r.width&&(r.left<a.left-1||r.right>a.right+1||r.top<a.top-1||r.bottom>a.bottom+1))out.push('cut '+name(e)+' '+(x.textContent||x.className||x.parentNode.className))}};
+  const screen=(e,min)=>{const r=R(e);if(r.left<-1||r.right>innerWidth+1||r.top<-1||r.bottom>innerHeight+1)out.push('out '+name(e));if(r.width<min||r.height<min)out.push('small '+name(e)+' '+Math.round(r.width)+'x'+Math.round(r.height))};
+  if(G.phOpen){const l=[...document.querySelectorAll('#phO button')];for(const e of l){e.scrollIntoView({block:'nearest'});screen(e,44);if(e.scrollWidth>e.clientWidth+2)out.push('text '+name(e));if(e.dataset.buy){inside(e,R(e),'b,.g,.p,.lv i,canvas');hit([...e.children],'over in '+name(e)+':')}}hit(l.filter(e=>!e.dataset.buy),'over');hit(l.filter(e=>e.dataset.buy),'over');return out}
+  const top=[...document.querySelectorAll('#top>*')].filter(vis),dock=[...document.querySelectorAll('#tabs button')].filter(vis),g=innerHeight-G.scale.band*G.scale.s;
+  top.forEach(e=>screen(e,32));dock.forEach(e=>{screen(e,40);if(e.scrollWidth>e.clientWidth+9)out.push('text '+name(e))});hit([...top,...dock],'over');
+  for(const e of dock){const r=R(e);if(r.top<g&&g-r.bottom<2.2*G.scale.s)out.push('ground or soldiers hidden by '+name(e))}
+  const m=document.getElementById('map'),c=document.getElementById('bdGold');if(m.offsetWidth<60||m.offsetHeight<36)out.push('map');if(!vis(c)||c.scrollWidth>c.clientWidth+1||c.textContent.trim()!==String(G.bd.now.m))out.push('gold');
+  if(G.phOn){const q=document.querySelector('#row .grp:not([hidden])'),l=[...q.querySelectorAll('.card')],t=R(document.getElementById('row'));if(!l.length)out.push('empty');screen(document.getElementById('row'),40);hit(l,'over');if(new Set(l.map(e=>Math.round((R(e).bottom)/9))).size>1&&l.length<2)out.push('rows');
+    hit([document.getElementById('row'),...top,...dock],'tray over');for(const e of l){e.scrollIntoView({block:'nearest',inline:'center'});screen(e,60);const r=R(e);if(r.left<t.left||r.right>t.right)out.push('card out of the tray '+name(e));inside(e,r,'.nm,em,.km,.shs b,.rk svg,.pm b,.ms b,.fl b');const n=e.querySelector('.nm'),k=e.querySelector('em');if(k&&vis(k)&&R(k).bottom>R(n).top+1)out.push('label on name '+name(e));const w=e.querySelector('.rk:not([hidden]) svg');if(w&&R(w).width&&vis(k)&&R(w).right>R(k).left+1)out.push('crown on label '+name(e))}
+    q.scrollLeft=0;const more=q.scrollWidth-q.clientWidth>4;q.dispatchEvent(new Event('scroll'));if(q.classList.contains('mz')!==more||q.classList.contains('ma'))out.push('no hint that there is more')}
+  return out}'''
 async def main(quick):
     async with async_playwright() as p:
         b = await p.chromium.launch(); errs = []
@@ -194,7 +220,7 @@ async def main(quick):
                 q = await page(w, h, has_touch=bool(touch), is_mobile=bool(touch)); bad = []
                 CHECK = '''sel=>[...document.querySelectorAll(sel)].filter(e=>e.offsetParent!==null||getComputedStyle(e).position==='fixed').filter(e=>{const r=e.getBoundingClientRect();return r.left<-1||r.right>innerWidth+1||e.scrollWidth>e.clientWidth+2&&e.tagName==='BUTTON'}).map(e=>e.id||e.textContent.slice(0,14))'''
                 bad += await q.evaluate(CHECK, '#menu button,#menu h1'); await q.evaluate('__game.stages()'); bad += await q.evaluate(CHECK, '#stg button')
-                await q.evaluate('()=>{T.field(8,1,true);T.run(200);__game.draw()}'); await q.wait_for_timeout(250); bad += await q.evaluate(CHECK, '#top>*,#bot button'); 
+                await q.evaluate('()=>{T.field(8,1,true);T.run(200);__game.draw()}'); await reach(q, '#her'); await q.wait_for_timeout(250); bad += await q.evaluate(CHECK, '#top>*,#bot button'); 
                 bad += await q.evaluate("()=>{const c=document.querySelector('#her').getBoundingClientRect(),b=[...document.querySelectorAll('#her .ms b')].map(e=>e.getBoundingClientRect());return b.length===4&&b.every(r=>r.width>=3&&r.height>=8&&r.left>=c.left&&r.right<=c.right&&r.top>=c.top&&r.bottom<=c.bottom)?[]:['missile pips']}")
                 small = await q.evaluate("[...document.querySelectorAll('#bot button,#top button')].filter(e=>e.offsetWidth&&(e.offsetWidth<40||e.offsetHeight<40)).length")
                 if not await q.evaluate("(()=>{const e=document.querySelector('#her em'),a=e.getBoundingClientRect(),b=e.parentNode.getBoundingClientRect();return e.textContent==='حماية'&&a.left>=b.left&&a.right<=b.right&&a.width>15&&parseFloat(getComputedStyle(e).fontSize)>=11})()"): bad.append('guard label')
@@ -204,13 +230,13 @@ async def main(quick):
                 ok(f'{w}x{h}: nothing cut off, buttons easy to tap', not bad and not small, bad); await q.context.close()
 
         if not only:
-            # iPhone 13 Pro inside the Claude app, with the home bar: the cards must never cover the ground (owner's screenshots, 26 Dec 2026)
+            # iPhone 13 Pro inside the Claude app, with the home bar: the controls must never cover the ground (owner's screenshots, 26 Dec 2026)
             for w, h, ins in ((390, 743, 34), (750, 312, 21), (1000, 560, 0)):
                 c = await b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True); q = await c.new_page()
                 await (await c.new_cdp_session(q)).send('Emulation.setSafeAreaInsetsOverride', {'insets': {'bottom': ins, 'bottomMax': ins}})
                 await q.goto(URL, wait_until='domcontentloaded'); await q.wait_for_function('self.__game')
-                r = await q.evaluate("[1,6,20,21,31,40].map(L=>{__game.start(L);const S=__game.scale;return Math.round(document.querySelector('#row').parentNode.firstElementChild.getBoundingClientRect().top-(innerHeight-S.band*S.s))})")
-                ok(f'{w}x{h} with a home bar of {ins}: the ground is above the cards', min(r) >= 0, r); await c.close()
+                r = await q.evaluate("[1,6,20,21,31,40].map(L=>{__game.start(L);const S=__game.scale;const g=innerHeight-S.band*S.s;return Math.round(Math.min(...[...document.querySelectorAll(__game.phone()?'#tabs button':'#tabs')].filter(e=>e.offsetWidth).map(e=>{const r=e.getBoundingClientRect();return Math.max(r.top-g,__game.phone()?g-r.bottom:-1e9)})))})")
+                ok(f'{w}x{h} with a home bar of {ins}: no control covers the ground', min(r) >= 0, r); await c.close()
         for f in sorted(glob.glob(os.path.join(ROOT, 'tests', 'feature_*.py'))):
             name = os.path.basename(f)[8:-3]
             if only and only != name: continue

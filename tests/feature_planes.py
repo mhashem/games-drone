@@ -117,15 +117,16 @@ async def test(pg, page, E, ok):
     r = await E('''()=>{const s=JSON.stringify(T.G.pack());return !/reaper|tb2|pn/.test(s)}'''); ok('nothing new in the save', r)
 
     print(' Layouts')
+    import __main__ as M
     for w, h in [(360, 640), (390, 780), (667, 375), (844, 390), (1000, 560)]:
         t = w != 1000; q = await page(w, h, has_touch=t, is_mobile=t); await q.evaluate(HELP); bad = []
         for L in (21, 31):
-            await q.evaluate('''L=>{pnField(L,true);const ks=Object.keys(T.G.pnF);T.G.scout(30);ks.forEach(k=>pnPut(k,30));T.G.tab('planes');T.run(120);T.G.view(30);T.G.hud();T.G.draw()}''', L)
+            await q.evaluate('''L=>{pnField(L,true);const ks=Object.keys(T.G.pnF);T.G.scout(30);ks.forEach(k=>pnPut(k,30));T.G.tab('planes');if(T.G.phone())T.G.phShow(true);T.run(120);T.G.view(30);T.G.hud();T.G.draw()}''', L)
             bad += await q.evaluate('''()=>{const b=[],R=e=>e.getBoundingClientRect(),vis=e=>e.offsetWidth>0;for(const e of [...document.querySelectorAll('#bot button,#top button')].filter(vis)){const r=R(e);if(r.left<-1||r.right>innerWidth+1||r.bottom>innerHeight+1||r.width<40||r.height<40||(e.scrollWidth>e.clientWidth+2))b.push((e.id||e.textContent)+' '+Math.round(r.width)+'x'+Math.round(r.height))}
               for(const c of document.querySelectorAll('[data-pn]')){const a=R(c);for(const e of c.querySelectorAll('em,.nm,.pm b')){const r=R(e);if(r.width<3.5||r.left<a.left-.5||r.right>a.right+.5||r.top<a.top||r.bottom>a.bottom+.5)b.push(c.id+' '+(e.className||e.tagName))}const p=R(c.querySelector('.pm')),m=R(c.querySelector('em'));if(p.top<m.bottom-1)b.push(c.id+' pips under label')}
               for(const o of T.G.flyers()){const y=pnXY(o.x,o.y+1)[1];if(y<20)b.push((o.pn||'heron')+' above the screen '+Math.round(y))}return b}''')
             for k in ['reaper'] + ['tb2'] * (L > 30):
-                await (q.tap if t else q.click)(f'#pn{k}'); await q.wait_for_timeout(60)
+                await M.reach(q, f'#pn{k}'); await (q.tap if t else q.click)(f'#pn{k}'); await q.wait_for_timeout(60)
                 if not await q.evaluate(f"T.G.s.act===T.G.pnF.{k}.o||T.G.pnF.{k}.o.tx===T.G.PN.{k}.home"): bad.append('tap ' + k)
             await q.evaluate("()=>{const t=document.getElementById('tip');t.hidden=false;t.textContent=T.G.PN.reaper.tip}"); bad += await q.evaluate("(()=>{const r=document.getElementById('tip').getBoundingClientRect();return r.left<0||r.right>innerWidth?['tip']:innerWidth>560&&r.left<innerWidth/2+60&&r.right>innerWidth/2-60?['tip over the aircraft']:[]})()")
         ok(f'{w}x{h}: nothing cut off, aircraft on screen, cards easy to tap', not bad, bad); await q.context.close()

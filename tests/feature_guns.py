@@ -127,11 +127,13 @@ async def test(pg, page, E, ok):
     for w, h, touch in [(360, 640, 1), (390, 780, 1), (667, 375, 1), (844, 390, 1), (1000, 560, 0)]:
         q = await page(w, h, has_touch=bool(touch), is_mobile=bool(touch)); await q.evaluate(SETUP)
         await q.evaluate("()=>{guField(31,50);guStill('tank',50,{hp:1e9})}"); await (q.tap if touch else q.click)('[data-tab=guns]'); await (q.tap if touch else q.click)('[data-gu="2"]'); await q.wait_for_timeout(150)
+        if touch: await q.tap('[data-tab=guns]'); await q.wait_for_timeout(200)   # a phone: the choice closed the tray; open it again to look at the cards. The gun stays armed
         bad = await q.evaluate('''()=>{const bad=[],R=e=>e.getBoundingClientRect(),vis=[...document.querySelectorAll('#bot button,#top>*')].filter(e=>e.offsetWidth);
           for(const e of vis){const r=R(e);if(r.left<-1||r.right>innerWidth+1||r.top<-1||r.bottom>innerHeight+1||(e.tagName==='BUTTON'&&(r.width<40||r.height<40||e.scrollWidth>e.clientWidth+2)))bad.push(e.textContent.slice(0,14))}
           const c=[...document.querySelectorAll('[data-gu]')];if(c.length!==3)bad.push('cards');
           for(const b of c){const a=R(b),k=[...b.querySelectorAll('.km,em,.nm')].map(R);if(k.some(r=>r.left<a.left||r.right>a.right||r.top<a.top||r.bottom>a.bottom))bad.push('text out of card');if(k[0].right>k[1].left&&k[1].right>k[0].left)bad.push('range over count')}
           if(__game.guArmed!==2)bad.push('arm');const s=__game.scale.s;if((-1.4+1)*s<-20)bad.push('gun off screen');return bad}''')
+        if touch: await q.tap('[data-tab=guns]')                   # the same button closes the tray
         await q.evaluate('__game.view(50)'); await q.wait_for_timeout(60); p = await q.evaluate('guXY(__game.s.ens[0].x,1)'); await (q.touchscreen.tap(*p) if touch else q.mouse.click(*p)); n = await q.evaluate('__game.guShells().length')
         ok(f'{w}x{h}: guns tab fits, tap and fire works', not bad and n == 1, [bad, n]); await q.context.close()
 

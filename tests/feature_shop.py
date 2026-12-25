@@ -108,6 +108,12 @@ async def test(pg, page, E, ok):
         for L in (1, 5, 6, 8, 20, 21, 25, 31, 40):
             for own in (0, 1):
                 await q.evaluate("([L,o])=>{const G=shF(L,o?{d:[5,4,3,5,5,5,5,5],a:[3,3,3],x:[L>5,L>24,L>30]}:{},12345);if(G.bdHas('wall'))G.bd.now.wall=o*3;for(const k of ['her',...Object.keys(G.pnF)])shPut(k,30);G.scout(31);T.run(3);G.hud();G.draw()}", [L, own])
+                if touch:                                        # a phone: trays and the shop (phone.js)
+                    for t in await q.evaluate("[...document.querySelectorAll('[data-tab]')].map(b=>b.dataset.tab)"):
+                        await q.tap(f'[data-tab={t}]'); await q.wait_for_timeout(200); bad += [[L, own, t, x] for x in await q.evaluate(__main__.PHFIT)]
+                    await q.tap('#phG')
+                    for t in ('base', 'air', 'planes'): await q.tap(f'[data-part={t}]'); bad += [[L, own, 'shop ' + t, x] for x in await q.evaluate(__main__.PHFIT)]
+                    await q.tap('#phX'); continue
                 for t in await q.evaluate("[...document.querySelectorAll('[data-tab]')].map(b=>b.dataset.tab)"):
                     await (q.tap if touch else q.click)(f'[data-tab={t}]'); await q.wait_for_timeout(30)
                     bad += [[L, own, t, x] for x in await q.evaluate('''t=>{const out=[],G=T.G,R=e=>e.getBoundingClientRect(),vis=e=>e.offsetWidth>0,name=e=>e.id||e.dataset.tab||e.dataset.sh||e.dataset.bd||e.dataset.i||'?';if(G.bar!==t)out.push('tab '+G.bar);G.hud();
@@ -117,10 +123,12 @@ async def test(pg, page, E, ok):
                         const n=e.querySelector('.nm'),p=e.querySelector('.bdp');if(n&&p&&R(n).bottom>R(p).top+3)out.push('overlap '+name(e));const k=e.querySelector('.rk svg'),m=e.querySelector('em');if(k&&m&&vis(m)&&R(k).width&&R(k).right>R(m).left+1&&R(k).top<R(m).bottom-2)out.push('crown on label '+name(e))}
                       for(const l of [top,bot])for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){const a=R(l[i]),b=R(l[j]);if(a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-4)out.push('over '+name(l[i])+' '+name(l[j]))}
                       const g=innerHeight-G.scale.band*G.scale.s,T0=R(document.getElementById('tabs')).top;if(T0<g-3)out.push('ground hidden '+Math.round(T0-g));return out}''', t)]
-        await q.evaluate("()=>{shF(8,{},5000);T.G.tab('up');T.G.hud()}"); f = q.tap if touch else q.click; await f('[data-sh=d1]'); await f('[data-tab=planes]'); await f('[data-sh=her2]'); await f('#pnher2')
+        await q.evaluate("()=>{shF(8,{},5000);T.G.tab('up');T.G.hud()}"); f = q.tap if touch else q.click; await f(await __main__.reach(q, '[data-sh=d1]'))
+        if not touch: await f('[data-tab=planes]')
+        await f(await __main__.reach(q, '[data-sh=her2]')); await __main__.shut(q); await __main__.reach(q, '#pnher2'); await f('#pnher2')
         if await q.evaluate('[T.G.sh.now.d[1],T.G.sh.now.x[0],T.G.s.act===T.G.pnF.her2.o].join()') != '1,1,true': bad.append('taps')
-        await f('[data-tab=air]')
+        await (__main__.reach(q, '#her') if touch else f('[data-tab=air]')); await q.wait_for_timeout(50)
         if not await q.evaluate("document.getElementById('her').offsetWidth>0"): bad.append('heron card')
         ok(f'{w}x{h}: every tab at nine stages, empty and full, fits and can be tapped', not bad, bad[:8]); await q.context.close()
-    q = await page(390, 780); await ready(q); await q.evaluate("()=>{shF(8)}"); await q.set_viewport_size(dict(width=780, height=390)); await q.wait_for_timeout(80)
-    r = await q.evaluate("()=>{const a=document.getElementById('tabs').getBoundingClientRect(),b=document.getElementById('row').getBoundingClientRect();return [Math.abs(a.bottom-b.bottom)<14,a.top>innerHeight-100]}"); ok('turning the phone in stages 1 to 20 puts the tabs beside the cards', r == [True, True], r); await q.context.close()
+    q = await page(600, 780); await ready(q); await q.evaluate("()=>{shF(8)}"); await q.set_viewport_size(dict(width=780, height=600)); await q.wait_for_timeout(80)
+    r = await q.evaluate("()=>{const a=document.getElementById('tabs').getBoundingClientRect(),b=document.getElementById('row').getBoundingClientRect();return [Math.abs(a.bottom-b.bottom)<14,a.top>innerHeight-100]}"); ok('turning a small tablet in stages 1 to 20: the tabs are beside the cards', r == [True, True], r); await q.context.close()

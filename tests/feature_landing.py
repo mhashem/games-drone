@@ -78,16 +78,17 @@ async def test(pg, page, E, ok):
     r = await E('''()=>{const G=T.G,[h,o,b]=ld.go(31,['her','reaper','tb2']);[h,o,b].forEach(ld.spend);T.run(1200,()=>[h,o,b].filter(q=>q.ld?.m==='down').length===2);const w=[h,o,b].find(q=>q.ld.m==='wait');T.G.ldUp(w);G.wing=false;T.run(60);return [w.ld,w.y>9]}'''); ok('called off while waiting it just flies on', r == [None, True], r)
 
     print(' By hand')
+    import __main__ as M
     for sz in [(360, 640), (390, 780), (667, 375), (844, 390), (1000, 560)]:
         q = await page(*sz); F = q.evaluate; await F(PRE)
         for L in (1, 20, 21, 40):
             k = 'her' if L < 21 else 'reaper'
             await F("([L,k])=>{const o=ld.go(L,[k],{wing:false,x:40});ld.far();ld.hurt(o,.5);T.G.cards();T.G.tab(L>20?'planes':'air');T.G.hud();window.ldO=o}", [L, k])
-            hid = await q.locator('#ldB').is_hidden(); await q.click(f'#{"her" if k == "her" else "pnreaper"}'); await q.wait_for_function('!document.getElementById("ldB").hidden')
+            hid = await q.locator('#ldB').is_hidden(); await M.reach(q, '#her' if k == 'her' else '#pnreaper'); await q.click(f'#{"her" if k == "her" else "pnreaper"}'); await q.wait_for_function('!document.getElementById("ldB").hidden')
             r = await F('''()=>{const f=b=>{const r=b.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]},a=f(ldB),W=innerWidth,H=innerHeight,over=[...document.querySelectorAll('#hud button,#map,#hud .chip')].filter(b=>b!==ldB&&b.offsetWidth).filter(b=>{const q=f(b);return q[0]<a[2]&&q[2]>a[0]&&q[1]<a[3]&&q[3]>a[1]}).map(b=>b.id||b.className),q=T.G.scale;
-              const g=H-q.band*q.s,p=ldB.querySelector('span');return {w:a[2]-a[0],h:a[3]-a[1],inside:a[0]>=0&&a[1]>=0&&a[2]<=W&&a[3]<=H,over,clear:(g-a[3])/q.s,text:p.textContent,fits:p.offsetWidth<=ldB.clientWidth,side:document.documentElement.scrollWidth<=W}}''')
-            good = hid and r['w'] >= 40 and r['h'] >= 40 and r['inside'] and not r['over'] and r['clear'] > 2.2 and r['fits'] and r['side'] and r['text'] == 'هبوط'
-            await q.click('#ldB'); a = await F("ldO.ld?.m??'fly'"); await F("ld.to(ldO,'down')"); await q.wait_for_timeout(130)
+              const g=H-q.band*q.s,p=ldB.querySelector('span');return {under:a[1]>=g,w:a[2]-a[0],h:a[3]-a[1],inside:a[0]>=0&&a[1]>=0&&a[2]<=W&&a[3]<=H,over,clear:(g-a[3])/q.s,text:p.textContent,fits:p.offsetWidth<=ldB.clientWidth,side:document.documentElement.scrollWidth<=W}}''')
+            good = hid and r['w'] >= 40 and r['h'] >= 40 and r['inside'] and not r['over'] and (r['clear'] > 2.2 or r['under']) and r['fits'] and r['side'] and r['text'] == 'هبوط'
+            await q.click('#ldB'); a = await F("ldO.ld?.m??'fly'"); await F("ld.to(ldO,'down')"); await M.reach(q, '#her' if k == 'her' else '#pnreaper'); await q.wait_for_timeout(230)
             t = await F('''()=>{const c=document.getElementById(ldO.pn?'pn'+ldO.pn:'her'),e=c.querySelector('em'),f=b=>b.getBoundingClientRect(),i=f(e),o=f(c);return [e.textContent,i.left>=o.left-1&&i.right<=o.right+1&&e.scrollWidth<=e.clientWidth+1&&i.height<26,ldB.textContent,T.G.s.act===ldO,Math.round(T.G.s.cam*s0(ldO))]}'''.replace('Math.round(T.G.s.cam*s0(ldO))', "(ldO.x-T.G.s.cam)/T.G.scale.viewW"))
             await F("()=>{T.run(200,()=>ldO.ld?.m!=='down')}"); t[4] = await F("(ldO.x-T.G.s.cam)/T.G.scale.viewW")
             await q.click('#ldB'); u = await F("()=>[T.G.s.act===ldO,ldO.ld?.m]")

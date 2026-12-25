@@ -110,6 +110,15 @@ async def test(pg, page, E, ok):
     r = await E('''()=>{for(const w of [1,2,3])for(const h of [1,.6,.3,.1,0]){bdField(25,{wall:w,gun:w,shop:w,art:w,dome:w});T.G.bdHp=T.G.bd.max*h;T.G.view(12);T.run(1);T.G.draw();T.G.hud();const m=document.getElementById('cv').getContext('2d').getTransform();if(m.b||m.c||m.a!==m.d)return false}return true}'''); ok('every level and every state of the wall draws', r)
     for w, h, touch in [(360, 640, 1), (390, 780, 1), (667, 375, 1), (844, 390, 1), (1000, 560, 0)]:
         q = await page(w, h, has_touch=bool(touch), is_mobile=bool(touch)); await ready(q); bad = []
+        if touch:                                                # a phone: the same goods are in the shop behind the gold (phone.js)
+            import __main__ as M
+            for state in ["{m:0}", "{m:1234,wall:1,gun:1,shop:2,art:1,dome:2}", "{m:900,wall:3,gun:3,shop:3,art:3,dome:3}"]:
+                await q.evaluate("()=>{bdField(26,%s);T.G.base=60;if(T.G.bd.max)T.G.bdHp=T.G.bd.max*.5;T.G.hud();T.G.draw()}" % state); bad += await q.evaluate(M.PHFIT); await M.reach(q, '[data-bd=wall]'); bad += await q.evaluate(M.PHFIT)
+                if await q.locator('#phL2 [data-buy]').count() != 6: bad.append('goods')
+                await M.shut(q)
+            await q.evaluate("()=>{bdField(26,{m:900});T.G.hud()}"); await q.tap(await M.reach(q, '[data-bd=wall]')); await q.tap(await M.reach(q, '[data-bd=gun]'))
+            if await q.evaluate('[__game.bd.now.wall,__game.bd.now.gun,__game.bd.now.m].join()') != '1,1,400': bad.append('touch')
+            ok(f'{w}x{h}: shop, goods and coin fit and can be tapped', not bad, bad[:6]); await q.context.close(); continue
         for state in ["{m:0}", "{m:12345,wall:1,gun:1,shop:2,art:1,dome:2}", "{m:900,wall:3,gun:3,shop:3,art:3,dome:3}"]:
             await q.evaluate("()=>{bdField(26,%s);T.G.base=60;if(T.G.bd.max)T.G.bdHp=T.G.bd.max*.5;T.G.tab('base');T.G.hud();T.G.draw()}" % state); await q.wait_for_timeout(120)
             bad += await q.evaluate('''()=>{const out=[],vis=e=>e.offsetWidth>0;
@@ -120,12 +129,9 @@ async def test(pg, page, E, ok):
               for(const id of ['bdGold','lv']){const e=document.getElementById(id);if(e.scrollWidth>e.clientWidth+1)out.push('text '+id)}
               if(document.getElementById('map').offsetWidth<60)out.push('map '+document.getElementById('map').offsetWidth);
               const rows=new Set([...document.querySelectorAll('[data-bd]')].map(e=>Math.round(e.getBoundingClientRect().top/8)));if(rows.size>(innerWidth>560?1:2))out.push('rows');return out}''')
-        if touch:
-            await q.evaluate("()=>{bdField(26,{m:900});T.G.tab('base');T.G.hud()}"); await q.tap('[data-bd=wall]'); await q.tap('[data-bd=gun]')
-            if await q.evaluate('[__game.bd.now.wall,__game.bd.now.gun,__game.bd.now.m].join()') != '1,1,400': bad.append('touch')
         ok(f'{w}x{h}: tab, cards and coin fit and can be tapped', not bad, bad[:6]); await q.context.close()
     q = await page(390, 780, reduced_motion='reduce'); await ready(q)
-    r = await q.evaluate('''()=>{bdField(26,{m:900});T.G.tab('base');T.G.hud();T.G.bdBuy('wall');T.G.draw();return getComputedStyle(bdCard('wall')).animationName}'''); ok('no animation when the device asks for less motion', r == 'none', r); await q.context.close()
+    r = await q.evaluate('''()=>{bdField(26,{m:900});T.G.tab('base');T.G.hud();T.G.phEnter();T.G.phBuy('wall');T.G.draw();const r=getComputedStyle(document.querySelector('[data-buy=wall]')).animationName;T.G.phShut();return r}'''); ok('no animation when the device asks for less motion', r == 'none', r); await q.context.close()
 
     print(' From the review')
     r = await E('''()=>{const G=T.G;G.maxL=22;Object.assign(G.bd.own,G.bdZero());Object.assign(G.sh.own,G.shZero());G.start(21);const a=G.bdBuy('wall'),m=[];for(let i=0;i<4;i++){G.start(21);m.push(G.bd.now.m,G.shBuy('d0'))}const z=[a,m,G.bd.own.g];Object.assign(G.bd.own,G.bdZero());G.maxL=1;return z}''')
