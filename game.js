@@ -178,6 +178,7 @@ function ray(x1, y1, x2, y2) {                                   // first standi
 const inHouse = (h, x, y) => x > h.x && x < h.x + 7 * S && y < h.top * S;
 
 /* ---------- blast ---------- */
+const soft = (e, vm) => vm > 1.5 && !e.air && e.kind !== 'shield' ? .6 : 1;   // what is made for armour (hammer, piercer, heavy missiles) goes past a soldier more than it hurts one
 const CROWD = .65;                                               // share of a blast that each further soldier in a crowd takes, so that one drone does not wipe out a whole squad
 function blast(x, y, rad, pow, mine = true, vm = 1, wall = 1) {   // wall = share of the damage that standing blocks feel
   sfx.boom(rad); if (!calm) shake = Math.min(1, shake + rad * .13);
@@ -203,7 +204,7 @@ function blast(x, y, rad, pow, mine = true, vm = 1, wall = 1) {   // wall = shar
     const all = ens.map((e, i) => ({e, i, d: e.veh ? Math.max(0, Math.hypot(Math.max(0, Math.abs(e.x - x) - e.w / 2), Math.max(0, y - e.h))) : Math.max(0, far(e.x, e.y + .9) - .3) * vest})).filter(q => fall(q.d)).sort((a, b) => a.d - b.d); let near = 0;
     for (const {e, i, d} of all) {
       const f = fall(d) * (e.veh || e.air ? 1 : CROWD ** Math.max(0, near++ - 1));   // the closest two soldiers take the whole blast, each one behind them less
-      if (hurt(e, pow * f * (hidden[i] ? .12 : 1) * (e.veh ? e.soft ? 1 : vm : e.kind === 'shield' && x < e.x && y < e.y + 2 ? (vm > 1.5 ? .5 : .3) : 1) * boost(e), x, y)) kills++;
+      if (hurt(e, pow * f * (hidden[i] ? .12 : 1) * (e.veh ? e.soft ? 1 : vm : e.kind === 'shield' && x < e.x && y < e.y + 2 ? (vm > 1.5 ? .5 : .3) : soft(e, vm)) * boost(e), x, y)) kills++;
     }
   }
   for (const q of rags) for (const b of q.bs) { const p = b.getPosition(), f = fall(far(p.x, p.y)); if (f) { const a = Math.atan2(p.y - y + .5, p.x - x), m = b.getMass(); b.applyLinearImpulse(V(Math.cos(a) * m * 9 * f, Math.sin(a) * m * 9 * f + m * 3), p, true); } }
@@ -423,7 +424,7 @@ function blastDrone(d, f) {
   blast(p.x, p.y, d.rad * (f < 1 ? .7 : 1), d.pow * f, true, DR[d.i].vm);
   if (d.i === 2 && f === 1) for (let i = 0; i < 6; i++) bombs.push({x: p.x, y: p.y + .4, vx: v.x * .25 + (i - 2.5) * 2.6, vy: rr(5, 8), rad: d.rad * .8, pow: d.pow * .5, vm: DR[d.i].vm, t: rr(.5, .7)});
 }
-const FIRE = .1;                                                 // their weapons grow with the stages like the health of our drones: at every stage a bee falls after a handful of hits
+const FIRE = .2;                                                 // their weapons grow with the stages like the health of our drones: at every stage a bee falls after three or four hits
 function damage(d, n) {
   if (d.scout) { if (ldDown(d)) return; d.hp -= n; d.flash = .12; stat.h++; sfx.hit(); if (d.hp <= 0 && !d.dead) { d.dead = true; if (act === d) act = null; if (follow === d) { follow = null; focusX = d.x; holdCam = 2; } tip(d.lost || 'وقّعوا الهيرون! بيرجع بعد شوي. خلّيه أبعد عن الصواريخ والدبابات', 4); } return; }
   n *= 1 + (level - 1) * FIRE; d.hp -= n; d.flash = .12; stat.h++; sfx.hit(); const p = d.b.getPosition(); for (let i = 0; i < 6; i++) P('spark', p.x, p.y, rr(-6, 6), rr(-3, 6), .4, .06);
@@ -516,7 +517,7 @@ function fits(e) {
   const crowd = ens.filter(q => !q.veh && !q.air && Math.abs(q.x - e.x) < 3 && Math.abs(q.y - e.y) < 2).length;
   return crowd > 3 && e.st !== 'hide' ? [2, 0, 3] : e.kind === 'rpg' ? [0, 3, 2] : [0, 2];
 }
-function punch(i, e) { const q = spec(i); return q.pow * armor(e, i === 4 ? e.x : e.x - 9, i === 4 ? 9 : 1) * (e.veh ? e.soft ? 1 : DR[i].vm : e.kind === 'shield' ? (i === 1 ? .5 : .3) : 1) * (i === 4 ? 2.2 : i === 2 ? 1.6 : 1) * .85 * boost(e); }
+function punch(i, e) { const q = spec(i); return q.pow * armor(e, i === 4 ? e.x : e.x - 9, i === 4 ? 9 : 1) * (e.veh ? e.soft ? 1 : DR[i].vm : e.kind === 'shield' ? (i === 1 ? .5 : .3) : soft(e, DR[i].vm)) * (i === 4 ? 2.2 : i === 2 ? 1.6 : 1) * .85 * boost(e); }
 const coming = e => drones.reduce((a, d) => a + (!d.dead && d.lock?.e === e ? punch(d.i, e) : 0), 0) + run('coming', e).reduce((a, b) => a + b, 0);
 function order(e, i, by = her) {                                           // launch from the base without touching the player's own pick
   const keep = sel, d = launch(i, {e}); sel = keep; if (!d) return null;
