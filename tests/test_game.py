@@ -13,6 +13,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=ROOT))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 URL = f'http://127.0.0.1:{srv.server_port}/index.html'
+SEED = int(os.environ.get('SEED', 1))   # same luck on every run, so a failure can be repeated; try others with SEED=2
 fails, count = [], 0
 only = next((a[5:] for a in sys.argv if a.startswith('only=')), '')   # only=<name> runs tests/feature_<name>.py alone
 def ok(name, cond, info=''):
@@ -45,7 +46,7 @@ async def main(quick):
     async with async_playwright() as p:
         b = await p.chromium.launch(); errs = []
         async def page(w, h, **k):
-            c = await b.new_context(viewport={'width': w, 'height': h}, **k); q = await c.new_page()
+            c = await b.new_context(viewport={'width': w, 'height': h}, **k); await c.add_init_script(f"{{let a={SEED};Math.random=()=>{{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}}}"); q = await c.new_page()
             q.on('pageerror', lambda e: errs.append(str(e) + ' ' + (e.stack or '')[:300]))
             await q.goto(URL, wait_until='domcontentloaded'); await q.wait_for_function('self.__game'); await q.evaluate(JS); return q
         pg = await page(1000, 560); E = pg.evaluate
