@@ -11,7 +11,7 @@ const SH = {top: 5, atop: 3, step: [100, 250, 500, 900, 1400], drone: [1, 1.2, 1
    every, slow = stages for one lent level of a drone, of an aircraft; lend = from which stage a jump ahead lends the second aircraft */
 const SHA = ['her', 'reaper', 'tb2'], SHX = ['her2', 'reaper2', 'tb22'], SHN = {her: 'هيرون', reaper: 'ريبر', tb2: 'بيرقدار'};
 const shLvOf = k => k === 'her' ? 1 : PN[k].lv, shZero = () => ({d: DR.map(() => 0), a: SHA.map(() => 0), x: SHX.map(() => 0)}), shCopy = q => ({d: [...q.d], a: [...q.a], x: [...q.x]});
-let shOwn = shZero(), shNow = shOwn, shPurse = null, shFx = {}, shTop = {t: -1, e: null}, shSaid = null;
+let shOwn = shZero(), shNow = shOwn, shPurse = null, shLnT = -9, shFx = {}, shTop = {t: -1, e: null}, shSaid = null;
 BOOST.lv = i => shNow.d[i] || 0; BOOST.air = k => shNow.a[SHA.indexOf(k)] || 0;
 
 /* the second ones: planes.js handles them by the same rules as the first; the heron's numbers are its own from game.js */
@@ -80,7 +80,7 @@ const shMaster = (l = shLive()) => l.length < 2 ? null : l.find(o => o.sel) || l
 const shAll = () => Object.values(pnF).every(f => f.esc);        // every servant but the first heron, which keeps the base
 function shCall() {                                              // the card «مرافقة»: all come along, or all stay where they are
   if (state !== 'play') return; const on = !shAll(); for (const k in pnF) { pnF[k].esc = on; if (pnF[k].o) pnF[k].o.shT = undefined; }
-  tip(on ? 'كل الطيارات بترافق الماستر' : 'كل طيارة بتضل مطرحها', 2.5); hud();
+  shLnT = now; tip(on ? 'كل الطيارات بترافق الماستر' : 'كل طيارة بتضل مطرحها', 2.5); hud();
 }
 function shSlot(m, i) {                                          // behind the master, ahead of it, further behind... ; over the base side by side
   if (guard(m)) return SH.home + i * 6; const d = SH.gap * ((i >> 1) + 1), x = m.x + (i % 2 ? d : -d);
@@ -95,7 +95,7 @@ plug('step', () => {
     if (f.esc && m && o !== m && !o.sel) { o.tx = shSlot(m, i++); o.evTx = o.tx; }   // evTx: evade.js must not take this for the player's hand
     o.shT = o.tx;
   }
-  if (m !== shSaid) { if (m && shSaid && m.sel) pop(m.x, evY(m.y) + 3.4, 'ماستر', '#ffd166', 1); shSaid = m; }
+  if (m !== shSaid) { shLnT = now; if (m && shSaid && m.sel) pop(m.x, m.y + 3.4, 'ماستر', '#ffd166', 1); shSaid = m; }
 });
 const shBoss = d => lead(d.lead || d);                           // whose drone it is; a wing of a trio belongs to the aircraft of its leader
 const shFair = (d, e) => !d.cmd || !ask('taken', e, shBoss(d), true);   // may this drone take e by itself when its target died?
@@ -113,8 +113,8 @@ plug('taken', (e, h, own) => {                                   // may h go for
 /* ---------- drawing ---------- */
 function shCrown(c, x, y, z = 1) { poly(c, '#2a1633', x - .62 * z, y - .1 * z, x - .74 * z, y + .72 * z, x - .32 * z, y + .48 * z, x, y + .98 * z, x + .32 * z, y + .48 * z, x + .74 * z, y + .72 * z, x + .62 * z, y - .1 * z); poly(c, '#ffd166', x - .5 * z, y, x - .58 * z, y + .5 * z, x - .27 * z, y + .3 * z, x, y + .74 * z, x + .27 * z, y + .3 * z, x + .58 * z, y + .5 * z, x + .5 * z, y); rect(c, '#e08a1e', x - .5 * z, y, z, .12 * z); }
 plug('drawFront', () => {
-  if (state === 'menu') return; const l = shLive(), m = shMaster(l); if (!m) return; const y = evY(m.y);
-  g.save(); g.setLineDash([.5, .6]); g.lineDashOffset = calm ? 0 : -now * 2; g.globalAlpha = .5; for (const o of l) if (o !== m) line(g, '#ffd166', .07, m.x, y, o.x, evY(o.y)); g.restore();
+  if (state === 'menu') return; const l = shLive(), m = shMaster(l); if (!m) return; const y = evOY(m);
+  if (now - shLnT < 2 && now >= shLnT) { g.save(); g.setLineDash([.5, .6]); g.lineDashOffset = calm ? 0 : -now * 2; g.globalAlpha = .5; for (const o of l) if (o !== m) line(g, '#ffd166', .05, m.x, y, o.x, evOY(o)); g.restore(); }
   const top = y + (m.hp < m.max ? 2.1 : 1.7); if (top + 1 < evTop()) shCrown(g, m.x, top); else shCrown(g, m.x + m.dir * 2.5, y - .1, .85);   // no room under the top bar: in front of the nose
 });
 /* gold on a drone, more with each level: stripes on the body, fins from the third on, a halo at the fifth. y0: a racer, whose nose is up */

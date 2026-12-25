@@ -70,11 +70,12 @@ plug('step', dt => {
 
 /* ---------- drawing. High up it leaves a wide screen, so above the usual heights everything is drawn squeezed under the top edge, and the
    aircraft smaller and with its height on a label. A tall phone has the sky for it and shows the true height. The field keeps its size. ---------- */
-const evTop = () => (H - 66) / s - band - .5;                    // highest place, in metres, that is still under the top bar
-function evY(y) { const k = early() ? 13.3 : 14.9, L = Math.max(k - 2, evTop()); return y <= k || L > EV.top + 1 ? y : k + (L - k) * (1 - Math.exp((k - y) / Math.max(1.5, L - k))); }   // on a low screen it even comes down a little, out from behind the top bar
+const evTop = () => (H - smBar() - 4) / s - band - (early() ? .7 : 1.5);           // highest place, in metres, where an aircraft is still whole under the top bar
+function evY(y) { const k0 = early() ? 13.3 : 14.9, L = Math.max(5, evTop()), k = Math.min(k0, L); return y <= k || L > EV.top + 1 ? y : k + (L - k) * (1 - Math.exp((k - y) / Math.max(1.5, L - k))); }   // with little sky even the normal height comes down a little, out from behind the top bar
 const evHigh = o => o.dead ? 0 : cl((o.y - evAlt(o) - 1) / 5, 0, 1);
 const evK = o => 1 - .28 * evHigh(o) * cl((o.y - evY(o.y)) / 3, 0, 1);
-const evView = o => Object.create(o, {y: {value: evY(o.y)}});    // the same aircraft, at the height where it is drawn
+const evOY = o => evY(o.y) + (o.smDy || 0);                       // where an aircraft is drawn: smDy keeps two that pass each other apart (smart.js)
+const evView = o => Object.create(o, {y: {value: evOY(o)}});    // the same aircraft, at the height where it is drawn
 function evFlares() {
   g.save();
   for (const f of evF) {
@@ -89,7 +90,7 @@ function evFlares() {
   g.restore();
 }
 function evTag(o) {                                              // «عالي» and the height, under the aircraft
-  const a = evHigh(o); if (a < .3) return; const y = evY(o.y);
+  const a = evHigh(o); if (a < .3 || smLead() !== o) return; const y = evOY(o);
   g.save(); g.globalAlpha = (a - .3) / .7; g.translate(o.x, y - 1.75); const k = 1 / s; g.scale(k, -k);
   g.font = '700 13px Tajawal,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; const c = o.col || '#5ce0c0', t = 'عالي ' + Math.round(o.y) + ' م', w = g.measureText(t).width + 30;
   rnd(g, '#2a1633e0', -w / 2, -10, w, 20, 10); g.fillStyle = '#fff6e6'; g.fillText(t, -6, 1); line(g, c, 2, w / 2 - 17, 0, w / 2 - 12.5, -4.5, w / 2 - 8, 0); line(g, c, 2, w / 2 - 17, 5, w / 2 - 12.5, .5, w / 2 - 8, 5); g.restore();

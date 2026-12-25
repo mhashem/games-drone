@@ -58,7 +58,7 @@ function guFire(i, X, Y = .3, e = null, byHand = true) {          // answers 'fi
   const sc = t.sc * (guLased(e) ? .2 : 1), o = guArc(q, Math.max(t.min, p.ax + (R() + R() - 1) * sc), p.ay, p.T), base0 = guPower(t);
   if (byHand && p.shut) tip('في بيت بالطريق، القذيفة رح تنزل عليه', 2.2);
   q.n--; q.a = o.a; q.kick = 1;
-  bombs.push({gu: t.k, e0: e, eye: eye.o, ax: o.ax, ay: o.ay, T: o.T, t: 99, x: o.x, y: o.y, vx: o.vx, vy: o.vy, rad: t.rad, get pow() { return base0 * guBonus(e); }, vm: t.vm, c: t.c, draw: guDrawShell});
+  bombs.push({lkT: now, gu: t.k, e0: e, eye: eye.o, ax: o.ax, ay: o.ay, T: o.T, t: 99, x: o.x, y: o.y, vx: o.vx, vy: o.vy, rad: t.rad, get pow() { return base0 * guBonus(e); }, vm: t.vm, c: t.c, draw: guDrawShell});
   P('flash', o.x, o.y, 0, 0, .1, .5 + t.rad * .2); for (let k = 0; k < 4 + t.rad * 2; k++) P(k % 3 ? 'smoke' : 'fire', o.x, o.y, Math.cos(o.a) * rr(1, 6) + rr(-1, 1), Math.sin(o.a) * rr(1, 6), rr(.4, 1.1), rr(.25, .5));
   for (let k = 0; k < 5; k++) P('dust', q.x + rr(-1.2, 1.2), .15, rr(-2, 2), rr(.2, 1), rr(.5, 1), .4);
   tone(170, 38, .22 + t.rad * .04, .5); hiss(.3 + t.rad * .06, 1500, .5); return 'fire';
@@ -94,7 +94,7 @@ function guCommand(dt) {
   guList.forEach((q, i) => {
     q.au -= dt * k; q.look -= dt; if (q.au > 0 || q.look > 0 || q.n < 1) return; q.look = .25;
     const e = guPick(i); if (!e || guFire(i, e.x, .3, e, false) !== 'fire') return; q.au = guRate(q.t);
-    const o = spotted(e.x); if (o) pop(o.x, o.y - 1.6, q.t.n + ' على ' + (guRank(e) ? NAME[e.kind] || 'هدف' : 'تجمّع'), q.t.c, .95);
+    smCall(e, q.t);
   });
 }
 plug('step', dt => {
@@ -135,7 +135,7 @@ plug('drawFront', () => {
   if (state !== 'play' && state !== 'pause') return;
   for (const b of guShells()) {                                  // where each shell will land, and who is watching
     const left = cl((b.T - 99 + b.t) / b.T, 0, 1); g.globalAlpha = .8; g.strokeStyle = b.c; g.lineWidth = .1; g.beginPath(); g.ellipse(b.ax, .06, b.rad * (.35 + left * .65), .3, 0, 0, 6.29); g.stroke(); g.globalAlpha = 1;
-    if (b.eye && !b.eye.dead && !b.eye.gone) { g.setLineDash([.3, .5]); g.globalAlpha = .45; line(g, b.c, .06, b.eye.x, b.eye.y - .5, b.ax, b.ay); g.globalAlpha = 1; g.setLineDash([]); }
+    if (b.eye && !b.eye.dead && !b.eye.gone && smLinks.has(b)) { g.setLineDash([.3, .5]); g.globalAlpha = .4; line(g, b.c, .045, b.eye.x, evOY(b.eye) - .5, b.ax, b.ay); g.globalAlpha = 1; g.setLineDash([]); }
   }
   const q = guList[guArmed]; if (!q) return; const t = q.t, x1 = guMax(t);
   g.globalAlpha = .3; rect(g, t.c, t.min, -.6, x1 - t.min, .6); g.globalAlpha = 1; line(g, t.c, .14, t.min, -.05, x1, -.05);

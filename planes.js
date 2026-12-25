@@ -85,7 +85,7 @@ plug('step', dt => {
     if (glide(o, dt)) { f.o = null; f.T = 0; continue; }
     if (o.dead) continue;
     command(dt, o); if (d.kind === 'her') selfDefend(dt, o); else pnArms(o, dt); if (state !== 'play') return;
-    if (d.kind === 'tb2') o.spot = ens.filter(e => pnLased(e) && Math.abs(e.x - o.x) < zone(o)).sort((a, b) => pnMark(b) - pnMark(a))[0] || null;
+    if (d.kind === 'tb2') { const was = o.spot; o.spot = ens.filter(e => pnLased(e) && Math.abs(e.x - o.x) < zone(o)).sort((a, b) => pnMark(b) - pnMark(a))[0] || null; if (o.spot !== was) o.lkT = now; }
   }
 });
 
@@ -123,7 +123,7 @@ function pnDraw(c, k, t, flash, ms = PN[k].ms, hv = PN[k].hv) {
 plug('drawFront', () => {
   const all = pnLasers();
   if (all.length) {
-    for (const o of all) if (o.spot && !o.spot.dead) { const e = o.spot, y = e.y + (e.veh ? e.h * .6 : 1); const oy = evY(o.y) - .4; line(g, '#b6f35c55', .2, o.x + o.dir * .6, oy, e.x, y); line(g, '#e9ffc4', .05, o.x + o.dir * .6, oy, e.x, y); disc(g, '#b6f35c', e.x, y, .2); }
+    for (const o of all) if (o.spot && !o.spot.dead && smLinks.has(o)) { const e = o.spot, y = e.y + (e.veh ? e.h * .6 : 1); const oy = evOY(o) - .4; line(g, '#b6f35c44', .13, o.x + o.dir * .6, oy, e.x, y); line(g, '#e9ffc4', .035, o.x + o.dir * .6, oy, e.x, y); disc(g, '#b6f35c', e.x, y, .2); }
     for (const e of ens) if (pnLased(e)) { const y = e.y + (e.veh ? e.h + 1.35 : 2.75), r = e.veh ? .3 : .17; poly(g, '#26331a', e.x - r * 1.5, y, e.x, y + r * 1.5, e.x + r * 1.5, y, e.x, y - r * 1.5); poly(g, '#b6f35c', e.x - r, y, e.x, y + r, e.x + r, y, e.x, y - r); }
   }
   for (const k in pnF) if (pnF[k].o) drawScout(pnF[k].o);
