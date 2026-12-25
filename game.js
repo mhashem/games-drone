@@ -376,7 +376,7 @@ function salvo(d) {
   const L = d.lock; msRockets(d);
   d.ammo = 0; sfx.rocket(); if (L) setLock(d, L);
 }
-const fire = d => { if (d.ammo) salvo(d); else d.crash = true; };   // the button: rockets first, then the drone itself
+const fire = d => { d.rest = 0; if (d.ammo) salvo(d); else d.crash = true; };   // the button: rockets first, then the drone itself
 function stepDrone(d, dt) {
   const b = d.b, p = b.getPosition(), v = b.getLinearVelocity(), m = b.getMass(); d.t += dt; d.flash -= dt;
   if (d.dead) { if (d.touch > now - .1 || p.y < .5 || d.t > 6) { blastDrone(d, .5); } else if (R() < .5) P('smoke', p.x, p.y, rr(-.5, .5), 1, 1, .5); return; }
@@ -386,7 +386,7 @@ function stepDrone(d, dt) {
   if (d.lock && d.ammo && !d.way.length && msAimed(d, dt)) salvo(d);
   const L = d.lock;
   if (L) {
-    if (L.e && L.e.dead) { d.lock = null; d.way = []; d.tx = p.x; d.ty = Math.max(p.y, 6); const c = lead(d); if (d.cmd && auto && c && !c.dead) c.think = Math.min(c.think, alone(c) ? guardBeat : .2); else { if (!act || act.dead) { act = d; follow = d; } tip('الهدف راح، نقّيلها هدف جديد', 2); } }
+    if (L.e && L.e.dead) { d.lock = null; d.way = []; d.tx = p.x; d.ty = Math.max(p.y, 6); if (led(d) || adopt(d)) { const c = lead(d); c.think = Math.min(c.think, alone(c) ? guardBeat : .2); } else { claim(d); if (!act || act.dead) { act = d; follow = d; } tip('الهدف راح، نقّيلها هدف جديد', 2); } }
     else if (d.way.length) { const w = d.way[0]; if (w.over) w.x = w.over.x + w.dx; tx = w.x; ty = w.y; if (Math.hypot(tx - p.x, ty - p.y) < (w.slow ? .7 : 1.6)) d.way.shift(); }
     else if (d.ammo) { tx = d.hx ?? p.x; ty = d.hy ?? p.y; }   // the falcon holds its place while it aims
     else { ram = true; const e = L.e; tx = e ? e.x - (e.veh ? 0 : 0) : L.x; ty = e ? e.y + (e.veh ? e.h * .6 : d.enter ? (e.y > 1 ? .55 + S * .55 : 1.1) : 1) : L.y;
@@ -524,6 +524,28 @@ function command(dt, h = her) {
   }
   for (const d of idle) { d.tx = h.x - 3 + d.i * 1.5; d.ty = 9; }   // nothing to hit: keep formation under the aircraft
 }
+/* A drone is the player's while it is `act` or on its way to a target the player gave it. Any other one is led by the nearest aircraft,
+   whoever launched it. `rest` = seconds the selected drone has been hovering with nobody steering it. */
+const GRACE = 2.5; let adoptT = 0;
+const led = d => !!d.cmd && auto && d !== act && !!lead(d) && !lead(d).dead;   // an aircraft has it; when that one falls the heron does, see lead()
+const steers = d => d === (act || follow) && !!(ptr.down && ptr.mode !== 'pan' || keys.x || keys.y);
+const claim = d => { for (const q of [d, ...(d.wings || [])]) { q.cmd = false; q.by = null; } d.rest = 0; };   // the player takes it, a trio with its wings
+function adopt(d) {                                              // hand it to the nearest aircraft; null = nobody can take it, or it is not free
+  if (!auto || state !== 'play' || d.dead || d.gone || d.lead || steers(d)) return null;
+  const x = d.b.getPosition().x, all = flyers().filter(q => !q.dead), h = all.sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0]; if (!h) return null;
+  claim(d); d.cmd = true; d.by = h; d.tx = h.x - 3 + d.i * 1.5; d.ty = 9;
+  if (act === d) act = null; if (follow === d) { follow = null; focusX = cam + viewW / 2; holdCam = all.some(q => q.sel) ? 0 : 5; }   // tick() goes back to the aircraft the player holds
+  if (now > adoptT) { adoptT = now + 4; const p = d.b.getPosition(); pop(p.x, p.y + 1.2, 'استلمها ' + (h.label || 'الهيرون'), h.col || '#5ce0c0', .95); }
+  return h;
+}
+function adopting(dt) {
+  const on = auto && flyers().some(q => !q.dead);
+  for (const d of drones) {
+    if (!on || d.lock || steers(d)) { d.rest = 0; continue; } if (d.dead || led(d)) continue; if (d !== act) { adopt(d); continue; }
+    const p = d.b.getPosition(), v = d.b.getLinearVelocity(); if (Math.hypot(d.tx - p.x, d.ty - p.y) < 6 || Math.hypot(v.x, v.y) < 2) d.rest = (d.rest || 0) + dt;   // still on its way to the place the player sent it: not idle
+    if (d.rest >= GRACE) adopt(d);
+  }
+}
 
 /* ---------- particles and labels ---------- */
 function P(k, x, y, vx, vy, t, r) { if (parts.length > 420) parts.shift(); parts.push({k, x, y, vx, vy, t, T: t, r, a: R() * 6}); }
@@ -618,7 +640,7 @@ function step(dt) {
     if (!ens.length && queue.length && queue[0].t > spawnT + 1.5) spawnT = queue[0].t - 1.5;
     DR.forEach((d, i) => { const q = spec(i); if (charge[i] < q.cap) charge[i] = Math.min(q.cap, charge[i] + dt / q.rt); });
     for (const e of [...ens]) if (!e.dead && state === 'play') stepEnemy(e, dt);
-    stepScout(dt); selfDefend(dt); look(); command(dt); defend(dt); run('step', dt); if (state !== 'play') return; nextHint(dt);
+    stepScout(dt); selfDefend(dt); look(); adopting(dt); command(dt); defend(dt); run('step', dt); if (state !== 'play') return; nextHint(dt);
     if (!ens.length && !queue.length && !drones.some(d => d.dead) && !(step.w > now)) { if (!step.w) step.w = now + 1.4; else { step.w = 0; win(); return; } } else if (ens.length) step.w = 0;
   }
   for (const d of [...drones]) stepDrone(d, dt);
@@ -860,7 +882,7 @@ function tap(x, y) {
   const X = wx(x), Y = wy(y), reach = Math.max(1.6, 26 / s); let best = null, bd = reach;
   for (const e of ens) { if (!seen(e)) continue; const d = e.veh ? Math.hypot(Math.max(0, Math.abs(e.x - X) - e.w / 2), Math.max(0, Math.abs(Y - e.h / 2) - e.h / 2)) : Math.hypot(e.x - X, e.y + 1 - Y); if (d < bd) { bd = d; best = e; } }
   if (ask('tap', X, Y, best)) return;
-  const mine = drones.find(d => !d.dead && Math.hypot(d.b.getPosition().x - X, d.b.getPosition().y - Y) < 1.4); if (mine && !best) { act = follow = mine; mine.lock = null; mine.way = []; mine.tx = mine.b.getPosition().x; mine.ty = mine.b.getPosition().y; return; }
+  let mine = drones.find(d => !d.dead && Math.hypot(d.b.getPosition().x - X, d.b.getPosition().y - Y) < 1.4); if (mine?.lead && !mine.lead.dead && !mine.lead.gone) mine = mine.lead; if (mine && !best) { act = follow = mine; claim(mine); mine.lock = null; mine.way = []; mine.tx = mine.b.getPosition().x; mine.ty = mine.b.getPosition().y; return; }
   let L = best && {e: best}; if (!L) { const h = houses.find(h => X > h.x - .6 && X < h.x + 8.6 && Y < h.top * S + 2 && Y > -.5 && (h.left ?? 1) > .15); if (h) L = {x: X, y: Math.max(.5, Y)}; }
   if (L && act?.scout && ask('strike', L)) return;                    // an aircraft with its own weapon for it
   if (best && auto && act?.scout) {                              // point at a target: the heron picks the drone
@@ -869,7 +891,7 @@ function tap(x, y) {
   const free = act && !act.scout && !act.dead && !act.lock ? act : null;
   if (L) { if (free) { setLock(free, L); follow = free; act = null; } else { launch(!L.e && auto && act?.scout && charge[1] >= 1 ? 1 : sel, L); holdCam = 5; focusX = cam + viewW / 2; } }
   else if (act?.scout) act.tx = cl(X, 6, WORLD - 2);
-  else if (free) { free.tx = X; free.ty = cl(Y, .7, CEIL); }
+  else if (free) { free.rest = 0; free.tx = X; free.ty = cl(Y, .7, CEIL); }
 }
 cv.addEventListener('pointerdown', e => { audio(); if (state !== 'play' || ptr.down) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch {} Object.assign(ptr, {down: true, id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), moved: 0, mode: ''}); });
 cv.addEventListener('pointermove', e => { if (!ptr.down || e.pointerId !== ptr.id) return; const dx = e.clientX - ptr.x; ptr.moved = Math.max(ptr.moved, Math.hypot(e.clientX - ptr.x0, e.clientY - ptr.y0)); if (ptr.mode === 'pan') { cam = cl(cam - dx / s, -1, WORLD + 3 - viewW); focusX = cam + viewW / 2; holdCam = 5; } ptr.x = e.clientX; ptr.y = e.clientY; });
@@ -877,7 +899,7 @@ const lift = e => { if (!ptr.down || e.pointerId !== ptr.id) return; ptr.down = 
 cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift); cv.addEventListener('contextmenu', e => e.preventDefault());
 function hold() {
   if (!ptr.down || state !== 'play') return;
-  if (!ptr.mode && (performance.now() - ptr.t > 200 || ptr.moved > 12)) { if (!act) act = drones.find(d => d === follow && !d.dead) || null; ptr.mode = act ? 'fly' : 'pan'; if (act && !act.scout) { act.lock = null; act.way = []; act.enter = null; follow = act; } }
+  if (!ptr.mode && (performance.now() - ptr.t > 200 || ptr.moved > 12)) { if (!act) act = drones.find(d => d === follow && !d.dead) || null; ptr.mode = act ? 'fly' : 'pan'; if (act && !act.scout) { claim(act); act.lock = null; act.way = []; act.enter = null; follow = act; } }
   if (ptr.mode === 'fly' && act?.scout) { const dx = wx(ptr.x) - act.x; act.tx = cl(act.x + (Math.abs(dx) > 3 ? Math.sign(dx) * 15 : dx), 6, WORLD - 2); return; }
   if (ptr.mode === 'fly' && act) { act.tx = wx(ptr.x); act.ty = cl(wy(ptr.y), .45, CEIL); const p = act.b.getPosition(), dx = act.tx - p.x, dy = act.ty - p.y, n = Math.hypot(dx, dy); if (n > 2.5) { act.tx = p.x + dx / n * 14; act.ty = p.y + dy / n * 14; } }
 }
