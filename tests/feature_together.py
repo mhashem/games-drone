@@ -17,7 +17,7 @@ async def test(pg, page, E, ok):
           shell:()=>{G.guFire(1,62,.3,e);const m=G.guShells()[0];G.bombs.length=0;G.blast(62,1,m.rad,m.pow,true,m.vm)}};
         if(G.pnLased(e)!==!!l)return NaN;q[w]();return 1e7-e.hp};return ['drone','missile','shell'].map(w=>f(w,1)/f(w,0))}''')
     ok('+35% on a lased target, counted once, for drones, missiles and shells', all(abs(x - 1.35) < .02 for x in r), r)
-    r = await E('''()=>{const f=l=>{let m=0,n=0;for(let k=0;k<14;k++){const G=tgF(31);tgPut('reaper',100);tgPut('tb2',l?100:20).ms=0;const e=T.foe('tank',104,{cd:1e9,hp:1e9});T.run(40,()=>{e.cd=1e9});const i=1+k%2;if(G.guFire(i,e.x,.3,e)!=='fire')return -1;const b=G.guShells()[0];let x=0;T.run(400,()=>{e.cd=1e9;G.flyers().forEach(o=>o.think=1e9);if(!G.bombs.includes(b))return true;x=b.x});m+=Math.abs(x-e.x);n++}return m/n};return [f(1),f(0)]}''')
+    r = await E('''()=>{const f=l=>{let m=0,n=0;for(let k=0;k<60;k++){const G=tgF(31);tgPut('reaper',100);tgPut('tb2',l?100:20).ms=0;const e=T.foe('tank',104,{cd:1e9,hp:1e9});T.run(40,()=>{e.cd=1e9});const i=1+k%2;if(G.guFire(i,e.x,.3,e)!=='fire')return -1;const b=G.guShells()[0];let x=0;T.run(400,()=>{e.cd=1e9;G.flyers().forEach(o=>o.think=1e9);if(!G.bombs.includes(b))return true;x=b.x});m+=Math.abs(x-e.x);n++}return m/n};return [f(1),f(0)]}''')
     ok('artillery lands within half a metre of a marching lased tank, wider without the laser', 0 <= r[0] < .5 and r[0] < r[1] * .75, [round(x, 2) for x in r])
 
     print(' Their fire on our aircraft')
