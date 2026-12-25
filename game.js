@@ -607,7 +607,7 @@ function start(L) {
   const near = (M.gap || 1) * push(L, 'gap'); queue.forEach(q => q.t *= near);                    // under 1: the squads press on closer together
   // the first squad is already on the field
   queue.slice(0, 3).forEach((q, i) => { spawn(q.k); ens[ens.length - 1].x = 64 + i * 2.2; }); queue.splice(0, 3);
-  $('menu').hidden = $('dlg').hidden = $('stg').hidden = true; $('hud').hidden = false; cam = 0; focusX = phTall() ? viewW / 2 - 1 : 20; holdCam = 2;
+  $('menu').hidden = $('dlg').hidden = $('stg').hidden = true; $('hud').hidden = false; cam = 0; focusX = phone() ? Math.min(20, viewW / 2 - 1) : 20; holdCam = 2;
   cards(); $('tip').hidden = true; big((phone() ? 'مرحلة ' + L + '\n' : '') + stage(L).n); saveNow();
   if (L === 1) tip(phone() ? 'الهيرون عم يحمي القاعدة. خدو من «طيارات» ووجّهو لقدّام ليهاجم' : 'الهيرون عم يحمي القاعدة. كبوس كرتو ووجّهو لقدّام ليهاجم', 8); else { const nw = DR.find(d => d.lv === L && !d.rc), df = Object.values(DEF).find(d => d.lv === L); if (df) tip('وصل للقاعدة ' + df.n + '. ' + df.info, 6); else if (L === 8) tip('العدو صار عندو درونات! مضاد الدرونات بيساعدك، وفيك تكبس عليهن', 7); else if (L === 11) tip('هيرون العدو عم يوجّه صواريخ على قاعدتك. وقّعو', 7); else if (nw) tip('درون جديدة: ' + nw.n + '. ' + nw.info, 6); if (L === 3) hint('حامل الدرع ما بتأثّر فيه من قدّام. انزل عليه من فوق', 6, 7); }
 }

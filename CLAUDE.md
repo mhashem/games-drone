@@ -30,6 +30,8 @@
 - The heron carries four heavy missiles, for self defence only. It reloads over the base, one every 10 s.
 - Gold (`build.js`) comes from stage 1 on: a quarter of the points of a kill and 50 a star up to stage 20, half and 100 from 21. One purse for the base and the shop. Everything together costs about what 38 stages pay: keep it so when a price or a new item is added (`tests/feature_shop.py` checks).
 - The bar has tabs on every stage and opens on the drones. Up to stage 20 the heron's card stays with the drones, and on a wide screen the tabs stand beside the cards, so that the field keeps its size. Upgrades are sold only in the tab «تطوير», second aircraft only in «طيارات»: a tap made while fighting must never buy.
+- Phones (`phone()`: up to 560 px wide or 480 high) have their own controls (`phone.js`); larger screens keep the bar, pixel for pixel. During the fight only a dock of round buttons: drones, aircraft, guns, each opening a tray over the field, and blast, mode and landing only while there is something to do. The dock never covers the ground or a soldier, a tray never moves the ground line, and the tap that closes a tray still acts on the field. Portrait: the field is 18 to 20 m wide and controls take at most 16% of the screen. Landscape: no button in the middle 70%.
+- On a phone buying is not part of the fight: the gold opens the shop, which stops the game (`phOpen`, `tick()` returns) and uses `bdBuy` and `shBuy`. The heron's card is with the aircraft on every stage there. A tip that names a tab needs a text for phones too: `phone() ? ... : ...`.
 - With two or more aircraft one is the master (`shMaster`: the one the player leads, else the first heron) and the others serve. No two go for the same target, except a boss (`taken`). Servants share the slow beat (`pace`), so more aircraft never mean more orders. A bought one flies along with the master (`f.esc`) until the player steers it.
 - A stage picked ahead runs on lent gold, base, levels and aircraft (`bdLent`). A loan never touches what is saved.
 - The base wall (`build.js`) stops ground enemies until they break it. Our drones and shells never touch it. Enemy code that hurts the base from the ground must ask `siege` first. A base alone, however strong, must not win a stage.
@@ -79,7 +81,8 @@ A feature file adds data (`DR.push`, `Object.assign(EN, ...)`, `DEF.x = ...`, `U
 | `save`, `load` | / sv | return fields to store / read them back with defaults |
 
 An aircraft that is landing has `o.ld` (states at the top of `landing.js`). New code that lets an aircraft see, shoot or command must ask `ldDown(o)`; `spotters()` leaves those on the ground out already. The field starts at x = -1 for the camera, except while it looks at the strip (`ldEdge`).
-A second aircraft is an entry of `PN` with its own key (`her2`, `reaper2`, `tb22`) and the `kind` of the first: compare `PN[o.pn].kind`, never `o.pn`, when you mean the type. Use `BOOST.lv(i)` and `BOOST.air(kind)` for bought levels, `mslN()` and `pnMs(k)` for full missiles. `shop.js` loads before `build.js`, whose `build` hook must run first.
+A second aircraft is an entry of `PN` with its own key (`her2`, `reaper2`, `tb22`) and the `kind` of the first: compare `PN[o.pn].kind`, never `o.pn`, when you mean the type. Use `BOOST.lv(i)` and `BOOST.air(kind)` for bought levels, `mslN()` and `pnMs(k)` for full missiles. `shop.js` loads before `build.js`, whose `build` hook must run first. `phone.js` loads after every other feature file: it takes over what they put in the bar.
+On a phone `#tabs` is the dock, `#row` the tray, `#boom` and `#ldB` sit in the dock; a card added with `plug('cards')` to `air`, `planes` or `guns` lands in its tray, and the dock button shows the card with class `on` (`arm` for guns). The groups `base` and `up` do not exist there: `phGoods()` lists what the shop sells.
 
 Stages 21 to 40 are in `ST`: `len` is the field length in metres, `WORLD` holds the current one. `spotted(x)` tells if one of our aircraft sees that place.
 
@@ -87,7 +90,7 @@ A drone with its own look has `draw` in its `DR` entry; `lim` and `nt` there set
 
 ## Test helpers
 
-Feature checks live in `tests/feature_<name>.py` with `async def test(pg, page, E, ok)`; run one with `only=<name>`. In page code never define short globals: the game owns names such as `H`, `W`, `s`, `up`. Use `window.<prefix>Something`.
+Feature checks live in `tests/feature_<name>.py` with `async def test(pg, page, E, ok)`; run one with `only=<name>`. At phone sizes reach a card with `reach(q, selector)` (opens its tray, or the shop for `data-bd` and `data-sh`) and check a screen with `PHFIT`, both in `tests/test_game.py`. In page code never define short globals: the game owns names such as `H`, `W`, `s`, `up`. Use `window.<prefix>Something`.
 
 
 `self.__game` exposes the state and functions to the tests. In `tests/test_game.py`, `T.field(stage, difficulty, auto)` starts a stage with no enemies, `T.bare()` removes the houses, `T.foe(kind, x, props)` puts one enemy, `T.run(ticks, until)` advances the game. `pin = 1` on an aircraft holds it at its normal height, for tests of other rules.

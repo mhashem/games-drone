@@ -14,8 +14,8 @@ const phPx = (id, side) => parseFloat(getComputedStyle($(id))['padding' + side])
 
 /* ---------- layout ---------- */
 function phMode() {                                              // called by resize(), before the sizes are worked out
-  const m = !phone() ? '' : phTall() ? 'port' : 'land', c = $('hud').classList; if (m === phWas) return;
-  const swap = phWas !== null && !m !== !phWas; phWas = m;
+  const m = !phone() ? '' : phTall() ? 'port' : 'land', c = $('hud').classList, was = phWas; if (m === was) return; phWas = m; if (!m && !was) return;
+  const swap = was !== null && !m !== !was;
   c.toggle('ph', !!m); c.toggle('port', m === 'port'); c.toggle('land', m === 'land');
   if (m) $('phG').prepend($('bdGold')); else $('phG').before($('bdGold'));
   if (swap && state !== 'menu') { phOn = false; if (m && /base|up/.test(bar)) bar = 'air'; if (level) { cards(); hud(); } }   // from a large window to a phone or back: the other bar. What the player holds stays
@@ -23,7 +23,9 @@ function phMode() {                                              // called by re
 function phFit() {                                               // the field: as large as the highest aircraft at its normal height allows
   phTop = PH.top + phPx('top', 'Top'); const low = phPx('bot', 'Bottom'), sky = early() ? 14.4 : 16.2;
   const b = phTall() ? low + PH.dock + PH.earth : Math.max(low, 8) + PH.side;
-  s = Math.max(Math.min(phTall() ? W / (early() ? 19 : 20) : 1e9, (H - b - phTop) / sky), 9.5); band = b / s; viewW = W / s;
+  const zoom = phTall() ? cl((H * .67 - b - phTop) / sky, W / 20, W / 18) : 1e9;   // upright: 18 to 20 m wide, so that the empty sky over the aircraft stays about a third
+  s = Math.max(Math.min(zoom, (H - b - phTop) / sky), 9.5); band = b / s; viewW = W / s;
+  if (phOn) requestAnimationFrame(() => phOn && phShow(true));   // turned with the tray open: the choice stays in sight
   if (phTall()) return; const at = b + PH.foot * s, z = cl((H - at - phTop - 12) / 3 - 14, 40, 52);
   $('hud').style.setProperty('--at', at + 'px'); $('hud').style.setProperty('--z', z + 'px');
 }
