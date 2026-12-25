@@ -45,7 +45,7 @@ const ST = [
   {n: 'ليل المدافع', len: 210, num: .7, eye: .7, fm: 3, fh: 2}, {n: 'سرب مقابل سرب', len: 200, num: .7, fpv: 3, spy: 1, aa: 1}, {n: 'سما ونار', len: 210, num: .75, aa: 2, fr: 2, heavy: .4}, {n: 'الحصار', len: 210, num: .85, hs: 4, fm: 2, fh: 2, heavy: .5, fpv: 1}, {n: 'المعركة الأخيرة', len: 220, num: .85, boss: 3, fm: 2, fh: 2, fr: 1, aa: 2, heavy: .6, fpv: 1, spy: 1}];
 /* k = how hard a stage is, one number each, 1 = as the tables say: it makes the squads bigger, tougher and closer together, all three at once (PUSH).
    DIFF.k = the same for the whole difficulty, stages 1 to 20 and from 21 on. Both were measured with tests/sim.js; the shares are in README.md */
-const PUSH = {num: .45, hp: .6, vhp: .5, gap: -.3}, push = (L, f) => ((stage(L).k || 1) * DIFF[diff].k[L > 20 ? 1 : 0]) ** PUSH[f];
+const PUSH = {num: .5, hp: .5, vhp: .5, gap: -.35}, push = (L, f) => ((stage(L).k || 1) * DIFF[diff].k[L > 20 ? 1 : 0]) ** PUSH[f];
 const stage = L => ST[L - 1] || {...ST[25 + (L * 7) % 15], n: 'بلا نهاية ' + (L - ST.length)};
 const TH = [
   {sky: ['#3d3a78', '#f2845c', '#ffd08a'], h: ['#c9707a', '#8f4c70', '#5b3260'], gr: ['#b0683f', '#6d3a35'], sun: '#fff0b8', sx: .74, sy: .5, lt: 0},
@@ -421,11 +421,12 @@ function blastDrone(d, f) {
   world.destroyBody(d.b); drones.splice(drones.indexOf(d), 1); if (act === d) act = null;
   if (follow === d) { follow = null; focusX = p.x; holdCam = 1.3; }
   blast(p.x, p.y, d.rad * (f < 1 ? .7 : 1), d.pow * f, true, DR[d.i].vm);
-  if (d.i === 2 && f === 1) for (let i = 0; i < 6; i++) bombs.push({x: p.x, y: p.y + .4, vx: v.x * .25 + (i - 2.5) * 2.6, vy: rr(5, 8), rad: d.rad * .8, pow: d.pow * .75, vm: DR[d.i].vm, t: rr(.5, .7)});
+  if (d.i === 2 && f === 1) for (let i = 0; i < 6; i++) bombs.push({x: p.x, y: p.y + .4, vx: v.x * .25 + (i - 2.5) * 2.6, vy: rr(5, 8), rad: d.rad * .8, pow: d.pow * .5, vm: DR[d.i].vm, t: rr(.5, .7)});
 }
+const FIRE = .1;                                                 // their weapons grow with the stages like the health of our drones: at every stage a bee falls after a handful of hits
 function damage(d, n) {
   if (d.scout) { if (ldDown(d)) return; d.hp -= n; d.flash = .12; stat.h++; sfx.hit(); if (d.hp <= 0 && !d.dead) { d.dead = true; if (act === d) act = null; if (follow === d) { follow = null; focusX = d.x; holdCam = 2; } tip(d.lost || 'وقّعوا الهيرون! بيرجع بعد شوي. خلّيه أبعد عن الصواريخ والدبابات', 4); } return; }
-  d.hp -= n; d.flash = .12; stat.h++; sfx.hit(); const p = d.b.getPosition(); for (let i = 0; i < 6; i++) P('spark', p.x, p.y, rr(-6, 6), rr(-3, 6), .4, .06);
+  n *= 1 + (level - 1) * FIRE; d.hp -= n; d.flash = .12; stat.h++; sfx.hit(); const p = d.b.getPosition(); for (let i = 0; i < 6; i++) P('spark', p.x, p.y, rr(-6, 6), rr(-3, 6), .4, .06);
   if (d.hp <= 0 && !d.dead) { d.dead = true; d.t = 0; d.touch = -9; d.b.setAngularVelocity(rr(-9, 9)); if (act === d) act = null; pop(p.x, p.y + 1, 'وقّعوها!', '#ff8f6b', 1.2); }
 }
 
@@ -503,7 +504,7 @@ const seen = e => e.seen > now;
    3. pick the drone that suits the target, reusing one that is already in the air if it can.
    Over the base it guards: the zone starts at the base, the closest enemy comes first, and its orders are slower
    while the player is elsewhere (`guardBeat`), so the base still needs the player: at 1.15 the guard alone won nearly every stage. */
-const zone = (h = her) => sees(h) * .8, beat = 1.1, guardBeat = 3, span = (h = her) => [guard(h) ? -9 : h.x - zone(h), h.x + zone(h)];
+const zone = (h = her) => sees(h) * .8, beat = 1.6, guardBeat = 3, span = (h = her) => [guard(h) ? -9 : h.x - zone(h), h.x + zone(h)];
 const alone = (h = her) => h !== her ? !h.sel : guard() && act !== her || flyers().some(q => q !== her && q.sel && !q.dead), pace = (h = her) => alone(h) ? guardBeat * Math.max(1, flyers().filter(q => !q.dead && !ldDown(q) && alone(q)).length) : beat;   // the guard is slower when the player is not with it, and aircraft left alone share one beat: more of them see more, but do not send more
 const need = (i, e) => act?.scout || e.x < 30 || spec(i).cap < 2 ? 1 : 2;   // while the player flies a drone, the last one ready of each type stays for them
 const NAME = {rifle: 'جندي', rpg: 'قاذف', shield: 'درع', jeep: 'جيب', tank: 'دبابة', boss: 'الوحش', fpv: 'درون', spy: 'هيرون العدو'};

@@ -2,7 +2,7 @@
    ([stage, difficulty, who, longest game in s, keep]) => result. keep = play on with the save as it is (a campaign); otherwise the stage is
    played alone, with what a jump ahead lends. Each player takes one decision at a time, like a person with one finger:
      off       touches nothing: only the guard of the base plays
-     careless  every 3 s sends any drone that is ready at the closest enemy; buys nothing, leads nothing
+     careless  every 3 s sends any drone that is ready at the closest enemy; twice a minute buys the cheapest thing on offer; leads nothing
      lead      every 1.5 s steers one aircraft over the front; now and then buys the cheapest thing on offer
      good      every 1.3 s does the most useful thing: repairs, lands a hurt or empty aircraft, takes the one that is needed,
                steers, taps the worst enemy, spends gold with a plan */
@@ -23,6 +23,7 @@
 
   /* ---------- the decisions ---------- */
   const careless = () => {
+    turn++; if (turn % 10 === 0 && buy((a, b) => a.p - b.p)) return;
     const e = seen().filter(x => !S().drones.some(d => d.lock && d.lock.e === x)).sort((a, b) => a.x - b.x)[0]; if (!e) return;
     const o = G.DR.map((d, i) => i).filter(i => S().charge[i] >= 1 && L >= G.DR[i].lv); if (o.length) G.launch(o[Math.random() * o.length | 0], {e});
   };

@@ -16,7 +16,7 @@ const BDI = {
   dome: {lv: 24, n: 'قبّة', c: '#5fd8ff', p: [500, 1600, 2400]}};
 const bdKeys = ['wall', 'gun', 'shop', 'art', 'dome'], bdZero = () => ({m: 0, g: 0, wall: 0, gun: 0, shop: 0, art: 0, dome: 0});
 let bdOwn = bdZero(), bdNow = bdOwn, bdLentL = 0, bdLend = true, bdHp = 0, bdFixed = 0, bdT = 0, bdFx = {}, bdHit = 0;
-const bdPay = () => level < BD.from ? .5 : 1, bdLent = () => bdNow !== bdOwn;   // share of the full pay
+const bdPay = () => (level < BD.from ? .5 : 1) / push(level, 'num'), bdLent = () => bdNow !== bdOwn;   // share of the full pay; the bigger squads of a hard stage (k in game.js) pay the same all together
 const bdMax = () => BD.hp[bdNow.wall], bdUp = () => bdHas('wall') && bdHp > 0;
 // guns.js and foes.js own these two; without them the cards stay away
 const bdArt = () => typeof guBoost === 'undefined' ? null : guBoost, bdDome = () => typeof foBoost === 'undefined' ? null : foBoost;
