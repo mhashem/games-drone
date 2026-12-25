@@ -75,7 +75,7 @@ plug('hud', () => {
   const o = act?.scout && !act.dead ? act : null, p = o && evCard(o.pn), h = o ? cl(ldBar(o), 0, 1) : null; phFace('planes', p, p ? col(p) : '#fff6e6', '', h, p ? `${name(p)}، صحة ${Math.round(h * 100)}%` : '');
   const g1 = guArmed >= 0 && row.querySelector(`[data-gu="${guArmed}"]`) || null, m = String(guArmed >= 0 ? Math.floor(guList[guArmed].n + 1e-6) : guList.reduce((a, q) => a + Math.floor(q.n + 1e-6), 0));
   phFace('guns', g1, g1 ? col(g1) : '#fff6e6', guList.length ? m : '', null, (g1 ? name(g1) + ' جاهز للرماية، ' : '') + 'قذايف ' + m); $('tabs').querySelector('[data-tab=guns]')?.classList.toggle('aim', !!g1);
-  $('phG').classList.toggle('hot', phAny()); $('phG').setAttribute('aria-label', `المتجر، معك ${bdNow.m} ذهب`);
+  $('boom').dataset.long = act?.ammo ? 1 : ''; $('phG').classList.toggle('hot', phAny()); $('phG').setAttribute('aria-label', `المتجر، معك ${bdNow.m} ذهب`);
 });
 
 /* ---------- the pause dialog has what the top row of a large screen shows ---------- */
