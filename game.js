@@ -31,13 +31,13 @@ const EN = {
 const DEF = {gun: {lv: 3, x: 8.6, y: 1.75, n: 'رشاش أرضي', info: 'بيرشّ الجنود اللي بيقرّبوا'}, ciws: {lv: 7, x: 6.6, y: 3.35, n: 'مضاد درونات', info: 'بيوقّع درونات العدو'}, sam: {lv: 10, x: 2, y: 3.2, n: 'دفاع جوي صاروخي', info: 'بيضرب هيرون العدو'}};
 // difficulty changes numbers and strength only: the enemy's aim stays at 3 in 10 on every setting
 const OPEN = true;                                               // every stage can be picked, for testing; false = unlock one by one
-const DIFF = [{n: 'سهل', num: .85, hp: .9, rt: .8, dmg: .6, k: [1, 1]}, {n: 'وسط', num: 1.55, hp: 1.2, rt: 1, dmg: 1, k: [1, 1]}, {n: 'صعب', num: 1.95, hp: 1.35, rt: 1.2, dmg: 1.4, k: [1, 1]}];
+const DIFF = [{n: 'سهل', num: .85, hp: .9, rt: .8, dmg: .6, k: [1, 1.2]}, {n: 'وسط', num: 1.55, hp: 1.2, rt: 1, dmg: 1, k: [1, 1]}, {n: 'صعب', num: 1.95, hp: 1.35, rt: 1.2, dmg: 1.4, k: [.75, 1.1]}];
 // stages: num = crowd size, tank/jeep = extra vehicles per squad, rpg/sh = share of the squad, hs = houses, eye = how far you can see, sp = speed
 const ST = [
-  {n: 'أول موجة', k: 0.7}, {n: 'صواريخ عالكتف', rpg: .4, k: 0.8}, {n: 'حيطان من حديد', sh: .45, k: 1.8}, {n: 'سباق الجيبات', jeep: 1, num: .8, k: 1.63}, {n: 'الوحش', boss: 1, num: .8, k: 2.52},
-  {n: 'الضيعة', hs: 4, num: 1.1, k: 2.47}, {n: 'رتل المدرّعات', tank: 1, num: .6, k: 2.47}, {n: 'سرب العدو', fpv: 2, k: 2.56}, {n: 'عتمة', eye: .7, k: 2.66}, {n: 'الوحش رجع', boss: 1, tank: .4, k: 3.03},
-  {n: 'عين العدو', spy: 1, rpg: .4, k: 1.66}, {n: 'بيت بيت', hs: 4, num: 1.2, k: 2.53}, {n: 'هجوم خاطف', sp: 1.35, jeep: 1, num: .85, k: 2.59}, {n: 'ليل ودروع', eye: .75, sh: .5, k: 2.56}, {n: 'وحشين', boss: 2, num: .8, k: 3.59},
-  {n: 'مدينة محاصرة', hs: 4, tank: .5, k: 3.88}, {n: 'كل شي سوا', rpg: .3, sh: .3, jeep: .5, tank: .5, num: .9, k: 3.86}, {n: 'العاصفة', eye: .6, fpv: 1, k: 4.42}, {n: 'زحف المشاة', num: 1.35, spy: 1, k: 4.55}, {n: 'المعركة الكبيرة', boss: 3, tank: .5, spy: 1, fpv: 1, k: 5.18},
+  {n: 'أول موجة', k: 0.7}, {n: 'صواريخ عالكتف', rpg: .4, k: 0.8}, {n: 'حيطان من حديد', sh: .45, k: 1.66}, {n: 'سباق الجيبات', jeep: 1, num: .8, k: 1.63}, {n: 'الوحش', boss: 1, num: .8, k: 2.52},
+  {n: 'الضيعة', hs: 4, num: 1.1, k: 3.21}, {n: 'رتل المدرّعات', tank: 1, num: .6, k: 3.21}, {n: 'سرب العدو', fpv: 2, k: 3.33}, {n: 'عتمة', eye: .7, k: 3.46}, {n: 'الوحش رجع', boss: 1, tank: .4, k: 3.94},
+  {n: 'عين العدو', spy: 1, rpg: .4, k: 2.16}, {n: 'بيت بيت', hs: 4, num: 1.2, k: 3.29}, {n: 'هجوم خاطف', sp: 1.35, jeep: 1, num: .85, k: 3.37}, {n: 'ليل ودروع', eye: .75, sh: .5, k: 3.33}, {n: 'وحشين', boss: 2, num: .8, k: 4.67},
+  {n: 'مدينة محاصرة', hs: 4, tank: .5, k: 5.04}, {n: 'كل شي سوا', rpg: .3, sh: .3, jeep: .5, tank: .5, num: .9, k: 5.02}, {n: 'العاصفة', eye: .6, fpv: 1, k: 5.75}, {n: 'زحف المشاة', num: 1.35, spy: 1, k: 5.92}, {n: 'المعركة الكبيرة', boss: 3, tank: .5, spy: 1, fpv: 1, k: 6.73},
   // 21-30: reaper. 31-40: reaper and bayraktar, longer fields. fm, fh, fr = enemy mortars, howitzers, rocket trucks. heavy, light = share of heavy and light tanks per squad. aa = anti-air trucks
   {n: 'الريبر وصل', len: 150, num: .7, k: 3.29}, {n: 'سباق مع الوقت', len: 150, num: .7, jeep: 1, sp: 1.2, k: 3.95}, {n: 'هاون العدو', len: 150, num: .75, fm: 2, k: 5.56}, {n: 'دبابات تقيلة', len: 150, num: .6, heavy: .6, light: .5, k: 6.89}, {n: 'مدى أبعد', len: 170, num: .7, fm: 1, boss: 1, k: 8.57},
   {n: 'ضيعة محصّنة', len: 160, num: .8, hs: 4, heavy: .4, fm: 1, k: 8.73}, {n: 'سما مقفولة', len: 160, num: .7, aa: 2, fpv: 1, k: 9.66}, {n: 'مدافع عالتلّة', len: 170, num: .7, fh: 2, light: .5, k: 8.36}, {n: 'عين على المدافع', len: 170, num: .7, fm: 2, fh: 1, eye: .8, spy: 1, k: 8.3}, {n: 'وحوش ومدافع', len: 170, num: .7, boss: 2, fh: 1, aa: 1, k: 10.44},
