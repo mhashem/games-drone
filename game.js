@@ -740,7 +740,7 @@ function draw() {
     g.save(); g.translate(p.x, p.y); g.rotate(d.b.getAngle()); if (v.x < -2) g.scale(-1, 1); if (d.i === 3) g.globalAlpha = .82; drawDrone(g, d.i, gen(), d.t, d.flash > 0, d.ammo); g.restore();
     if (!d.dead && d.hp < d.max) { rect(g, '#00000066', p.x - .7, p.y + 1.15, 1.4, .14); rect(g, '#5ce0c0', p.x - .7, p.y + 1.15, 1.4 * Math.max(0, d.hp / d.max), .14); }
   }
-  for (const b of bombs) { if (b.m) { const n = Math.hypot(b.vx, b.vy) || 1, u = b.vx / n, w = b.vy / n; line(g, '#fff6e6', .2, b.x - u * .7, b.y - w * .7, b.x, b.y); line(g, '#ff5d8f', .2, b.x - u * .1, b.y - w * .1, b.x, b.y); disc(g, '#ffb347', b.x - u, b.y - w, .24); continue; } disc(g, '#2b2433', b.x, b.y, .22); disc(g, '#5ce0c0', b.x, b.y + .05, .1); }
+  for (const b of bombs) { if (b.draw) { b.draw(b); continue; } if (b.m) { const n = Math.hypot(b.vx, b.vy) || 1, u = b.vx / n, w = b.vy / n; line(g, '#fff6e6', .2, b.x - u * .7, b.y - w * .7, b.x, b.y); line(g, '#ff5d8f', .2, b.x - u * .1, b.y - w * .1, b.x, b.y); disc(g, '#ffb347', b.x - u, b.y - w, .24); continue; } disc(g, '#2b2433', b.x, b.y, .22); disc(g, '#5ce0c0', b.x, b.y + .05, .1); }
   for (const q of shots) { const n = q.sp, l = q.rocket ? .8 : 1.5; line(g, q.rocket ? '#3a4a33' : q.mine ? '#8ff5dc' : '#ffe9a3', q.rocket ? .2 : .07, q.x - q.vx / n * l, q.y - q.vy / n * l, q.x, q.y); if (q.rocket) disc(g, '#ffb347', q.x - q.vx / n, q.y - q.vy / n, .22); }
   for (const p of parts) {
     if (!on(p.x, 6)) continue; const k = p.t / p.T;
@@ -831,6 +831,7 @@ const wx = x => cam + x / s, wy = y => (H - band * s - y) / s;
 function tap(x, y) {
   const X = wx(x), Y = wy(y), reach = Math.max(1.6, 26 / s); let best = null, bd = reach;
   for (const e of ens) { if (!seen(e)) continue; const d = e.veh ? Math.hypot(Math.max(0, Math.abs(e.x - X) - e.w / 2), Math.max(0, Math.abs(Y - e.h / 2) - e.h / 2)) : Math.hypot(e.x - X, e.y + 1 - Y); if (d < bd) { bd = d; best = e; } }
+  if (ask('tap', X, Y, best)) return;
   const mine = drones.find(d => !d.dead && Math.hypot(d.b.getPosition().x - X, d.b.getPosition().y - Y) < 1.4); if (mine && !best) { act = follow = mine; mine.lock = null; mine.way = []; mine.tx = mine.b.getPosition().x; mine.ty = mine.b.getPosition().y; return; }
   if (best && auto && act?.scout) {                              // point at a target: the heron picks the drone
     best.focus = true; const i = suits(best).find(i => level >= DR[i].lv && charge[i] >= 1); if (i === undefined) tip('الهيرون بيبعت عليه أول ما تجهز درون', 1.8); else { order(best, i); } return;
@@ -856,7 +857,7 @@ $('bot').addEventListener('click', e => { audio(); const b = e.target.closest('b
 addEventListener('keydown', e => { if (e.repeat && e.code !== 'Space') return; const k = e.code; if (k === 'Tab' && state === 'play' && tabbed()) { e.preventDefault(); const l = [...document.querySelectorAll('[data-tab]')].map(q => q.dataset.tab); tab(l[(l.indexOf(bar) + 1) % l.length]); return; } if (state === 'play' && ask('key', k)) return; if (/^(Arrow|Space)/.test(k) && state === 'play') e.preventDefault(); if (k === 'KeyP' || k === 'Escape') pause(); if (/^Digit[1-5]$/.test(k)) { audio(); launch(+k[5] - 1); } if (k === 'Space' && state === 'play' && act && !act.scout) fire(act); if (k === 'KeyC' && state === 'play') swap(); if (k === 'KeyH' || k === 'Digit6') { audio(); scout(); } key(k, 1); });
 addEventListener('keyup', e => key(e.code, 0)); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; ptr.down = false; });
 function key(k, v) { keys[k] = v; keys.x = (keys.ArrowRight || keys.KeyD || 0) - (keys.ArrowLeft || keys.KeyA || 0); keys.y = (keys.ArrowUp || keys.KeyW || 0) - (keys.ArrowDown || keys.KeyS || 0); }
-mc.addEventListener('pointerdown', e => { audio(); const q = mc.getBoundingClientRect(); scout((e.clientX - q.left - 8) / (q.width - 16) * (WORLD + 3)); });
+mc.addEventListener('pointerdown', e => { audio(); const q = mc.getBoundingClientRect(); const x = (e.clientX - q.left - 8) / (q.width - 16) * (WORLD + 3); if (!ask('mapTap', x)) scout(x); });
 $('pz').onclick = pause; $('snd').onclick = () => { muted = !muted; if (master) master.gain.value = muted ? 0 : .5; $('wav').style.display = muted ? 'none' : ''; };
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') pause(); });
 

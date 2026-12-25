@@ -50,6 +50,7 @@ A feature file adds data (`DR.push`, `Object.assign(EN, ...)`, `DEF.x = ...`, `U
 | `drawBack`, `drawFront`, `map` | / / X, h | before the fog, after the fog, on the mini map |
 | `cards`, `cardsReady`, `tab`, `hud` | group / / k / | bottom bar: groups `air`, `planes`, `guns`, `base` |
 | `click`, `key` | button / code | return true if handled |
+| `tap`, `mapTap` | X, Y, enemy under the finger or null / x | a tap on the field or the mini map, in metres; return true if handled |
 | `save`, `load` | / sv | return fields to store / read them back with defaults |
 
 Stages 21 to 40 are in `ST`: `len` is the field length in metres, `WORLD` holds the current one. `spotted(x)` tells if one of our aircraft sees that place.
