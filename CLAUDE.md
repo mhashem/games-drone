@@ -28,6 +28,10 @@
 - Any drone the player is not flying is led by the nearest aircraft, whoever launched it (`adopt`). It is the player's while selected or on its way to a target they gave it, and for 2.5 s of hovering (`GRACE`). Never in manual mode, never while it is being steered. A tap on it takes it back.
 - Left over the base, the heron defends it by itself while the player fights at the front. Its orders are slower then (`guardBeat`): on medium, a player who does nothing must not win the war.
 - The heron carries four heavy missiles, for self defence only. It reloads over the base, one every 10 s.
+- Gold (`build.js`) comes from stage 1 on: a quarter of the points of a kill and 50 a star up to stage 20, half and 100 from 21. One purse for the base and the shop. Everything together costs about what 38 stages pay: keep it so when a price or a new item is added (`tests/feature_shop.py` checks).
+- The bar has tabs on every stage and opens on the drones. Up to stage 20 the heron's card stays with the drones, and on a wide screen the tabs stand beside the cards, so that the field keeps its size. Upgrades are sold only in the tab «تطوير», second aircraft only in «طيارات»: a tap made while fighting must never buy.
+- With two or more aircraft one is the master (`shMaster`: the one the player leads, else the first heron) and the others serve. No two go for the same target, except a boss (`taken`). Servants share the slow beat (`pace`), so more aircraft never mean more orders. A bought one flies along with the master (`f.esc`) until the player steers it.
+- A stage picked ahead runs on lent gold, base, levels and aircraft (`bdLent`). A loan never touches what is saved.
 - The base wall (`build.js`) stops ground enemies until they break it. Our drones and shells never touch it. Enemy code that hurts the base from the ground must ask `siege` first. A base alone, however strong, must not win a stage.
 - Guided missiles (`missiles.js`) turn at a limited rate and reach a soldier in a house by an open door or window, or through one clean hole in the roof and at most one floor. The house stays up: holes (`h.hole`, `o.gap`) still carry load in `settle()`.
 - Falcon rockets are never guided: they leave along the nose and burst on the first thing they meet. Artillery shells stay plain arcs.
@@ -65,8 +69,11 @@ A feature file adds data (`DR.push`, `Object.assign(EN, ...)`, `DEF.x = ...`, `U
 | `tap`, `mapTap` | X, Y, enemy under the finger or null / x | a tap on the field or the mini map, in metres; return true if handled |
 | `flyers` | | return a list of live aircraft objects shaped like the heron (`flyers()` gives all of them) |
 | `aim`, `mapTap` | L / x | a target was tapped while leading an aircraft, the mini map was tapped; return true if handled |
+| `taken` | e, h, own | return true if aircraft h must leave target e to another; own = with its own missile |
 | `coming`, `boost` | e | return the damage already on its way to e, a damage factor for e (1 = none) |
 | `save`, `load` | / sv | return fields to store / read them back with defaults |
+
+A second aircraft is an entry of `PN` with its own key (`her2`, `reaper2`, `tb22`) and the `kind` of the first: compare `PN[o.pn].kind`, never `o.pn`, when you mean the type. Use `BOOST.lv(i)` and `BOOST.air(kind)` for bought levels, `mslN()` and `pnMs(k)` for full missiles. `shop.js` loads before `build.js`, whose `build` hook must run first.
 
 Stages 21 to 40 are in `ST`: `len` is the field length in metres, `WORLD` holds the current one. `spotted(x)` tells if one of our aircraft sees that place.
 

@@ -1,32 +1,33 @@
-/* ---------- gold and base building, from stage 21 on ----------
+/* ---------- gold and base building ----------
+   Gold comes from stage 1 on, half as much up to stage 20; each part of the base has its first stage (lv). shop.js spends gold on drones and aircraft.
    Gold comes from kills and from the stars of a stage; the tab «القاعدة» spends it.
    bdOwn = what the player really has (saved). bdNow = what this stage uses: bdOwn itself, or a lent copy when the player
    jumped ahead in the open stage list, so that a stage tried early is fair and never touches the saved base. */
-const BD = {from: 21, x: 19, start: 150, cap: 1500, star: 100, dome: 24, tip: 16,
+const BD = {from: 21, x: 19, start: 150, cap: 1500, star: 100, dome: 24, tip: 16,   // from: full pay, a purse of at least `start`, and the lent base begin here
   fix: 25, fixAt: 80, fixUp: 1.6,                                // repair: health given, first price, how the price grows in a stage
   hp: [0, 120, 280, 520], mend: [0, 80, 200, 380],               // wall health per level, price of a full wall repair per level
   gun: [0, .6, 1, 1.5], rt: .15};                                // second gun compared with the first one, recharge speed per workshop level
 const BDI = {
-  fix: {n: 'تصليح', c: '#5ce0c0'},
-  wall: {n: 'سور', c: '#d6b37e', p: [150, 800, 1800]},
-  gun: {n: 'رشاش', c: '#8c7ae6', p: [350, 1400, 2200]},
-  shop: {n: 'ورشة', c: '#ffc933', p: [400, 1400, 2200]},
-  art: {n: 'مدافع', c: '#ff6b35', p: [400, 1400, 2200]},
-  dome: {n: 'قبّة', c: '#5fd8ff', p: [500, 1600, 2400]}};
+  fix: {lv: 5, n: 'تصليح', c: '#5ce0c0'},
+  wall: {lv: 5, n: 'سور', c: '#d6b37e', p: [150, 800, 1800]},
+  gun: {lv: 5, n: 'رشاش', c: '#8c7ae6', p: [350, 1400, 2200]},
+  shop: {lv: 8, n: 'ورشة', c: '#ffc933', p: [400, 1400, 2200]},
+  art: {lv: 21, n: 'مدافع', c: '#ff6b35', p: [400, 1400, 2200]},
+  dome: {lv: 24, n: 'قبّة', c: '#5fd8ff', p: [500, 1600, 2400]}};
 const bdKeys = ['wall', 'gun', 'shop', 'art', 'dome'], bdZero = () => ({m: 0, wall: 0, gun: 0, shop: 0, art: 0, dome: 0});
 let bdOwn = bdZero(), bdNow = bdOwn, bdLentL = 0, bdLend = true, bdHp = 0, bdFixed = 0, bdT = 0, bdFx = {}, bdHit = 0;
-const bdOn = () => level >= BD.from;
-const bdMax = () => BD.hp[bdNow.wall], bdUp = () => bdOn() && bdHp > 0;
+const bdPay = () => level < BD.from ? .5 : 1, bdLent = () => bdNow !== bdOwn;   // share of the full pay
+const bdMax = () => BD.hp[bdNow.wall], bdUp = () => bdHas('wall') && bdHp > 0;
 // guns.js and foes.js own these two; without them the cards stay away
 const bdArt = () => typeof guBoost === 'undefined' ? null : guBoost, bdDome = () => typeof foBoost === 'undefined' ? null : foBoost;
-const bdHas = k => k === 'art' ? !!bdArt() : k === 'dome' ? !!bdDome() && level >= BD.dome : true;
+const bdHas = k => level >= BDI[k].lv && (k === 'art' ? !!bdArt() : k === 'dome' ? !!bdDome() : true);
 const bdSum = q => bdKeys.reduce((a, k) => a + q[k], 0);
 
 /* ---------- what a level does ---------- */
 let bdRaw = {};                                                  // the untouched values of the other files' boosts
 function bdBoost(o, k, v) { if (!o) return; if (!(k in bdRaw)) bdRaw[k] = o[k] || 0; o[k] = bdRaw[k] + v; }
 function bdApply() {
-  const on = bdOn(), lv = k => on && bdHas(k) ? bdNow[k] : 0;
+  const lv = k => bdHas(k) ? bdNow[k] : 0;
   BOOST.rt = 1 + BD.rt * lv('shop');
   for (const k of ['pow', 'rate']) bdBoost(bdArt(), k, lv('art'));   // counted in steps; guns.js and foes.js say what a step is worth (+20%)
   for (const k of ['dome', 'radar']) bdBoost(bdDome(), k, lv('dome'));
@@ -35,30 +36,29 @@ function bdApply() {
     guns.gun2 = {cd: .5, burst: 0, a: .4, ...guns.gun2, ...DEF.gun, k: 'gun', x: 12.4, y: 1.75 + lv('gun') * .5, tier: 1 + (m - 1) / .35};
   } else delete guns.gun2;
 }
-function bdFloor(q, L) {                                         // the base a player would have by stage L, everything in balance
-  const list = bdKeys.filter(k => k !== 'dome' || L >= BD.dome), most = list.length * 3, want = Math.min(most, Math.round((L - BD.from) * most / 12));
+function bdFloor(q, L) {                                         // nothing up to stage 21. The base a player would have by stage L, everything in balance
+  const list = bdKeys.filter(k => k !== 'dome' || L >= BD.dome), most = list.length * 3, want = cl(Math.round((L - BD.from) * most / 12), 0, most);
   for (let i = 0; bdSum(q) < want && i < 99; i++) { const k = list[i % list.length]; if (q[k] <= i / list.length && q[k] < 3) q[k]++; }
   return q;
 }
 HOOK.build = [L => {                                             // first in line, so that every other file already sees this stage's boosts
   bdFixed = 0; bdT = 0; bdFx = {}; bdHit = 0;
-  if (L < BD.from) { bdNow = bdOwn; bdLentL = 0; }
-  else if (L > maxL) {                                           // lent; the same loan goes on while the player repeats the stage or goes to the next one
+  if (L > maxL) {                                           // lent; the same loan goes on while the player repeats the stage or goes to the next one
     if (bdLentL !== L && bdLentL !== L - 1 || !bdLend || bdNow === bdOwn) bdNow = {...bdOwn};
     bdLentL = L; if (bdLend) bdFloor(bdNow, L); else Object.assign(bdNow, bdZero());
   } else { bdNow = bdOwn; bdLentL = 0; }
-  if (L >= BD.from) bdNow.m = cl(bdNow.m, BD.start, BD.cap);
-  bdHp = L < BD.from ? 0 : bdMax(); bdApply();
-  if (L === BD.from) hint('صار فيك تعمّر القاعدة من تبويب «القاعدة»', 6, BD.tip, () => bar !== 'base');
+  bdNow.m = cl(bdNow.m, L >= BD.from || bdLent() ? BD.start : 0, BD.cap);
+  bdHp = bdHas('wall') ? bdMax() : 0; bdApply();
+  if (L === BDI.wall.lv) hint('صار فيك تعمّر القاعدة من تبويب «القاعدة»', 6, BD.tip, () => bar !== 'base');
 }, ...(HOOK.build || [])];
 
 /* ---------- gold ---------- */
-plug('die', e => { if (state === 'play' && bdOn() && e.kind !== 'dart') bdNow.m += Math.round(e.pts / 2); });   // the enemy heron never runs out of darts, so they pay nothing
-plug('win', (L, st) => {
-  if (L < BD.from) return; const n = st * BD.star; bdNow.m = Math.min(BD.cap, bdNow.m + n);
+plug('die', e => { if (state === 'play' && e.kind !== 'dart') bdNow.m += Math.round(e.pts / 2 * bdPay()); });   // the enemy heron never runs out of darts, so they pay nothing
+plug('win', (L, st) => {                                         // level has already moved on here, so not bdPay()
+  const n = st * BD.star * (L < BD.from ? .5 : 1); bdNow.m = Math.min(BD.cap, bdNow.m + n);
   $('dp').textContent += ` ذهب: +${n}، وصار معك ${bdNow.m}${bdNow.m === BD.cap ? ' (أكتر شي بينحمل)' : ''}.`;
 });
-plug('lose', L => { if (L >= BD.from) saveNow(); });             // the gold of a lost stage stays, also if the page is closed now
+plug('lose', saveNow);             // the gold of a lost stage stays, also if the page is closed now
 plug('save', () => ({bd: {...bdOwn}}));
 plug('load', sv => {
   const q = sv.bd || {}, num = (v, top) => Number.isFinite(+v) ? cl(Math.floor(+v), 0, top) : 0;
@@ -75,7 +75,7 @@ function bdItem(k) {                                             // {act: 'buy' 
 }
 const bdCan = k => { const q = bdItem(k); return q.price > 0 && q.act !== 'fine' && bdNow.m >= q.price; };
 function bdBuy(k) {
-  if (state !== 'play' || !bdOn() || !BDI[k] || !bdHas(k)) return false;
+  if (state !== 'play' || !BDI[k] || !bdHas(k)) return false;
   const q = bdItem(k);
   if (q.act === 'fine') { tip('القاعدة سليمة، ما بدها تصليح', 1.6); return false; }
   if (q.act === 'full') { tip('وصلت لآخر مستوى', 1.6); return false; }
@@ -114,7 +114,7 @@ plug('siege', (e, n) => e.x > BD.x && e.x < BD.x + 13 && bdWallHit(n));
 plug('sights', v => { if (bdUp()) v.push([BD.x - 1, BD.x + 9]); });   // a lamp: whoever attacks the wall can be seen, also on dark stages
 
 plug('step', dt => {
-  if (!bdOn()) return; bdT += dt; bdHit -= dt; for (const k in bdFx) if ((bdFx[k] -= dt) <= 0) delete bdFx[k];
+  bdT += dt; bdHit -= dt; for (const k in bdFx) if ((bdFx[k] -= dt) <= 0) delete bdFx[k];
   if (bdUp() && bdHp < bdMax() * .35 && R() < .08) P('smoke', BD.x + rr(-.5, .5), 1.6, 0, 1, 1.2, .5);
 });
 
@@ -170,7 +170,7 @@ function bdAmmo(c, lv) {
 const bdGrow = k => calm || !bdFx[k] ? 1 : (t => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2)(cl(1 - (bdFx[k] - .2) / .5, .05, 1));   // rises out of the ground with a small overshoot
 function bdPart(k, f) { const [x, z] = BDP[k]; g.save(); g.translate(x, 0); g.scale(z, z * bdGrow(k)); f(); g.restore(); }
 plug('drawBase', () => {
-  if (!bdOn() || state === 'menu') return; const q = bdNow, n = bdSum(q);
+  if (state === 'menu') return; const q = {...bdNow}; for (const k of bdKeys) if (!bdHas(k)) q[k] = 0; const n = bdSum(q);
   if (n > 1) { const h = .7 + Math.min(3, n / 5 | 0) * .55; rnd(g, '#5d6b80', 6.72, 0, .42, h, .08); rect(g, '#8494ab', 6.72, h - .14, .42, .1); for (let y = .25; y < h - .2; y += .5) disc(g, '#c3cfdf', 6.93, y, .055); }   // plates climb the corner
   if (n > 7) { line(g, '#2a1f33', .12, 15.8, q.shop ? BD_HANGAR[q.shop] * .75 : 0, 15.8, 3.3, 16.4, 3.3); disc(g, '#ffe9a333', 16.4, 3.1, .75); disc(g, '#ffe9a3', 16.4, 3.18, .17, .12); }
   if (q.dome && bdHas('dome')) for (let i = 0; i < q.dome; i++) line(g, '#5fd8ff', .07, 1, 2.4 - i * .17, 2.6, 2.4 - i * .17);
@@ -186,8 +186,7 @@ plug('drawFront', () => {
 plug('map', (X, h) => { if (bdUp()) rect(mg, bdHp < bdMax() * .35 ? '#ff6b35' : '#d6b37e', X(BD.x) - 1, h - 17, 3, 8); });
 
 /* ---------- the cards ---------- */
-const bdCoin = '<svg class="bdc" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9"/><circle cx="10" cy="10" r="5.500"/></svg>';
-plug('cards', k => k !== 'base' || !bdOn() ? '' : Object.keys(BDI).filter(bdHas).map(i => card(`data-bd="${i}"`, BDI[i].n, BDI[i].c, (i === 'fix' ? '' : '<span class="bdl"><b></b><b></b><b></b></span>') + `<span class="bdp">${bdCoin}<bdi></bdi></span>`)).join(''));
+plug('cards', k => k !== 'base' ? '' : Object.keys(BDI).filter(bdHas).map(i => card(`data-bd="${i}"`, BDI[i].n, BDI[i].c, (i === 'fix' ? '' : '<span class="bdl"><b></b><b></b><b></b></span>') + `<span class="bdp">${bdCoinSvg}<bdi></bdi></span>`)).join(''));
 function bdPaint(k, q) {                                         // the card shows what the money buys: the next level
   const c = $('bot').querySelector(`[data-bd=${k}] canvas`).getContext('2d'), lv = Math.min(3, q.act === 'buy' ? q.lv + 1 : q.lv), at = (z, x = 0, y = 79) => c.setTransform(z, 0, 0, -z, 92 + x, y);
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 184, 92);
@@ -199,7 +198,7 @@ function bdPaint(k, q) {                                         // the card sho
   else { at(31, 0, 79); c.fillStyle = '#5fd8ff2e'; c.beginPath(); c.ellipse(0, 0, 1.9, 1.95, 0, 0, 3.142); c.fill(); c.strokeStyle = '#5fd8ff'; c.lineWidth = .1; for (let i = 0; i < lv; i++) { c.beginPath(); c.ellipse(0, 0, 1.9 - i * .3, 1.95 - i * .3, 0, 0, 3.142); c.stroke(); } rnd(c, '#65516f', -.8, 0, 1.6, .5, .08); line(c, '#e9edf2', .1, 0, .5, 0, .8); poly(c, '#e9edf2', -.4, 1.1, .4, .75, .1, .62, -.3, .8); }
 }
 function bdHud() {
-  const on = bdOn(); $('bdGold').hidden = !on; $('top').classList.toggle('gold', on); if (!on) return;
+  $('bdGold').hidden = false; $('top').classList.add('gold');
   const t = String(bdNow.m), chip = $('bdGold').lastElementChild; if (chip.textContent !== t) chip.textContent = t;
   let hot = false;
   for (const b of $('bot').querySelectorAll('[data-bd]')) {

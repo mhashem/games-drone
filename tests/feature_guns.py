@@ -16,7 +16,7 @@ async def test(pg, page, E, ok):
     await E(SETUP)
     r = await E("()=>[1,10,20,21,24,25,30,31,40,45].map(L=>{T.field(L);return T.G.guList.map(q=>q.t.k[0]).join('')})")
     ok('guns arrive at 21, 25 and 31, none before', r == ['', '', '', 'm', 'm', 'mc', 'mc', 'mcl', 'mcl', 'mcl'], r)
-    r = await E("""()=>[1,3,11,20].map(L=>{T.field(L,1,true);T.foe('tank',40);T.run(600);T.G.guArm(0);const a=T.G.guArmed;T.G.guFire(0,40);T.G.draw();T.G.hud();const h=T.G.s.her;T.G.scout(40);T.G.tap(...guXY(60,8));return [a,T.G.guShells().length,document.querySelectorAll('[data-gu],[data-tab]').length]})""")
+    r = await E("""()=>[1,3,11,20].map(L=>{T.field(L,1,true);T.foe('tank',40);T.run(600);T.G.guArm(0);const a=T.G.guArmed;T.G.guFire(0,40);T.G.draw();T.G.hud();const h=T.G.s.her;T.G.scout(40);T.G.tap(...guXY(60,8));return [a,T.G.guShells().length,document.querySelectorAll('[data-gu],[data-tab=guns]').length]})""")
     ok('stages 1 to 20: no guns, no shells, no cards', r == [[-1, 0, 0]] * 4, r)
 
     # reach: tapped places from the doorstep to the far end, the heron right above each

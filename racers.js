@@ -47,7 +47,7 @@ function rcPlan(d, p) {                                          // way points f
   if (h) { d.way.push({x: gx, y: gy, slow: 1}); d.enter = h; }
 }
 function rcNext(d, p, o = p) {                                   // its target died on the way: the closest one, to it or to the dead target o, that still needs a hit
-  let best = null, bd = 16; for (const e of ens) { const q = Math.min(Math.abs(e.x - p.x), Math.abs(e.x - o.x)) + (e.air && d.i !== 5 ? 8 : 0) + (e.veh ? (d.i === 6 ? -4 : 5) : 0); if (q < bd && !e.dead && seen(e) && coming(e) < e.hp) { bd = q; best = e; } } return best;
+  let best = null, bd = 16; for (const e of ens) { const q = Math.min(Math.abs(e.x - p.x), Math.abs(e.x - o.x)) + (e.air && d.i !== 5 ? 8 : 0) + (e.veh ? (d.i === 6 ? -4 : 5) : 0); if (q < bd && !e.dead && seen(e) && coming(e) < e.hp && shFair(d, e)) { bd = q; best = e; } } return best;
 }
 function rcPierce(d, p, v, dt) {                                 // the piercer goes through wood without going off
   const n = Math.hypot(v.x, v.y); if (n < 5) return; const k = dt * 1.4 + .75 / n, q = {x: p.x + v.x * k, y: p.y + v.y * k};
@@ -73,7 +73,7 @@ function rcSplit(d) {                                            // one target e
   const w = (d.wings || []).filter(q => rcAlive(q) && !q.lock), L = d.lock; if (!w.length || !L) return;
   if (!L.e) { w.forEach((q, k) => setLock(q, {x: L.x + (k ? 1.3 : -1.3), y: L.y})); return; }
   const e = L.e, bigOne = e.veh && e.hp > punch(d.i, e) * 1.2, near = q => Math.hypot(q.x - e.x, q.y - e.y);
-  const others = bigOne ? [] : ens.filter(q => q !== e && seen(q) && near(q) < 10 && coming(q) < q.hp).sort((a, b) => near(a) - near(b));
+  const others = bigOne ? [] : ens.filter(q => q !== e && seen(q) && near(q) < 10 && coming(q) < q.hp && shFair(d, q)).sort((a, b) => near(a) - near(b));
   w.forEach((q, k) => setLock(q, {e: others[k] || e}));
 }
 function rcWingIdle(d, p) {                                      // a wing without a target: stay with the leader, or finish what it started. true = the velocity is set
@@ -172,6 +172,7 @@ function rcOne(c, i, tier, t, flash) {
   if (i === 5) poly(c, '#ffe066', .07, .24, -.12, .01, -.01, .01, -.07, -.24, .13, .05, .02, .05);
   if (i === 7) poly(c, '#22360a', -.09, .06, 0, -.04, .09, .06, .09, -.03, 0, -.13, -.09, -.03);
   rcRotor(c, -ax, ay, r, t); rcRotor(c, ax, ay, r, t + .5); if (Math.sin(t * 9) > 0) disc(c, '#ff4d3d', 0, y0 + .1, .04);
+  shTrim(c, i, w, y0);
 }
 function rcDraw(c, i, tier, t, flash, ammo, posed) {             // posed: on a card or in the win dialog, where nothing turns it
   c.save();

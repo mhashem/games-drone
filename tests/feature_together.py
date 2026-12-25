@@ -50,7 +50,8 @@ async def test(pg, page, E, ok):
     ok('no stalemate: a full base that is left alone with one of each kind comes to an end', all(x[1] in ('won', 'lost') for x in r), r)
 
     print(' Tips')
-    want = {21: 4, 24: 1, 25: 1, 26: 1, 27: 1, 28: 1, 29: 0, 31: 2, 32: 1, 33: 1}
+    # the base tip moved to stage 5 (tests/feature_build.py); stages 25 and 31 tell that a second reaper or bayraktar can be bought
+    want = {21: 3, 24: 1, 25: 2, 26: 1, 27: 1, 28: 1, 29: 0, 31: 3, 32: 1, 33: 1}
     # shown: seconds each text was up. bot: the player gets short answers all the time, which must not swallow a tip
     r = await E('''()=>[false,true].map(busy=>[21,24,25,26,27,28,29,31,32,33].map(L=>{const G=T.G;T.field(L,1,true);G.auto=false;T.bare();const all=new Set(),up={},el=document.getElementById('tip');tgStill('rifle',G.WORLD-1,{hp:1e9});let cut=0,last='';
         T.run(60*75,()=>{G.hints.forEach(h=>all.add(h.s));const t=tgTip();for(const k in G.PN)if(t===G.PN[k].tip)all.add(t);if(t)up[t]=(up[t]||0)+1/60;if(busy&&Math.random()<1/300){G.guArm(0)}});
@@ -58,7 +59,7 @@ async def test(pg, page, E, ok):
     ok('every tip of every stage gets its turn', all(x[1] == x[2] == want[x[0]] and x[3] == 0 for x in r[0]), r[0])
     ok('also when the player keeps getting other answers', all(x[1] == x[2] == want[x[0]] and x[3] == 0 for x in r[1]), r[1])
     r = await E('''()=>{const G=T.G;T.field(24);const a=tgTip();T.run(60*3);document.getElementById('pz').click();const b=tgTip();document.getElementById('dgo').click();T.run(60*12);const c=tgTip()||G.hints.length;T.field(23);T.run(60*6);const d=tgTip();document.getElementById('pz').click();document.getElementById('dgo').click();T.run(10);return [a.includes('القبّة'),b,d===G.foTIPS[23],tgTip()===d]}'''); ok('a pause hides a tip and brings it back', r == [True, '', True, True], r)
-    r = await E('''()=>{const G=T.G;T.field(21);const n=G.hints.length;T.field(20);const a=G.hints.length;T.field(21);return [n>=3,a,G.hints.length===n]}'''); ok('a restart or another stage starts the list again', r == [True, 0, True], r)
+    r = await E('''()=>{const G=T.G;T.field(21);const n=G.hints.length;T.field(20);const a=G.hints.length;T.field(21);return [n>=2,a,G.hints.length===n]}'''); ok('a restart or another stage starts the list again', r == [True, 0, True], r)
 
     print(' Places at the base')
     # each part alone on a canvas of its own (24 x 8 m, 30 px a metre), then: does any of them cover another?
