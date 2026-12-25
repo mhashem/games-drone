@@ -31,7 +31,7 @@ const EN = {
 const DEF = {gun: {lv: 3, x: 8.6, y: 1.75, n: 'رشاش أرضي', info: 'بيرشّ الجنود اللي بيقرّبوا'}, ciws: {lv: 7, x: 6.6, y: 3.35, n: 'مضاد درونات', info: 'بيوقّع درونات العدو'}, sam: {lv: 10, x: 2, y: 3.2, n: 'دفاع جوي صاروخي', info: 'بيضرب هيرون العدو'}};
 // difficulty changes numbers and strength only: the enemy's aim stays at 3 in 10 on every setting
 const OPEN = true;                                               // every stage can be picked, for testing; false = unlock one by one
-const DIFF = [{n: 'سهل', num: .85, hp: .9, rt: .8, dmg: .6, k: [1, 1.33]}, {n: 'وسط', num: 1.55, hp: 1.2, rt: 1, dmg: 1, k: [1, 1]}, {n: 'صعب', num: 1.95, hp: 1.35, rt: 1.2, dmg: 1.4, k: [.83, .97]}];
+const DIFF = [{n: 'سهل', num: .85, hp: .9, rt: .8, dmg: .6, k: [1, 1.33]}, {n: 'وسط', num: 1.55, hp: 1.2, rt: 1, dmg: 1, k: [1, 1]}, {n: 'صعب', num: 1.95, hp: 1.35, rt: 1.2, dmg: 1.4, k: [.87, .97]}];
 // stages: num = crowd size, tank/jeep = extra vehicles per squad, rpg/sh = share of the squad, hs = houses, eye = how far you can see, sp = speed
 const ST = [
   {n: 'أول موجة', k: 0.84}, {n: 'صواريخ عالكتف', rpg: .4, k: 0.8}, {n: 'حيطان من حديد', sh: .45, k: 1.7}, {n: 'سباق الجيبات', jeep: 1, num: .8, k: 1.66}, {n: 'الوحش', boss: 1, num: .8, k: 2.58},

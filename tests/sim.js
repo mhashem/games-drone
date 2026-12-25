@@ -8,7 +8,7 @@
    node tests/sim.js edge lead 1 21-30,31-40 10         for tuning: the strength k at which this player wins half of the games, 10 games a stage
    EDIT='beat = 1=>>beat = 2' changes the text of the game before it runs; several with ;; in between. BOT does the same to the players.
    PATCH='any code' runs inside the game after it has loaded. DMG=1 prints where the damage to the enemy came from, in percent.
-   SEED=5 repeats the same luck.
+   SEED=5 repeats the same luck. JSON=1 prints every game as one line of data, for tests/test_game.py.
    One line a stage: wins/runs, seconds of game time, health of the base, slowest tick in ms of processor time. */
 'use strict';
 const vm = require('vm'), fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '..');
@@ -70,6 +70,7 @@ for (const D of Ds.split(',').map(Number)) {
   let won = 0;
   for (const L of list) {
     const r = Array.from({length: +reps}, () => { timers.length = 0; return bot([L, D, who]); }), k = r.filter(q => q.state === 'won').length; won += k;
+    if (process.env.JSON) { for (const q of r) console.log('GAME ' + JSON.stringify(q)); continue; }
     console.log(who, 'D' + D, L, `${k}/${reps}`, 's', r.map(q => q.secs).join(' '), 'base', r.map(q => q.base).join(' '), 'tick', Math.max(...r.map(q => q.mx)));
     for (const q of r) if (q.bad || q.state === 'play') console.log(q.bad ? 'NaN' : 'STALLED', JSON.stringify(q));
   }

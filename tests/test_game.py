@@ -3,9 +3,9 @@
     pip install playwright && playwright install chromium
     python3 tests/test_game.py            # everything
     python3 tests/test_game.py only=air    # one feature file, tests/feature_air.py
-    python3 tests/test_game.py quick      # skips the 60 full playthroughs
+    python3 tests/test_game.py quick      # skips the full playthroughs
 """
-import asyncio, functools, glob, http.server, os, sys, threading
+import asyncio, functools, glob, http.server, json, os, sys, threading
 from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -209,24 +209,30 @@ async def main(quick):
             print(f'Feature: {name}'); m = {}; exec(compile(open(f).read(), f, 'exec'), m)
             await pg.reload(wait_until='domcontentloaded'); await pg.wait_for_function('self.__game'); await E(JS); await m['test'](pg, page, E, ok)
         if not quick:
-            print('Full playthroughs: 40 stages x 3 difficulties, the good player of tests/bot.js')
+            print('Full playthroughs: 40 stages x 3 difficulties, the good player of tests/bot.js. Medium in the browser, the rest in tests/sim.js')
             tot = [0, 0]; worst = (0, 1, 0); kinds = set()
-            async def war(who, D, stages):                       # every game must end by itself; returns the results
-                out = []
-                for L in stages:
-                    r = await E(PLAY, [L, D, who]); out.append(r)
+            async def node(who, D, part):                          # the same players and the same game, without a browser: tests/sim.js
+                q = await asyncio.create_subprocess_exec('node', os.path.join(ROOT, 'tests', 'sim.js'), who, str(D), part, '1', env={**os.environ, 'JSON': '1', 'SEED': str(SEED)}, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
+                t = (await q.communicate())[0].decode(); l = [json.loads(x[5:]) for x in t.split('\n') if x.startswith('GAME ')]
+                if q.returncode: ok(f'the simulator runs ({who}, {part})', False, t[-400:])
+                return l
+            async def war(who, D, browser=False):                  # 40 stages; every game must end by itself; returns the results
+                games = [await E(PLAY, [L, D, who]) for L in range(1, 41)] if browser else sum(await asyncio.gather(node(who, D, '1-23'), node(who, D, '24-40')), [])
+                ok(f'{who}: 40 games played on difficulty {D}', [r['L'] for r in games] == list(range(1, 41))); out = []
+                for r in games:
+                    L = r['L']; out.append(r)
                     if r['bad'] or r['state'] not in ('won', 'lost'): ok(f'stage {L} difficulty {D} finishes cleanly ({who})', False, r)
                 print('   ', ['easy', 'medium', 'hard'][D], who, ' '.join(f"{r['L']}:{r['state'][0]}{r['base']}" for r in out), flush=True); return out
             won = lambda rs, a=1, b=40: sum(r['state'] == 'won' for r in rs if a <= r['L'] <= b)
-            every = range(1, 41); good = []
+            good = []
             for D in range(3):
-                good.append(await war('good', D, every)); ok(f'all 40 stages finish on difficulty {D}', True)
+                good.append(await war('good', D, D == 1)); ok(f'all 40 stages finish on difficulty {D}', True)
                 for r in good[D]: tot[0] += r['s'] * (r['L'] < 21); tot[1] += r['h'] * (r['L'] < 21); worst = max(worst, (r['slow'], r['L'], D)); kinds |= set(r['kinds'])
             ok('enemy hit rate over all games', .2 < tot[1] / tot[0] < .31, round(tot[1] / tot[0], 3)); ok('every enemy type appeared', len(kinds) >= 9, sorted(kinds))
             again = (await E(PLAY, [worst[1], worst[2], 'good']))['slow'] if worst[0] >= 34 else worst[0]   # really slow is slow twice; a busy machine is not
             ok('999 of 1000 physics ticks under 34 ms, on the slowest stage', min(worst[0], again) < 34, [worst, again])
             # one game a stage, so the limits are wide; the exact shares are in README.md, measured with tests/sim.js
-            print('Balance'); off, careless, lead = [await war(w, 1, every) for w in ('off', 'careless', 'lead')]
+            print('Balance'); off, careless, lead = [await war(w, 1) for w in ('off', 'careless', 'lead')]
             n = [won(off, 1, 20), won(off, 21, 40)]; ok('medium, hands off: the war is lost (at most 6 of the first 20 stages, 1 of the last 20)', n[0] <= 6 and n[1] <= 1, n)
             n = [won(careless, 1, 20), won(careless, 21, 40)]; ok('medium, slow and careless: about half of the first 20 stages, a few of the last 20', 6 <= n[0] <= 16 and 1 <= n[1] <= 10, n)
             n = [won(lead, 1, 20), won(lead, 21, 40)]; ok('medium, leading one aircraft: most of the first 20, two thirds of the last 20', n[0] >= 15 and 9 <= n[1] <= 18, n)
