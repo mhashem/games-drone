@@ -21,7 +21,7 @@ async def test(pg, page, E, ok):
     ok('artillery lands within half a metre of a marching lased tank, wider without the laser', 0 <= r[0] < .5 and r[0] < r[1] * .75, [round(x, 2) for x in r])
 
     print(' Their fire on our aircraft')
-    r = await E('''()=>['aa','rpg'].map(k=>['heron','reaper','tb2'].map(p=>{const G=tgF(31),o=tgPut(p,60);if('msl' in o)o.msl=0;o.ms=o.hv=0;const h=o.hp;tgStill(k,60,{cd:0,hp:1e9});const n=T.run(60*600,()=>{o.ms=0;o.think=1e9;return o.dead});const a=[n>60,o.hp<h,G.s.act!==o];T.run(600,()=>o.gone);T.run(5);return [...a,!!o.gone,!G.flyers().includes(o)].every(Boolean)}))''')
+    r = await E('''()=>['aa','rpg'].map(k=>['heron','reaper','tb2'].map(p=>{const G=tgF(31),o=tgPut(p,60);if('msl' in o)o.msl=0;o.ms=o.hv=0;o.pin=1;const h=o.hp;   /* pin: it does not climb out of reach; no flares either */tgStill(k,60,{cd:0,hp:1e9});const n=T.run(60*600,()=>{o.ms=0;o.fl=0;o.think=1e9;return o.dead});const a=[n>60,o.hp<h,G.s.act!==o];T.run(600,()=>o.gone);T.run(5);return [...a,!!o.gone,!G.flyers().includes(o)].every(Boolean)}))''')
     ok('anti-air and rockets hit the heron, the reaper and the bayraktar; each falls and is gone', r == [[True] * 3] * 2, r)
     # a drone held still 15 to 24 m from an anti-air truck: is it shot at, and after how long
     r = await E('''()=>{const f=(i,d)=>{const G=tgF(33);tgStill('aa',60,{cd:0,hp:1e9});const o=G.launch(i),v=new planck.Vec2(0,0);o.hp=1e9;return T.run(120,()=>{o.b.setPosition(new planck.Vec2(60-d,3));o.b.setLinearVelocity(v);(o.wings||[]).forEach(w=>{w.dead=true;w.b.setPosition(new planck.Vec2(9,9))});return G.s.stat.s>0})};return {bee:f(0,23),racer:f(5,23),near:f(5,15),bee2:f(0,15)}}''')
