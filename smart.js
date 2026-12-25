@@ -96,7 +96,8 @@ plug('drawFront', () => {
 /* ---------- aircraft keep clear of each other ---------- */
 const smFlying = o => !o.dead && !ldDown(o);
 function smLead() { if (act?.scout && !act.dead) return act; const l = flyers().filter(smFlying); return l.find(o => o.sel) || shMaster(l) || l[0] || null; }   // the one the player looks at
-const smOrder = () => { const m = smLead(), v = o => o === m ? 0 : ldOn(o) || o.ld ? 1 : 2; return flyers().filter(smFlying).map((o, i) => ({o, k: v(o) * 9 + i})).sort((a, b) => a.k - b.k).map(q => q.o); };   // who may stay where it is: first the led one, then those on their way to the strip or up from it
+const smStrip = o => !!o.ld?.on || o.ld?.m === 'up';                // on its way down to the strip or up from it: that path is fixed
+const smOrder = () => { const m = smLead(), v = o => smStrip(o) ? 0 : o === m ? 1 : o.ld ? 2 : 3; return flyers().filter(smFlying).map((o, i) => ({o, k: v(o) * 9 + i})).sort((a, b) => a.k - b.k).map(q => q.o); };   // who may stay where it is: one that is just coming down or going up, the led one, those that wait for the strip
 function smPlace(l) {                                            // each of the others flies to the place closest to where it wants to be that is `gap` clear of those before it
   const set = [];
   for (const o of l) {
@@ -112,8 +113,11 @@ function smLanes(l, dt) {                                        // two that mee
   const set = [], top = evTop();
   for (const o of l) {
     const y = evY(o.y), near = set.filter(q => { const x = o.x - q.o.x, v = o.vx - q.o.vx; return Math.min(Math.abs(x), Math.abs(x + v * .35), Math.abs(x + v * .7)) < smWIDE || x * (x + v * .7) < 0; }), d = o.smDy || 0; let to = 0;
-    const clear = d => near.every(q => Math.abs(y + d - q.y) >= smTALL - .01);
-    if (!o.ld && near.length && !clear(0)) to = near.flatMap(q => [q.y - smTALL - y, q.y + smTALL - y]).filter(v => clear(v) && y + v >= 3.5 && y + v <= Math.max(top, y)).sort((a, b) => Math.abs(a - d) + Math.abs(a) * .3 - Math.abs(b - d) - Math.abs(b) * .3)[0] ?? 0;   // the free height closest to where it is already
+    const clear = v => near.every(q => Math.abs(y + v - q.y) >= smTALL - .01);
+    if (!smStrip(o) && near.length && !clear(0)) {
+      const all = [y, 3, top, ...near.flatMap(q => [q.y - smTALL, q.y + smTALL])].filter(v => v >= 3 && v <= Math.max(top, y)).map(v => ({d: v - y, room: Math.min(smTALL, ...near.map(q => Math.abs(v - q.y)))}));
+      to = all.sort((a, b) => Math.abs(b.room - a.room) > .05 ? b.room - a.room : Math.abs(a.d - d) + Math.abs(a.d) * .3 - Math.abs(b.d - d) - Math.abs(b.d) * .3)[0].d;   // the free height closest to where it is already; with none free, the one with the most room
+    }
     o.smDy = d + cl(to - d, -8 * dt, 8 * dt); set.push({o, y: y + to});
   }
 }

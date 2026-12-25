@@ -22,6 +22,9 @@
 
 - Stages 1 to 20: the enemy hits our drones about 30% of the time (`roll()`). Difficulty changes numbers and strength, never aim. From stage 21 soldiers keep 30%, and each vehicle or gun has its own accuracy and damage.
 - Controls stay simple: tap a target, or hold to steer. One finger is enough for everything.
+- The card «ذكي» (`smart.js`, `smOn`, key 0) is on by default: a tap sends the drone that suits the target best among those ready. An aircraft held in automatic picks by the same code (`smSend`); keep it one path. `sel` stays an index of `DR`, the last card taken by hand; never give it another meaning.
+- A tap may slip 14 px and last 270 ms (`SM`). It counts where the finger came down, with the camera of that moment.
+- The field stays calm: one view cone (`smLead`), at most 3 short-lived links (`smLinks`; give the thing a `lkT`), at most 4 texts. An order is shown with `smCall`, a small picture over the target, never with a sentence.
 - Every drone can fly into houses by the door or the window. Houses need two or more hammers to open a wall.
 - Bee is for soldiers, hammer for armour, falcon fires rockets from above and then dives.
 - The heron leads: the player steers it, it picks the drone for each target in its zone and sends it.
@@ -30,6 +33,7 @@
 - The heron carries four heavy missiles, for self defence only. It reloads over the base, one every 10 s.
 - Gold (`build.js`) comes from stage 1 on: a quarter of the points of a kill and 50 a star up to stage 20, half and 100 from 21. One purse for the base and the shop. Everything together costs about what 38 stages pay: keep it so when a price or a new item is added (`tests/feature_shop.py` checks).
 - The bar has tabs on every stage and opens on the drones. Up to stage 20 the heron's card stays with the drones, and on a wide screen the tabs stand beside the cards, so that the field keeps its size. Upgrades are sold only in the tab «تطوير», second aircraft only in «طيارات»: a tap made while fighting must never buy.
+- Aircraft keep 7 m apart (`smPlace` sets `o.smX`, never `o.tx`); the one in hand goes exactly where it is sent. When two pass, `smDy` moves the drawing only. Draw anything at an aircraft at `evOY(o)`, not at `o.y`.
 - With two or more aircraft one is the master (`shMaster`: the one the player leads, else the first heron) and the others serve. No two go for the same target, except a boss (`taken`). Servants share the slow beat (`pace`), so more aircraft never mean more orders. A bought one flies along with the master (`f.esc`) until the player steers it.
 - A stage picked ahead runs on lent gold, base, levels and aircraft (`bdLent`). A loan never touches what is saved.
 - The base wall (`build.js`) stops ground enemies until they break it. Our drones and shells never touch it. Enemy code that hurts the base from the ground must ask `siege` first. A base alone, however strong, must not win a stage.
@@ -46,7 +50,7 @@
 
 ## Architecture
 
-All scripts are classic scripts that share one global scope, in this order: `planck.min.js`, `game.js`, feature files, `main.js`. A top-level `const`, `let` or `function` name can exist only once across all of them, so start the names in a feature file with its own short prefix.
+All scripts are classic scripts that share one global scope, in this order: `planck.min.js`, `game.js`, feature files, `smart.js` (last feature file), `main.js`. A top-level `const`, `let` or `function` name can exist only once across all of them, so start the names in a feature file with its own short prefix.
 
 A feature file adds data (`DR.push`, `Object.assign(EN, ...)`, `DEF.x = ...`, `UP.push`) and hangs on the plug-in points with `plug(name, fn)`:
 

@@ -37,7 +37,7 @@ async def test(pg, page, E, ok):
     # fast taps, holds, keys, turns of the phone, all over the screen: never an error (counted at the end of the run), a number that is not one, or two cards at once
     for w, h, touch in [(1000, 560, 0), (844, 390, 1), (390, 780, 1)]:
         q = await page(w, h, has_touch=bool(touch), is_mobile=bool(touch)); R = random.Random(w); bad = []; seen = set()
-        keys = ['1', '2', '3', '4', '5', '7', '8', '9', 'h', 'j', 'r', 'f', 't', 'g', 'l', 'c', 'p', 'Space', 'Tab', 'ArrowLeft', 'ArrowUp']
+        keys = ['0', '1', '2', '3', '4', '5', '7', '8', '9', 'h', 'j', 'r', 'f', 't', 'g', 'l', 'c', 'p', 'Space', 'Tab', 'ArrowLeft', 'ArrowUp']
         for i in range(260):
             if i % 40 == 0: await q.evaluate("L=>T.G.start(L)", R.choice([1, 6, 12, 20, 21, 26, 31, 36, 40]))
             x, y, k = R.uniform(2, w - 2), R.uniform(2, h - 2), R.random()
