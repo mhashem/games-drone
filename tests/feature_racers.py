@@ -136,7 +136,7 @@ async def test(pg, page, E, ok):
         await q.evaluate("()=>{__game.tab('planes');__game.hud()}"); bad += await q.evaluate(CUT, '#bot button')
         ok(f'{w}x{h}: 8 cards fit, nothing cut off, the ground stays visible', not bad and g['n'] == 8 and g['rows'] == 1 and not g['over'] and g['free'] >= 2 and g['names'], [bad, g]); await q.context.close()
     import __main__ as M
-    q = await page(360, 640); await q.evaluate('()=>{__game.start(21);__game.phTray("air")}'); await q.wait_for_timeout(250); r = await q.evaluate(M.PHFIT); ok('360 wide with 6 cards: one row, with a hint that it scrolls', not r and await q.locator('#row .grp:not([hidden]) .card').count() == 6, r); await q.context.close()
+    q = await page(360, 640); await q.evaluate('()=>{__game.start(21);__game.phTray("air")}'); await q.wait_for_timeout(250); r = await q.evaluate(M.PHFIT); ok('360 wide with 7 cards: one row, with a hint that it scrolls', not r and await q.locator('#row .grp:not([hidden]) .card').count() == 7, r); await q.context.close()
 
     import __main__; await E(__main__.JS)
     r = await E('''()=>{const G=T.G;T.field(32);T.bare();const d=G.launch(7);d.tx=30;d.ty=9;T.run(90);const w=d.wings[0];T.foe('tank',80,{sp:0,cd:1e9,hp:1e6});d.crash=true;T.run(2);const a=!!w.lock,p=w.b.getPosition(),s=G.scale;G.view(p.x);G.tap((p.x-G.s.cam)*s.s,innerHeight-(s.band+p.y)*s.s);const b=G.s.act===w;T.run(240);return [a,b,!!w.lock,!!w.gone]}''')

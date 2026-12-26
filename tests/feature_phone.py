@@ -125,7 +125,7 @@ async def test(pg, page, E, ok):
     print(' Texts, keys, names')
     q = await phone(390, 743, 34); F = q.evaluate
     r = await F('''()=>{const G=T.G,l={};for(const L of [1,2,5,6,25]){G.maxL=1;G.auto=G.wing=true;G.bdLend=false;G.start(L);l[L]=[phTip(),...G.hints.map(h=>h.s)].join(' | ')}return l}''')
-    ok('the first tips name the places of a phone, and no tab', 'خدو من «طيارات»' in r['1'] and 'كبوس عليه فوق' in r['2'] and 'كبوس على الذهب فوق' in r['5'] and 'كبوس على الذهب فوق' in r['6'] and 'كبوس على الذهب فوق' in r['25'] and not any('تبويب' in v or 'كرتو ووجّهو' in v for v in r.values()), r)
+    ok('the first tips name the places of a phone, and no tab', 'كبوس عأي عدو' in r['1'] and 'كبوس عليه فوق' in r['2'] and 'كبوس على الذهب فوق' in r['5'] and 'كبوس على الذهب فوق' in r['6'] and 'كبوس على الذهب فوق' in r['25'] and not any('تبويب' in v or 'كرتو ووجّهو' in v for v in r.values()), r)
     r = await F('''()=>{phF(25);T.G.bd.now.wall=1;T.G.bdApply();T.G.bdHp=1;T.G.bdWallHit(5);return phTip()}'''); ok('also when the wall falls', 'الذهب فوق' in r and 'تبويب' not in r, r)
     await F("()=>{phF(31);phPut('reaper',30);T.G.hud()}"); r = await F("[...document.querySelectorAll('#top button,#tabs button')].filter(e=>e.offsetWidth).map(e=>e.getAttribute('aria-label')||e.textContent.trim())"); ok('every button has a name for a screen reader', len(r) == 7 and all(r) and any('ريبر' in x and 'صحة' in x for x in r), r)
     await q.keyboard.press('Tab'); r = await F("[document.activeElement.tagName,getComputedStyle(document.activeElement).outlineStyle]"); ok('the Tab key walks through the buttons, with a visible ring', r == ['BUTTON', 'solid'], r)
