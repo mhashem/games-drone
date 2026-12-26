@@ -22,6 +22,9 @@
 
 - Stages 1 to 20: the enemy hits our drones about 30% of the time (`roll()`). Difficulty changes numbers and strength, never aim. From stage 21 soldiers keep 30%, and each vehicle or gun has its own accuracy and damage.
 - Controls stay simple: tap a target, or hold to steer. One finger is enough for everything.
+- The card «ذكي» (`smart.js`, `smOn`, key 0) is on by default: a tap sends the drone that suits the target best among those ready. An aircraft held in automatic picks by the same code (`smSend`); keep it one path. `sel` stays an index of `DR`, the last card taken by hand; never give it another meaning.
+- A tap may slip 14 px and last 270 ms (`SM`). It counts where the finger came down, with the camera of that moment.
+- The field stays calm: one view cone (`smLead`), at most 3 short-lived links (`smLinks`; give the thing a `lkT`), at most 4 texts. An order is shown with `smCall`, a small picture over the target, never with a sentence.
 - Every drone can fly into houses by the door or the window. Houses need two or more hammers to open a wall.
 - Bee is for soldiers, hammer for armour, falcon fires rockets from above and then dives.
 - The heron leads: the player steers it, it picks the drone for each target in its zone and sends it.
@@ -32,6 +35,7 @@
 - The bar has tabs on every stage and opens on the drones. Up to stage 20 the heron's card stays with the drones, and on a wide screen the tabs stand beside the cards, so that the field keeps its size. Upgrades are sold only in the tab «تطوير», second aircraft only in «طيارات»: a tap made while fighting must never buy.
 - Phones (`phone()`: up to 560 px wide or 480 high) have their own controls (`phone.js`); larger screens keep the bar, pixel for pixel. During the fight only a dock of round buttons: drones, aircraft, guns, each opening a tray over the field, and blast, mode and landing only while there is something to do. The dock never covers the ground or a soldier, a tray never moves the ground line, and the tap that closes a tray still acts on the field. Portrait: the field is 18 to 20 m wide and controls take at most 16% of the screen. Landscape: no button in the middle 70%, the choices at the left edge over the base, blast, mode and landing at the right one, never over the lowest 6 m there: the enemy comes from the right.
 - On a phone buying is not part of the fight: the gold opens the shop, which stops the game (`phOpen`, `tick()` returns) and uses `bdBuy` and `shBuy`. The heron's card is with the aircraft on every stage there. A tip that names a tab needs a text for phones too: `phone() ? ... : ...`.
+- Aircraft keep 7 m apart (`smPlace` sets `o.smX`, never `o.tx`); the one in hand goes exactly where it is sent. When two pass, `smDy` moves the drawing only. Draw anything at an aircraft at `evOY(o)`, not at `o.y`.
 - With two or more aircraft one is the master (`shMaster`: the one the player leads, else the first heron) and the others serve. No two go for the same target, except a boss (`taken`). Servants share the slow beat (`pace`), so more aircraft never mean more orders. A bought one flies along with the master (`f.esc`) until the player steers it.
 - A stage picked ahead runs on lent gold, base, levels and aircraft (`bdLent`). A loan never touches what is saved.
 - The base wall (`build.js`) stops ground enemies until they break it. Our drones and shells never touch it. Enemy code that hurts the base from the ground must ask `siege` first. A base alone, however strong, must not win a stage.
@@ -48,7 +52,7 @@
 
 ## Architecture
 
-All scripts are classic scripts that share one global scope, in this order: `planck.min.js`, `game.js`, feature files, `main.js`. A top-level `const`, `let` or `function` name can exist only once across all of them, so start the names in a feature file with its own short prefix.
+All scripts are classic scripts that share one global scope, in this order: `planck.min.js`, `game.js`, feature files, `smart.js` (last feature file), `main.js`. A top-level `const`, `let` or `function` name can exist only once across all of them, so start the names in a feature file with its own short prefix.
 
 A feature file adds data (`DR.push`, `Object.assign(EN, ...)`, `DEF.x = ...`, `UP.push`) and hangs on the plug-in points with `plug(name, fn)`:
 
