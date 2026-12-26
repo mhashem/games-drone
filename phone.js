@@ -9,6 +9,7 @@
 const PH = {top: 42, dock: 66, earth: 22, side: 14, foot: 2.4, clear: 6};
 /* pixels: top = the row of chips, dock = a round button with its label, earth = ground to be seen above the dock, side = ground under a low screen.
    foot, clear = metres above the ground that the left and the right column of a low screen leave free, so that they never cover a soldier, nor a house on the enemy's side */
+const phSide = {w: 0, l: 0, r: 0, b: 0};                              // a low screen: px the columns take at the left and the right, and how far down the left one reaches; w = 0: no columns
 let phTop = PH.top, phWas = null, phOn = false, phOpen = false, phPart = 'base';   // phWas = the last layout, phOn = the tray is open, phOpen = the shop is open
 const phTall = () => phone() && !(H <= 480 && W > H);               // a phone held upright
 const phPx = (id, side) => parseFloat(getComputedStyle($(id))['padding' + side]) || 0;
@@ -26,6 +27,7 @@ function phFit() {                                               // the field: a
   const b = phTall() ? low + PH.dock + PH.earth : Math.max(low, 8) + PH.side;
   const zoom = phTall() ? cl((H * .67 - b - phTop) / sky, W / 20, W / 18) : 1e9;   // upright: 18 to 20 m wide, so that the empty sky over the aircraft stays about a third
   s = Math.max(Math.min(zoom, (H - b - phTop) / sky), 9.5); band = b / s; viewW = W / s;
+  const side = phTall() ? 0 : 60; Object.assign(phSide, {w: side, l: side && side + Math.max(8, phPx('bot', 'Left')), r: side && side + Math.max(8, phPx('bot', 'Right')), b: H - b - PH.foot * s});
   if (phOn) requestAnimationFrame(() => phOn && phShow(true));   // turned with the tray open: the choice stays in sight
   if (phTall()) return; const at = b + PH.foot * s, z = cl((H - at - phTop - 12) / 3 - 14, 40, 52);
   const ac = b + Math.max(PH.clear * s, 90), y = cl((H - ac - phTop - 30) / 2, 40, 52);   // 90 px: over the open tray too
