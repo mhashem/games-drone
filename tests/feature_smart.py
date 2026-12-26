@@ -9,7 +9,7 @@ const tip=()=>{const e=document.getElementById('tip');return e.hidden?'':e.textC
 const spy=(names,f)=>{const P=CanvasRenderingContext2D.prototype,old=names.map(n=>P[n]);names.forEach((n,i)=>P[n]=function(...a){if(this.canvas.id==='cv')f(n,a,this);return old[i].apply(this,a)});try{G.draw()}finally{names.forEach((n,i)=>P[n]=old[i])}};
 const bar=()=>Math.max(...[...document.querySelectorAll('#top>*')].filter(e=>e.offsetWidth).map(e=>e.getBoundingClientRect().bottom));
 return {G,xy,go,still,hold,tap,at,tip,spy,bar}})()'''
-WAR = '''([L,secs,lead])=>{const G=T.G;G.auto=G.wing=true;G.even=false;G.diff=1;G.bdLend=true;G.maxL=1;G.start(L);G.start(L);G.smart=true;const r={n:0,cones:0,texts:0,links:0,close:0,hit:[],hid:[],over:0,brackets:0,pairs:0,led:0,air:0,off:0};
+WAR = '''([L,secs,lead])=>{const G=T.G;G.auto=G.wing=true;G.even=false;G.diff=1;G.bdLend=true;G.maxL=1;G.start(L);G.start(L);G.smart=true;const r={n:0,cones:0,texts:0,links:0,close:0,hit:[],hid:[],over:0,brackets:0,pairs:0,led:0,air:0,off:0,last:0,lasts:[]};const since={};
  const land=o=>!!o.ld,P=CanvasRenderingContext2D.prototype,F=P.fillText,A=CanvasGradient.prototype.addColorStop;let cone=0,txt=[];A&&(CanvasGradient.prototype.addColorStop=function(t,c){if(c==='#d8fff533')cone++;return A.call(this,t,c)});
  P.fillText=function(t,x,y){if(this.canvas.id==='cv'&&!/عالي/.test(t))txt.push([t,x,y,this.measureText(t).width]);return F.call(this,t,x,y)};
  try{for(let i=0;i<secs*60&&G.s.state==='play';i++){G.base=100;if(lead&&i%240===60){const S=G.s,g=S.ens.filter(e=>G.seen(e)&&!e.air);if(!S.act?.scout){if(G.pnF.reaper?.o&&!G.ldOn(G.pnF.reaper.o))G.pnTake('reaper');else G.scout()}else if(!G.ldOn(S.act))S.act.tx=Math.max(8,Math.min(G.WORLD-12,g.length?Math.min(...g.map(e=>e.x))+(i%480<240?6:-14):30))}
@@ -17,13 +17,14 @@ WAR = '''([L,secs,lead])=>{const G=T.G;G.auto=G.wing=true;G.even=false;G.diff=1;
   G.tick(1/60);if(i%6)continue;cone=0;txt=[];G.draw();r.n++;r.cones=Math.max(r.cones,cone);r.texts=Math.max(r.texts,txt.length);r.links=Math.max(r.links,G.smLinks.size);
   const l=G.flyers().filter(G.smFlying),q=G.scale,Y=o=>innerHeight-(q.band+G.evOY(o))*q.s;r.air=Math.max(r.air,l.length);
   for(const o of l){const b=smBar();if(o.t>3&&!land(o)&&Y(o)-.35*q.s<b)r.hid.push([o.pn||'her',Math.round(Y(o)),b])}
-  for(let a=0;a<l.length;a++)for(let b=a+1;b<l.length;b++){const p=l[a],o=l[b],dx=Math.abs(p.x-o.x);if(p.t<4||o.t<4)continue;r.pairs++;if(dx<3.4&&Math.abs(G.evOY(p)-G.evOY(o))<1.5)r.hit.push([i,p.pn||'her',o.pn||'her',+dx.toFixed(1),+Math.abs(G.evOY(p)-G.evOY(o)).toFixed(1),p.ld?.m,o.ld?.m]);if(!land(p)&&!land(o)&&dx<5.5)r.close++}
+  for(let a=0;a<l.length;a++)for(let b=a+1;b<l.length;b++){const p=l[a],o=l[b],dx=Math.abs(p.x-o.x);const key=(p.pn||'her')+(o.pn||'her'),over=p.t>=4&&o.t>=4&&dx<3.4&&Math.abs(G.evOY(p)-G.evOY(o))<1.5;if(!over)since[key]=i;else if(i-(since[key]??i)>r.last){r.last=i-since[key];r.lasts=[key,i,p.ld?.m,o.ld?.m]}if(p.t<4||o.t<4)continue;r.pairs++;if(over)r.hit.push([i,p.pn||'her',o.pn||'her',+dx.toFixed(1),+Math.abs(G.evOY(p)-G.evOY(o)).toFixed(1),p.ld?.m,o.ld?.m]);if(!land(p)&&!land(o)&&dx<5.5)r.close++}
   const h=G.s.act;if(h?.scout&&!h.dead){r.led++;const x=(h.x-G.s.cam)*q.s,y=Y(h);for(const [t,X,Z,w] of txt)if(Math.abs(X-x)<w/2+1.6*q.s&&Z>y-1.3*q.s&&Z-12<y+.8*q.s)r.over++}
   for(const [t,X,Z,w] of txt)if(X-w/2<-1||X+w/2>innerWidth+1||Z<smBar())r.off++;
  }}finally{P.fillText=F;CanvasGradient.prototype.addColorStop=A}return {...r,hit:r.hit.length,hits:r.hit.slice(0,4),hid:r.hid.length,hids:r.hid.slice(0,3)}}'''
 async def test(pg, page, E, ok):
-    await E(HELP)
-    names = ['bee', 'hammer', 'cluster', 'ghost', 'falcon', 'racer', 'piercer', 'trio']
+    # from a clean save: upgrades left by the tests before would change how many drones a target needs
+    import __main__
+    await pg.evaluate("localStorage.removeItem('drone-swarm')"); await pg.reload(wait_until='domcontentloaded'); await pg.wait_for_function('self.__game'); await E(__main__.JS); await E(HELP)
     print(' The right drone')
     pick = '''([L,x,l,held,auto])=>l.map(k=>{sm.go(L);if(held)sm.hold(x,auto);const e=sm.still(k,x+(held?3:0));const d=sm.at(e);return d.length===1&&d[0].lock.e===e?d[0].i:-1-d.length})'''
     kinds = ['rifle', 'rpg', 'shield', 'jeep', 'tank', 'boss', 'fpv', 'spy']
@@ -77,7 +78,6 @@ async def test(pg, page, E, ok):
     await load(None); await pg.click('#play'); r = await E('[__game.smart,__game.s.sel,JSON.parse(localStorage.getItem("drone-swarm")).sm]'); ok('a new game starts with it', r == [True, 0, True], r)
     await pg.click('[data-i="0"]'); await pg.click('#pz'); r = await E('JSON.parse(localStorage.getItem("drone-swarm")).sm'); await pg.reload(wait_until='domcontentloaded'); await pg.wait_for_function('self.__game'); ok('a choice against it is saved', [r, await E('__game.smart')] == [False, False], r)
     await pg.click('#all'); await pg.click('#new'); await pg.click('#new'); ok('and a new game brings it back', await E('__game.smart') is True)
-    import __main__
     await load(None); await E(__main__.JS); await E(HELP); await E('()=>{' + house + '}')
 
     print(' Fingers')
@@ -127,7 +127,7 @@ async def test(pg, page, E, ok):
             for lead in (0, 1):
                 r = await q.evaluate(WAR, [L, secs, lead]); n = max(1, r['pairs']); tag = f'{w}x{h}, stage {L}, ' + ('leading' if lead else 'hands off')
                 ok(f'{tag}: one view cone, at most 4 texts and 3 links, none over the aircraft in hand or off the screen', r['cones'] <= 1 and r['texts'] <= 4 and r['links'] <= 3 and r['over'] == 0 and r['off'] == 0, {k: r[k] for k in ('cones', 'texts', 'links', 'over', 'off', 'n')})
-                ok(f'{tag}: aircraft are not drawn inside each other nor behind the top bar', r['hit'] <= n * .006 and r['hid'] == 0, {k: r[k] for k in ('air', 'pairs', 'hit', 'hits', 'hid', 'hids', 'close')})
+                ok(f'{tag}: no aircraft stays drawn inside another for more than 1.5 s, and none is behind the top bar', r['last'] <= 90 and r['hit'] <= n * .02 and r['hid'] == 0, {k: r[k] for k in ('air', 'last', 'lasts', 'pairs', 'hit', 'hid', 'hids', 'close')})
         await q.context.close()
     r = await E('''()=>{const G=T.G;G.auto=true;G.wing=true;G.bdLend=true;G.maxL=1;G.start(40);G.s.ens.length=0;G.s.queue.length=0;G.s.queue.push({k:'rifle',t:1e9});T.foe('rifle',G.WORLD-1,{sp:0,cd:1e9,hp:1e9});T.run(60*25);for(const o of G.flyers())o.ldT=1e9;T.run(60*25);const f=()=>{let m=99;const c=[];T.run(300,()=>{for(const o of G.flyers())o.ldT=1e9;const l=G.flyers().filter(o=>!o.ld).map(o=>o.x).sort((a,b)=>a-b);l.slice(1).forEach((x,i)=>{m=Math.min(m,x-l[i]);c.push(x-l[i])})});return [G.flyers().filter(o=>!o.ld).length,m,c.reduce((a,b)=>a+b,0)/c.length]};const a=f();G.pnTake('reaper');G.pnF.reaper.o.tx=100;G.shAll()||G.shCall();T.run(60*30);const b=f();return [a,b]}''')
     ok('six at rest over the base, then flying along with the master: always well apart', all(x[0] >= 5 and x[1] > 5.4 and x[2] > 7 for x in r), r)

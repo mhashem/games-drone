@@ -31,8 +31,8 @@ function smRoom(h, X, Y) {                                       // a tap in a r
 /* ---------- which drone? ---------- */
 const smHOUSE = [1, 4, 3, 6, 2, 0];                              // for a wall: the hammer, then whatever opens it soonest
 function smList(e) {                                             // best first: those that suit it, then any other that still does real harm
-  if (!e) return smHOUSE; const l = suits(e);
-  return [...new Set([...l, ...DR.map((_, i) => i).filter(i => !l.includes(i) && !(e.air && i === 1) && punch(i, e) >= e.hp * .25).sort((a, b) => punch(b, e) - punch(a, e))])];
+  if (!e) return smHOUSE; const l = suits(e), does = i => Math.min(e.hp, punch(i, e));   // of those that would kill it, the fastest
+  return [...new Set([...l, ...DR.map((_, i) => i).filter(i => !l.includes(i) && !(e.air && i === 1) && punch(i, e) >= e.hp * .25).sort((a, b) => does(b) - does(a) || spec(b).sp - spec(a).sp)])];
 }
 function smEnough(e) {                                           // is one more than it needs already on the way?
   const on = drones.filter(d => !d.dead && d.lock?.e === e); return on.length > 0 && coming(e) - Math.min(...on.map(d => punch(d.i, e))) >= e.hp;
@@ -182,7 +182,7 @@ function smPops(gy) {
 
 /* ---------- tips: on a phone one line at a time, a long one in parts ---------- */
 const smPhone = () => W <= 560 || H <= 430; let smParts = null;
-const smCss = document.createElement('style'); smCss.textContent = '#tip.one{white-space:nowrap;font-size:14px;line-height:1.35;padding:4px 12px;border-radius:10px}@media(max-width:380px){#bot #her .ms{right:2px}#bot #her .fl{left:2px}}@media(max-width:560px){#bot.many [data-g=air]:not([hidden]):has(.card:nth-child(9)){grid-template-columns:repeat(5,minmax(0,1fr))}}'; document.head.append(smCss);
+const smCss = document.createElement('style'); smCss.textContent = '#tip.one{white-space:nowrap;font-size:14px;line-height:1.35;padding:4px 12px;border-radius:10px}@media(max-width:380px){#bot #her .ms{right:1px}#bot #her .fl{left:2px;gap:1px}}@media(max-width:560px){#bot.many [data-g=air]:not([hidden]):has(.card:nth-child(9)){grid-template-columns:repeat(5,minmax(0,1fr))}}'; document.head.append(smCss);
 function smLines(t, max) {                                       // cut at the end of a sentence, else at a comma, else between words
   g.save(); g.font = '700 14px Tajawal,sans-serif'; const wide = q => g.measureText(q).width * 1.06 > max, out = [];
   const cut = (q, by) => { if (!wide(q)) { out.push(q); return; } const k = [/(?<=[.!؟:]) /, /(?<=،) /, / /][by]; if (!k) { out.push(q); return; }
