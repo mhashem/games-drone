@@ -910,7 +910,7 @@ function tap(x, y, c = cam) {                                    // c = where th
   const free = act && !act.scout && !act.dead && !act.lock ? act : null;
   if (L && !free && (smOn || auto && act?.scout)) { smSend(L); return; }   // smart.js picks the drone: «ذكي», or an aircraft in hand in automatic
   if (L) smMark(L);
-  if (L) { if (free) { setLock(free, L); follow = free; act = null; } else { launch(sel, L); holdCam = 5; focusX = cam + viewW / 2; } }
+  if (L) { if (free) { setLock(free, L); follow = free; act = null; } else { launch(sel, L); smStay(best); } }
   else if (act?.scout) { act.tx = cl(X, 6, WORLD - 2); smMark({x: act.tx, y: 0, go: 1}); }
   else if (free) { free.rest = 0; free.tx = X; free.ty = cl(Y, .7, CEIL); }
 }
@@ -943,7 +943,7 @@ function tick(dt) {
   if (phOpen) return;                                            // the shop: everything stands still, the camera and the tips too
   hold();
   if (state !== 'pause') { const k = slow > 0 ? .35 : 1; slow -= dt; acc += dt * k; while (acc >= 1 / 60) { acc -= 1 / 60; step(1 / 60); } }
-  shake = Math.max(0, shake - dt * 2.2); holdCam -= dt;
+  shake = Math.max(0, shake - dt * 2.2); holdCam -= dt; if (smFree()) holdCam = 0;
   let to;
   if (state === 'menu') to = 26 + Math.sin(now * .08) * 14; else if (follow && !follow.gone) { const p = follow.b.getPosition(); to = p.x + (follow.lock || follow.scout || ptr.mode === 'fly' ? cl(follow.b.getLinearVelocity().x, -9, 9) * .4 : 0) - viewW * (follow.scout ? phTall() ? .4 : .5 : .42); }
   else if (holdCam > 0) to = focusX - viewW / 2; else if (!ptr.down && (to = flyers().find(q => q.sel && !q.dead))) { act = follow = to; to = cam; } else { const f = ens.reduce((a, e) => seen(e) ? Math.min(a, e.x) : a, 999); to = f < 999 ? f - viewW * .55 : ldGlance() ?? cam; }

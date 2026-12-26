@@ -46,8 +46,14 @@ function smSend(L) {                                             // L: {e} or a 
     smMark(L, '#ff8f6b'); const w = smWait(e ? suits(e) : l) || smWait(l); if (!w) return null; const n = Math.max(1, Math.ceil(w.t));
     tip(by && e ? `${by.label || 'الهيرون'} بيبعت عليه ${DR[w.i].n} بعد ${n} ث` : `${DR[w.i].n} بتجهز بعد ${n} ث`, 1.8); return null;
   }
-  let d; if (by && e) d = order(e, i, by); else { const keep = sel; d = launch(i, L); sel = keep; holdCam = 5; focusX = cam + viewW / 2; }
+  let d; if (by && e) d = order(e, i, by); else { const keep = sel; d = launch(i, L); sel = keep; smStay(e); }
   if (d) { smLast = {i, t: now}; smMark(L); smCard(); } return d;
+}
+let smEye = null;                                                // where the camera stands since a tap on an enemy
+function smStay(e) { holdCam = 5; focusX = cam + viewW / 2; smEye = e ? focusX : null; }   // it stands still, so that the next tap finds its target
+function smFree() {                                              // on a phone the field is narrow: it moves on when the closest enemy walks out of it on the base's side, or behind the buttons there, or when nobody is left in it
+  if (holdCam <= 0 || smEye === null || smEye !== focusX || !phone() || ptr.down) return false; const l = ens.filter(e => !e.dead && seen(e)).map(e => e.x); if (!l.length) return false;
+  return Math.min(...l) < cam + (phSide.w ? phSide.l + 12 : W * .12) / s || !l.some(x => x > cam && x < cam + viewW);
 }
 function smTake() {                                              // the card, or key 0
   if (state !== 'play') return; smOn = true; if (act && !act.scout && !act.lock) adopt(act);   // a drone in hand goes to the aircraft, so that the next tap picks freely
@@ -168,10 +174,11 @@ function smMulti(x, y, k) {                                      // several at o
 }
 function smPops(gy) {
   g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#2a1633'; g.lineJoin = 'round'; const o = act?.scout && !act.dead ? act : null, busy = [], top = smBar() + 4;
-  if (o) { const x = (o.x - cam) * s, y = gy - evOY(o) * s; busy.push([x - 2.6 * s, y - 1.9 * s, x + 2.6 * s, y + 1.7 * s + (evHigh(o) > .3 ? 28 : 0)]); }
+  if (o) { const x = (o.x - cam) * s, y = gy - evOY(o) * s; busy.push([x - 2.6 * s, y - (phTall() ? 3.6 : 1.9) * s, x + 2.6 * s, y + 1.7 * s + (evHigh(o) > .3 ? 28 : 0)]); }
   for (const p of [...pops].reverse()) {                         // the newest gets its place first
-    const f = Math.round((W <= 560 || H <= 430 ? 15 : 18) * p.z); g.direction = p.n ? 'ltr' : 'rtl'; g.font = `400 ${f}px Lalezar,Tajawal,sans-serif`;
-    const w = g.measureText(p.s).width / 2 + 3, x = cl((p.x - cam) * s, Math.min(w + 4, W / 2), Math.max(W - w - 4, W / 2)); let y = Math.max(top + f, gy - evY(p.y) * s);
+    const f = Math.round((phone() ? 15 : 18) * p.z); g.direction = p.n ? 'ltr' : 'rtl'; g.font = `400 ${f}px Lalezar,Tajawal,sans-serif`;
+    const w = g.measureText(p.s).width / 2 + 3, y0 = Math.max(top + f, gy - evY(p.y) * s), col = phone() && phSide.w && y0 < phSide.b + f;   // col: beside the round buttons of a low screen, not under them
+    const x = cl((p.x - cam) * s, Math.min(w + 4 + (col ? phSide.l : 0), W / 2), Math.max(W - w - 4 - (col && act ? phSide.r : 0), W / 2)); let y = y0;
     const box = v => [x - w, v - f, x + w, v + f * .3], hit = v => busy.find(b => { const a = box(v); return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]; });
     let y1 = y; for (let i = 0, b; i < 6 && (b = hit(y1)); i++) y1 = b[1] - f * .3 - 1; if (y1 < top + f || hit(y1)) { y1 = y; for (let i = 0, b; i < 6 && (b = hit(y1)); i++) y1 = b[3] + f + 1; } y = y1;
     if ((p.x - cam) * s < -40 || (p.x - cam) * s > W + 40 || hit(y)) { p.at = null; continue; } p.at = box(y); busy.push(p.at);
@@ -181,16 +188,17 @@ function smPops(gy) {
 }
 
 /* ---------- tips: on a phone one line at a time, a long one in parts ---------- */
-const smPhone = () => W <= 560 || H <= 430; let smParts = null;
-const smCss = document.createElement('style'); smCss.textContent = '#tip.one{white-space:nowrap;font-size:14px;line-height:1.35;padding:4px 12px;border-radius:10px}@media(max-width:380px){#bot #her .ms{right:1px}#bot #her .fl{left:2px;gap:1px}}@media(max-width:560px){#bot.many [data-g=air]:not([hidden]):has(.card:nth-child(9)){grid-template-columns:repeat(5,minmax(0,1fr))}}'; document.head.append(smCss);
-function smLines(t, max) {                                       // cut at the end of a sentence, else at a comma, else between words
-  g.save(); g.font = '700 14px Tajawal,sans-serif'; const wide = q => g.measureText(q).width * 1.06 > max, out = [];
-  const cut = (q, by) => { if (!wide(q)) { out.push(q); return; } const k = [/(?<=[.!؟:]) /, /(?<=،) /, / /][by]; if (!k) { out.push(q); return; }
+const smPhone = () => phone(); let smParts = null;
+const smCss = document.createElement('style'); smCss.textContent = '#hud #tip.one{white-space:nowrap;font-size:14px;line-height:1.35;padding:4px 12px;border-radius:10px}'; document.head.append(smCss);
+function smLines(t, max) {                                       // cut at the end of a sentence, else at a comma, else between words into parts of about the same length; no part ends on : or ،
+  g.save(); g.font = '700 14px Tajawal,sans-serif'; const len = q => g.measureText(q).width * 1.06, wide = q => len(q) > max, out = [];
+  const even = q => { for (let n = Math.ceil(len(q) / max); ; n++) for (let m = len(q) / n; m <= max; m += 6) { const l = ['']; for (const w of q.split(' ')) { const i = l.length - 1, b = l[i] ? l[i] + ' ' + w : w; if (l[i] && len(b) > m) l.push(w); else l[i] = b; } if (l.length <= n) return l; if (n > 20) return l; } };
+  const cut = (q, by) => { if (!wide(q)) { out.push(q); return; } const k = [/(?<=[.!؟:]) /, /(?<=،) /][by]; if (!k) { out.push(...even(q)); return; }
     let a = ''; for (const w of q.split(k)) { const b = a ? a + ' ' + w : w; if (a && wide(b)) { cut(a, by + 1); a = w; } else a = b; } if (a === q) cut(q, by + 1); else cut(a, by + 1); };
-  cut(t, 0); g.restore(); return out;
+  cut(t, 0); g.restore(); return out.map(q => q.replace(/[:،]$/, ''));
 }
 function smTip(t, sec) {                                         // sets the text; answers how long the tip stays
-  const e = $('tip'), one = smPhone(); e.classList.toggle('one', one); const l = one ? smLines(t, (W <= 560 ? W * .92 : W / 2 - 90) - 26) : [t]; e.textContent = l[0]; e.setAttribute('aria-label', t);
+  const e = $('tip'), one = smPhone(); e.classList.toggle('one', one); const l = one ? smLines(t, parseFloat(getComputedStyle(e).maxWidth) - 26) : [t]; e.textContent = l[0]; e.setAttribute('aria-label', t);
   if (l.length < 2) { smParts = null; return sec; }
   const T = Math.max(sec, l.length * SM.tip), n = l.reduce((a, q) => a + q.length + 8, 0); let left = T; smParts = l.map(q => { const r = {q, at: left}; left -= T * (q.length + 8) / n; return r; }).slice(1); return T;
 }

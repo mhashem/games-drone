@@ -24,6 +24,8 @@
 - Controls stay simple: tap a target, or hold to steer. One finger is enough for everything.
 - The card «ذكي» (`smart.js`, `smOn`, key 0) is on by default: a tap sends the drone that suits the target best among those ready. An aircraft held in automatic picks by the same code (`smSend`); keep it one path. `sel` stays an index of `DR`, the last card taken by hand; never give it another meaning.
 - A tap may slip 14 px and last 270 ms (`SM`). It counts where the finger came down, with the camera of that moment.
+- After a tap on an enemy the view stands still for 5 s (`smStay`). On a phone it lets go earlier (`smFree`): when the closest enemy leaves it on the base's side or walks behind the buttons, or when nobody is left in it. A view the player moved stays.
+- A tip on a phone comes in parts (`smLines`), and each must make sense alone. Write it as short sentences.
 - The field stays calm: one view cone (`smLead`), at most 3 short-lived links (`smLinks`; give the thing a `lkT`), at most 4 texts. An order is shown with `smCall`, a small picture over the target, never with a sentence.
 - Every drone can fly into houses by the door or the window. Houses need two or more hammers to open a wall.
 - Bee is for soldiers, hammer for armour, falcon fires rockets from above and then dives.
