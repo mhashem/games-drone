@@ -398,7 +398,7 @@ function stepDrone(d, dt) {
   if (d.lock && d.ammo && !d.way.length && msAimed(d, dt)) salvo(d);
   const L = d.lock;
   if (L) {
-    if (L.e && L.e.dead) { d.lock = null; d.way = []; d.tx = p.x; d.ty = Math.max(p.y, 6); if (led(d) || adopt(d)) { const c = lead(d); c.think = Math.min(c.think, alone(c) ? guardBeat : .2); } else { claim(d); if (!act || act.dead) { act = d; follow = d; } tip('الهدف راح، نقّيلها هدف جديد', 2); } }
+    if (L.e && L.e.dead) { d.lock = null; d.way = []; d.tx = p.x; d.ty = Math.max(p.y, 6); if (led(d) || adopt(d)) { const c = lead(d); c.think = Math.min(c.think, alone(c) ? guardBeat : .2); } else { claim(d); /* «ذكي»: in hand for the next tap, but the view is left to the enemies, or on a phone a tank could shell the base out of sight */ if (!act || act.dead) { act = d; if (!smOn) follow = d; } tip('الهدف راح، نقّيلها هدف جديد', 2); } }
     else if (d.way.length) { const w = d.way[0]; if (w.over) w.x = w.over.x + w.dx; tx = w.x; ty = w.y; if (Math.hypot(tx - p.x, ty - p.y) < (w.slow ? .7 : 1.6)) d.way.shift(); }
     else if (d.ammo) { tx = d.hx ?? p.x; ty = d.hy ?? p.y; }   // the falcon holds its place while it aims
     else { ram = true; const e = L.e; tx = e ? e.x - (e.veh ? 0 : 0) : L.x; ty = e ? e.y + (e.veh ? e.h * .6 : d.enter ? (e.y > 1 ? .55 + S * .55 : 1.1) : 1) : L.y;
@@ -644,7 +644,9 @@ function drawStages() {
   $('new').textContent = sure ? 'أكيد؟ بيروح كل شي' : 'لعبة جديدة'; diffs();
 }
 function diffs() { document.querySelectorAll('.df').forEach(q => { q.innerHTML = DIFF.map((d, i) => `<button data-d="${i}" aria-pressed="${i === diff}">${d.n}</button>`).join(''); }); }
-function dialog(t, p, art) { $('phP').hidden = true; $('dt').textContent = t; $('dp').textContent = p; $('ups').innerHTML = ''; $('dgo').hidden = false; $('dlg').hidden = false; $('dstg').onclick = stages; $('evo').hidden = !art; if (art) evo(); cutHint(); $('tip').hidden = true; }
+let dlgAt = 0;                                                    // when the last dialog came up: a tap still meant for the fight must not pick an upgrade or start the stage again
+$('dlg').addEventListener('click', e => { if (e.isTrusted && /won|lost/.test(state) && performance.now() - dlgAt < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
+function dialog(t, p, art) { dlgAt = performance.now(); $('phP').hidden = true; $('dt').textContent = t; $('dp').textContent = p; $('ups').innerHTML = ''; $('dgo').hidden = false; $('dlg').hidden = false; $('dstg').onclick = stages; $('evo').hidden = !art; if (art) evo(); cutHint(); $('tip').hidden = true; }
 function evo() {
   const c = $('evo'), w = c.clientWidth, h = c.clientHeight, x = c.getContext('2d'); c.width = w * dpr; c.height = h * dpr;
   const list = DR.map((d, i) => i).filter(i => level >= DR[i].lv), rows = list.length > 5 && w < 480 ? 2 : 1, per = Math.ceil(list.length / rows), k = Math.min(w / per / (list.length > 5 ? 2.6 : 3.4), h / rows / (rows > 1 ? 1.7 : 2.4)) * dpr;
