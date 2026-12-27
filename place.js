@@ -13,7 +13,7 @@
    plOwn = what the player chose (saved). plMap = where things stand in this stage: the choice, or the closest free place when the stage is too short for it
    or something new needs the room. A thing in front of the wall can be shot at (plHp); behind it, it is safe and gets repaired. */
 const PL = {edge: 7.2, far: 30, part: 4, clear: 25, bare: 14.5, foe: 2, room: 5.5,
-  hp: 70, up: .06, fix: 25, price: 60, near: -2, reach: 11, lamp: 9, offer: 9, quiet: 45};
+  hp: 70, up: .06, fix: 25, price: 60, near: -7, reach: 11, lamp: 9, offer: 9, quiet: 45};
 /* edge = where the bunker ends, far = metres that nothing goes beyond, part = 1/4 of the field at most, clear = metres that stay free at the enemy's side, bare = without a wall the
    base is safe up to here, foe = metres to the closest enemy, room = what the enemy at the wall needs in front of the first house: he must stand in the open to be hit
    hp, up = health of a gun and its growth a stage, fix = seconds from nothing to full behind the wall, price = gold for a whole repair,
@@ -30,12 +30,12 @@ const plAround = (k, r) => () => [bdAt(k) - r, bdAt(k) + r];
 const plStand = c => { poly(c, '#4a3a55', -.62, 0, .62, 0, .4, .95, -.4, .95); poly(c, '#65516f', -.62, 0, -.3, 0, -.18, .95, -.4, .95); rect(c, '#ffd166', -.3, .3, .6, .12); };
 const plTrail = c => { rnd(c, '#4a3a55', -.95, .34, 1.9, .34, .08); rect(c, '#8c6f96', -.95, .58, 1.9, .1); line(c, '#2a1f33', .1, .8, .4, 1.1, .06); for (const x of [-.55, .35]) { disc(c, '#241f24', x, .28, .28); disc(c, '#8b8474', x, .28, .12); } };
 PLACE.push(
+  {k: 'wall', n: 'السور', c: '#d6b37e', x: 19, y: 0, a: 1.5, b: 1.2, safe: 1, on: () => bdHas('wall') && bdNow.wall > 0, lo: () => plKeep().at(-1)[1] + 1.5, hi: () => 30 * (.6 + .4 * WORLD / 112) - 2 - PL.room, icon: c => bdWall(c, bdNow.wall || 1, 1)},
   {k: 'gun', n: 'رشاش أرضي', c: '#ffb347', x: DEF.gun.x, y: DEF.gun.y, a: 1.45, b: 1.45, box: [7.1, 10.9], on: () => !!guns.gun, reach: plAround('gun', DEF.gun.r), foot: c => plBags(c, [3, 2, 1]), icon: c => { plBags(c, [3, 2, 1]); plTurn('gun', c, 1.75); }},
-  {k: 'gun2', n: 'رشاش البرج', c: '#8c7ae6', x: 12.4, y: () => 1.75 + (guns.gun2 ? bdNow.gun : 1) * .5, a: 1, b: 1, on: () => !!guns.gun2, reach: plAround('gun2', DEF.gun.r), icon: c => { bdTower(c, bdNow.gun || 1); plTurn('gun', c, bdY('gun2')); }},
+  {k: 'gun2', n: 'رشاش البرج', c: '#8c7ae6', x: 12.4, y: () => 1.75 + (guns.gun2 ? bdNow.gun : 1) * .5, a: 1, b: 1, on: () => !!guns.gun2, reach: plAround('gun2', DEF.gun.r), icon: c => { c.scale(.8, .8); bdTower(c, bdNow.gun || 1); plTurn('gun', c, bdY('gun2')); }},
   {k: 'ciws', n: 'مضاد درونات', c: '#5ce0c0', x: DEF.ciws.x, y: DEF.ciws.y, gy: 1.35, onBase: 1, a: .8, b: .8, on: () => !!guns.ciws, reach: plAround('ciws', DEF.ciws.r), foot: plStand, icon: c => { plStand(c); plTurn('ciws', c, 1.35); }},
   {k: 'sam', n: 'دفاع جوي', c: '#ff8f6b', x: DEF.sam.x, y: DEF.sam.y, gy: 1.02, onBase: 1, a: 1, b: 1.2, on: () => !!guns.sam, reach: plAround('sam', DEF.sam.r), foot: plTrail, icon: c => { plTrail(c); plTurn('sam', c, 1.02); }},
-  ...guTYPES.map(t => ({k: t.k, n: t.n, c: t.c, x: t.x, y: 0, onBase: 1, a: 1.35, b: 1, on: () => guList.some(q => q.t === t), reach: () => [guMin(t), guMax(t)], icon: c => guDraw(c, t, Math.min(t.rest, .95), 0)})),
-  {k: 'wall', n: 'السور', c: '#d6b37e', x: 19, y: 0, a: 1.5, b: 1.2, safe: 1, on: () => bdHas('wall') && bdNow.wall > 0, lo: () => plKeep().at(-1)[1] + 1.5, hi: () => 30 * (.6 + .4 * WORLD / 112) - 2 - PL.room, icon: c => bdWall(c, bdNow.wall || 1, 1)});
+  ...guTYPES.map(t => ({k: t.k, n: t.n, c: t.c, x: t.x, y: 0, onBase: 1, a: 1.35, b: 1, on: () => guList.some(q => q.t === t), reach: () => [guMin(t), guMax(t)], icon: c => guDraw(c, t, Math.min(t.rest, .95), 0)})));
 const plKeep = () => [[13.4, level < 21 ? 16.5 : 17.4, 'الورشة']];   // ground of the workshop and the shells, also before they are built
 
 /* ---------- where may it stand? ---------- */
@@ -91,7 +91,7 @@ HOOK.foe.unshift((e, dt) => {                                    // a ground ene
   if (!plOut.length || e.air || e.arty || /hide|climb|fall/.test(e.st)) return false; let t = null, bd = 99;
   for (const k of plOut) { const d = e.x - bdAt(k); if (d > PL.near && d < PL.reach && Math.abs(d) < bd && !plOff(k)) { t = k; bd = Math.abs(d); } } if (!t) return false;
   e.plCd = (e.plCd ?? rr(.2, 1.2)) - dt; if (e.plCd > 0) return false; const big = e.siege || /tank|boss/.test(e.kind); e.plCd = big ? 2 : rr(1, 1.8); e.cd = Math.max(e.cd, .4);
-  const mx = e.x - (e.veh ? e.w * .4 : .8), my = e.y + (e.veh ? e.h * .7 : 1.3), x = bdAt(t), y = bdY(t) || .9, n = Math.hypot(x - mx, y - my) || 1;
+  const f = Math.sign(e.x - bdAt(t)) || 1, mx = e.x - f * (e.veh ? e.w * .4 : .8), my = e.y + (e.veh ? e.h * .7 : 1.3), x = bdAt(t), y = bdY(t) || .9, n = Math.hypot(x - mx, y - my) || 1;
   P('flash', mx, my, 0, 0, .06, big ? 1.2 : .5); shots.push({x: mx, y: my, vx: (x - mx) / n * 52, vy: (y - my) / n * 52, sp: 52, d: null, t: Math.max(.02, n / 52)}); sfx.gun(); plHurt(t, foePain(e)); return false;
 });
 plug('step', dt => {
@@ -129,7 +129,7 @@ function plTell(t, bad = false) { plSay.textContent = t; plSay.className = bad ?
 function plEnter() {                                             // the game stands still until «تمام», like the shop of a phone
   if (state !== 'play' || plOpen || !plAny()) return false; audio(); saveNow(); if (phOn) phShow(false); ptr.down = false; for (const k in keys) keys[k] = 0; if (buzz) buzz.v.gain.setTargetAtTime(0, ac.currentTime, .06);
   state = 'pause'; plOpen = true; plSaw = true; plDrag = plPtr = null; plWas = {own: {...plOwn}, map: {...plMap}, cam}; $('hud').classList.add('placing'); $('plO').hidden = false;
-  plSel = plHas().find(p => plOff(p.k))?.k || (plHas().some(p => p.k === plSel) ? plSel : plHas().find(p => p.k === 'wall' || p.k === 'gun').k); plChips(); plTell(''); plView(); plLookAt(plSel, true); $('plDone').focus({preventScroll: true}); return true;
+  plSel = plHas().find(p => plOff(p.k))?.k || (plHas().some(p => p.k === plSel) ? plSel : plHas().find(p => p.k === 'wall' || p.k === 'gun').k); plTold = 0; plChips(); plView(); plLookAt(plSel, true); $('plDone').focus({preventScroll: true}); return true;
 }
 function plShut(quiet = false) {                                 // true if it was open
   if (!plOpen) return false; plDrop(true); plOpen = false; $('plO').hidden = true; $('hud').classList.remove('placing'); resize(); cam = plWas.cam; if (quiet) return true;
@@ -137,7 +137,7 @@ function plShut(quiet = false) {                                 // true if it w
 }
 function plView() {                                              // the strip fills the screen: 24 to 36 px a metre, the ground right above the lower panel
   const top = $('plTop').getBoundingClientRect().height, low = $('plLow').getBoundingClientRect().height;
-  s = Math.max(16, Math.min(cl(W / 35, 24, 36), (H - top - low) / 6.6)); band = (low + (H > 480 ? 46 : 26)) / s; viewW = W / s; cam = plClamp(cam); makeSky();
+  s = Math.max(16, Math.min(cl(W / 35, 24, 36), (H - top - low) / 6.6)); band = (low + (H > 480 ? 46 : 33)) / s; viewW = W / s; cam = plClamp(cam); makeSky();
 }
 const plEnd = () => plEdge() + 3.5, plClamp = c => viewW > plEnd() + 4.5 ? (plEnd() - 4.5 - viewW) / 2 : cl(c, -4.5, plEnd() - viewW);
 function plLookAt(k, now) { const x = bdAt(k), m = Math.min(4, viewW * .25); const c = plClamp(now ? x - viewW * .5 : cl(cam, x + m - viewW, x - m)); if (now) cam = c; plCam = c; }
@@ -153,14 +153,15 @@ function plChips() {
   $('plL').innerHTML = plHas().map(p => `<button data-k="${p.k}" style="--c:${p.c}"><canvas width="112" height="80"></canvas><span>${p.n}</span><i></i></button>`).join('');
   $('plL').querySelectorAll('button').forEach(b => { const c = b.querySelector('canvas').getContext('2d'); c.setTransform(21, 0, 0, -21, 50, 74); plOf(b.dataset.k).icon(c); }); plShow();
 }
+const plSame = () => PLACE.every(p => plOwn[p.k] === plWas.own[p.k]);   // nothing changed since the page opened
 function plShow() {                                              // buttons and texts follow what is there
   $('plL').querySelectorAll('button').forEach(b => { const k = b.dataset.k, on = k === plSel; b.setAttribute('aria-pressed', on); b.classList.toggle('off', plOff(k)); b.lastElementChild.style.width = plLeft(k) < 1 ? plLeft(k) * 100 + '%' : 0; if (on && b.scrollIntoView) b.scrollIntoView({block: 'nearest', inline: 'nearest'}); });
-  const same = JSON.stringify(plOwn) === JSON.stringify(plWas.own), u = $('plUndo'); u.disabled = same && !Object.keys(plOwn).length; u.textContent = same && !u.disabled ? 'الترتيب الأصلي' : 'رجّع متل ما كان';
+  const same = plSame(), u = $('plUndo'); u.disabled = same && !Object.keys(plOwn).length; u.textContent = same && !u.disabled ? 'الترتيب الأصلي' : 'رجّع متل ما كان';
   const n = plCost(plSel); $('plFix').hidden = !n; $('plFix').innerHTML = `صلّح ${bdCoinSvg}<bdi>${n}</bdi>`; $('plFix').classList.toggle('poor', bdNow.m < n); plInfo();
 }
 function plInfo() {
-  if (plTold > 0) return; const p = plOf(plSel), x = bdAt(plSel), at = plBox(plSel, x) ? `${Math.max(0, Math.round((x - 7) * 2) / 2)} متر عن القاعدة` : 'عالقاعدة';
-  plSay.innerHTML = `<b>${p.n}</b> ${at} · ${p.safe ? 'العدو بيوقف قدّامو' : plOff(p.k) ? plBare(p) ? 'معطّل، رجّعو ليتصلّح' : 'عم يتصلّح' : plBare(p) ? 'مكشوف، العدو بيقوّص عليه' : 'محمي'}`;
+  if (plTold > 0) return; plSay.className = ''; const p = plOf(plSel), x = bdAt(plSel), at = plBox(plSel, x) ? `${Math.max(0, Math.round((x - 7) * 2) / 2)} م` : 'عالقاعدة';
+  plSay.innerHTML = `<b>${p.n}</b> ${at} · ${p.safe ? 'العدو بيوقف قدّامو' : plOff(p.k) ? plBare(p) ? 'معطّل، رجّعو ليتصلّح' : 'عم يتصلّح' : plBare(p) ? 'مكشوف للعدو' : 'محمي'}`;
 }
 function plPick(k, look = true) { plSel = k; plTold = 0; plShow(); if (look) plLookAt(k); }
 function plSnap(k, x) { const p = plOf(k); return Math.abs(x - p.x) < .5 || p.onBase && x < PL.edge + p.a * .5 ? p.x : Math.round(x * 2) / 2; }
@@ -174,7 +175,7 @@ function plStep(d) {                                             // the next pla
 }
 function plNext(d) { const l = plHas().map(p => p.k); plPick(l[(l.indexOf(plSel) + d + l.length) % l.length]); }
 function plBack() {                                              // first what was changed since the page opened; if there is nothing, everything goes home
-  if (JSON.stringify(plOwn) !== JSON.stringify(plWas.own)) { plOwn = {...plWas.own}; plMap = {...plWas.map}; plTold = 0; }
+  if (!plSame()) { plOwn = {...plWas.own}; plMap = {...plWas.map}; plTold = 0; }
   else { let kept = 0; const own = {}; for (const p of plHas()) if (p.k in plOwn && !p.onBase && (p.box ? p.box[1] : p.x + p.b) > Math.max(plFoe() - PL.foe, 0) && plFoe() < 99) { own[p.k] = plOwn[p.k]; kept++; } plOwn = own; plFit(true); plTell(kept ? 'العدو قريب: في شي ضلّ محلو' : ''); }
   saveNow(); plShow(); plLookAt(plSel);
 }
@@ -214,8 +215,8 @@ $('plL').addEventListener('click', e => { const b = e.target.closest('button'); 
 function plPaint(gy) {
   const lo = PL.edge, hi = plEdge(), X = x => (x - cam) * s, Y = y => gy - y * s, sel = plOf(plSel), x = bdAt(plSel), wall = plHas().some(p => p.k === 'wall') ? bdAt('wall') : null, line0 = wall !== null && bdHp > 0 ? wall : PL.bare, foe = plFoe() - PL.foe, F = (n, w = 700) => `${w} ${n}px Tajawal,sans-serif`;
   g.save(); g.beginPath(); g.rect(0, 0, W, H); g.rect(X(lo), 0, X(hi) - X(lo), gy + 14);
-  for (const p of plHas()) { const c = bdAt(p.k), h = bdY(p.k); if (c >= lo) continue; const y0 = h > 2.9 ? h - .55 : -.1, y1 = (h || .9) + 1.5; g.roundRect(X(c - 1.15), Y(y1), 2.5 * s, (y1 - y0) * s, 9); }
-  g.fillStyle = '#160a1cd0'; g.fill('evenodd'); g.restore();
+  g.fillStyle = '#160a1cc4'; g.fill('evenodd'); g.restore();
+  g.save(); g.setTransform(s * dpr, 0, 0, -s * dpr, -cam * s * dpr, gy * dpr); for (const p of plHas()) if (bdAt(p.k) < lo) { g.save(); const q = guns[p.k]; g.translate(bdAt(p.k), q ? bdY(p.k) : 0); q ? gunShape(g, q) : p.icon(g); g.restore(); } g.restore();
   const strip = (a, b, c) => { a = Math.max(a, lo); b = Math.min(b, hi); if (b <= a) return; const gd = g.createLinearGradient(0, Y(5), 0, gy); gd.addColorStop(0, c + '00'); gd.addColorStop(1, c + '3d'); rect(g, gd, X(a), Y(5), X(b) - X(a), 5 * s); rect(g, c, X(a), gy + 2, X(b) - X(a), 7); };
   strip(lo, line0, '#5ce0c0'); strip(line0, hi, '#ffb347'); if (foe < hi) strip(Math.max(lo, foe), hi, '#ff4d3d');
   g.setLineDash([6, 6]); for (const v of [lo, hi]) line(g, '#fff6e6a0', 1.5, X(v), Y(6), X(v), gy + 9); g.setLineDash([]);
