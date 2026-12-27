@@ -11,7 +11,7 @@ HELP = '''()=>{const G=T.G;
  window.flWin=()=>{G.s.ens.length=0;G.s.queue.length=0;for(let i=0;i<300&&G.s.state==='play';i++)G.tick(1/60);return G.s.state};
  window.flLose=()=>{G.base=1;T.foe('boss',9,{sp:0,cd:0,hp:1e9});T.run(3000,()=>G.s.state!=='play');return G.s.state};
  window.flSave=()=>{const p=G.pack();return [p.sh.f.map(e=>e&&e.k),p.bd.m]};
- window.flC=i=>document.querySelector(`#bot [data-pl="${i}"]`);window.flSee=s=>{const e=document.querySelector(s);return !!e&&e.offsetWidth>0}}'''
+ window.flC=i=>document.querySelector(`#bot [data-fl="${i}"]`);window.flSee=s=>{const e=document.querySelector(s);return !!e&&e.offsetWidth>0}}'''
 SIZES = [(390, 743, 34, 1), (750, 312, 21, 1), (360, 640, 0, 1), (1000, 560, 0, 0)]
 
 
@@ -103,7 +103,7 @@ async def test(pg, page, E, ok):
             if touch: await t('[data-part=planes]')
             await wait()
         # an empty place, by real touches
-        await F("()=>{flS(33,['her'],800);T.run(400)}"); await tray(); fit = await F(M.PHFIT) if touch else []; await t('[data-pl="1"]'); a = await F("()=>[T.G.phOpen,T.G.s.state,T.G.now,document.querySelectorAll('#phL2 [data-kind]').length]"); await q.wait_for_timeout(300); a2 = await F('T.G.now'); fit += await F(M.PHFIT)
+        await F("()=>{flS(33,['her'],800);T.run(400)}"); await tray(); fit = await F(M.PHFIT) if touch else []; await t('[data-fl="1"]'); a = await F("()=>[T.G.phOpen,T.G.s.state,T.G.now,document.querySelectorAll('#phL2 [data-kind]').length]"); await q.wait_for_timeout(300); a2 = await F('T.G.now'); fit += await F(M.PHFIT)
         say = await F("[...document.querySelectorAll('#phL2 [data-kind]')].map(b=>[b.className,b.querySelector('.p').textContent.trim(),b.querySelector('em')?.textContent||''])")
         await t('[data-kind=reaper]'); poor = await F("[flM(),flF(),document.getElementById('phSay').textContent,T.G.phOpen]"); await t('[data-kind=tb2]'); b = await F("()=>[T.G.phOpen,T.G.s.state,flF(),flM(),flTip()]"); await F('T.run(200)'); up = await F('!!flO(1)&&!flO(1).dead')
         ok('one tap on the empty place opens the page and stops the game, one tap there buys, closes it and goes on; what is too dear says how much is missing', a[:2] == [True, 'pause'] and a[3] == 3 and a[2] == a2 and say == [['rich', '250', ''], ['poor', '1200', 'ناقصك 400 ذهب'], ['rich', '700', '']] and poor == [800, ['her', None], 'ناقصك 400 ذهب', True] and b == [False, 'play', ['her', 'tb2'], 100, 'البيرقدار طالع بعد 3 ثواني'] and up and not fit, [a, a2, say, poor, b, up, fit[:4]])
@@ -113,7 +113,7 @@ async def test(pg, page, E, ok):
             await F('''k=>{T.G.flShow(1);document.querySelector(`[data-kind=${k}]`).click()}''', k); out.append(await F('[flF()[1],T.G.phOpen]')); await F('T.G.phShut()')
         await F("()=>{T.G.flShow(1);T.G.flAt=performance.now()-310;document.querySelector('[data-kind=her]').click()}"); r = await F('flF()[1]'); ok('for 0.3 s after it opened no tap buys', out == [[None, True]] * 3 and r == 'her', [out, r])
         # locked kinds
-        await F("()=>{flS(8,['her'],3000);T.run(100)}"); await tray(); await t('[data-pl="1"]'); await wait(); r = await F("[...document.querySelectorAll('#phL2 [data-kind]')].map(b=>[b.disabled,b.querySelector('.p').textContent])"); fit = await F(M.PHFIT); await F("document.querySelector('[data-kind=reaper]').click()"); s = await F('flF()'); await t('#phX')
+        await F("()=>{flS(8,['her'],3000);T.run(100)}"); await tray(); await t('[data-fl="1"]'); await wait(); r = await F("[...document.querySelectorAll('#phL2 [data-kind]')].map(b=>[b.disabled,b.querySelector('.p').textContent])"); fit = await F(M.PHFIT); await F("document.querySelector('[data-kind=reaper]').click()"); s = await F('flF()'); await t('#phX')
         ok('kinds of later stages are grey, with their stage, and cannot be bought', r == [[False, '250'], [True, 'من مرحلة 21'], [True, 'من مرحلة 31']] and s == ['her', None] and not fit and await F('T.G.s.state') == 'play', [r, s, fit[:4]])
         # change and sell, from the shop
         await F("()=>{flS(33,['her','reaper'],1400);T.run(300)}"); await shop(); fit = await F(M.PHFIT); await t('[data-place="0"]'); await wait(); fit += await F(M.PHFIT); await t('[data-kind=tb2]'); a = await F("[flF(),!!T.G.flAsk,document.querySelector('.ask p').textContent]"); await wait(); fit += await F(M.PHFIT); await t('[data-no]'); b = await F("[flF(),!!T.G.flAsk,!!document.querySelector('[data-kind=tb2]')]"); await wait(); await t('[data-kind=tb2]'); await wait(); await t('[data-yes]'); c = await F("[flF(),flM(),T.G.phOpen,document.getElementById('phSay').textContent]")
@@ -125,15 +125,15 @@ async def test(pg, page, E, ok):
             if L == 1:
                 if await F("!!document.querySelector('[data-tab=planes]')"): bad.append([L, 'tab'])
                 continue
-            await tray(); r = await F("[...document.querySelectorAll('[data-g=planes] .card')].map(b=>[b.dataset.pl,b.offsetWidth>40&&b.scrollWidth<=b.clientWidth+2])")
+            await tray(); r = await F("[...document.querySelectorAll('[data-g=planes] .card')].map(b=>[b.dataset.fl,b.offsetWidth>40&&b.scrollWidth<=b.clientWidth+2])")
             if r != [['0', True], ['1', True]]: bad.append([L, ks, r])
             if touch: bad += [[L, x] for x in await F(M.PHFIT)]
         ok('the aircraft group has two cards at every stage, whole and easy to tap', not bad, bad[:5]); await q.context.close()
 
     print(' Keyboard and taps of the fight')
-    await E("()=>{flS(33,['her'],800);T.run(200)}"); await pg.keyboard.press('b'); a = await E('[T.G.phOpen,T.G.s.state]'); await pg.wait_for_timeout(340); await pg.keyboard.press('Tab'); f = await E("document.activeElement.dataset.kind||document.activeElement.id"); await E("document.querySelector('[data-kind=tb2]').focus()"); await pg.keyboard.press('Enter'); b = await E('[T.G.phOpen,flF()]')
-    ok('B opens the page for the empty place, Tab and Enter buy', a == [True, 'pause'] and f and b == [False, ['her', 'tb2']], [a, f, b])
-    await E("()=>{flS(33,['her'],800)}"); await pg.keyboard.press('b'); await pg.keyboard.press('Escape'); r = await E('[T.G.phOpen,T.G.s.state,flF()]'); ok('Escape closes it and buys nothing', r == [False, 'play', ['her', None]], r)
+    await E("()=>{flS(33,['her'],800);T.run(200)}"); await pg.keyboard.press('v'); a = await E('[T.G.phOpen,T.G.s.state]'); await pg.wait_for_timeout(340); await pg.keyboard.press('Tab'); f = await E("document.activeElement.dataset.kind||document.activeElement.id"); await E("document.querySelector('[data-kind=tb2]').focus()"); await pg.keyboard.press('Enter'); b = await E('[T.G.phOpen,flF()]')
+    ok('V opens the page for the empty place, Tab and Enter buy', a == [True, 'pause'] and f and b == [False, ['her', 'tb2']], [a, f, b])
+    await E("()=>{flS(33,['her'],800)}"); await pg.keyboard.press('v'); await pg.keyboard.press('Escape'); r = await E('[T.G.phOpen,T.G.s.state,flF()]'); ok('Escape closes it and buys nothing', r == [False, 'play', ['her', None]], r)
     r = await E('''()=>{const G=flS(33,['reaper'],3000);for(let x=20;x<innerWidth;x+=70)for(let y=80;y<innerHeight-150;y+=50)G.tap(x,y);for(const c of ['KeyH','KeyJ','KeyR','KeyF','KeyT','KeyG','Enter','Space','Digit6']){dispatchEvent(new KeyboardEvent('keydown',{code:c}));dispatchEvent(new KeyboardEvent('keyup',{code:c}))}return [flF(),flM(),G.s.state]}'''); ok('no tap on the field and no key of the fight buys an aircraft', r == [['reaper', None], 3000, 'play'], r)
     r = await E('''()=>{const G=flS(33,['her','reaper'],3000);T.run(500);const b=flC(1);b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));flHit(1);G.hud();const same=flC(1)===b;dispatchEvent(new PointerEvent('pointerup'));return same}'''); await pg.wait_for_timeout(120); r2 = await E("()=>{T.G.hud();return flC(1).classList.contains('plus')}"); ok('a card is not swapped under the finger that presses it', r and r2, [r, r2])
     r = await E('''()=>{const G=flS(33,['her'],3000);document.getElementById('pz').click();const a=G.flTrade(1,'her');G.flShow(1);const p=G.phOpen;document.getElementById('dgo').click();flWin();return [a,p,G.flTrade(1,'her'),G.flTrade(7,'her'),G.flTrade(1,'xx')]}'''); ok('nothing is sold in a pause, after a stage, or that does not exist', r == [False] * 5, r)

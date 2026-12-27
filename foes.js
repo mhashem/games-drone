@@ -91,7 +91,7 @@ function foAA(e, dt) {
   if (e.cd > 0) return;
   e.twin = !e.twin; const o = e.twin ? .16 : -.16, mx = e.x + .7 + Math.cos(e.aim) * 1.9 - Math.sin(e.aim) * o, my = 2.2 + Math.sin(e.aim) * 1.9 + Math.cos(e.aim) * o;
   if (near && e.see > .3) { const p = near.b.getPosition(); if (ray(mx, my, p.x, p.y).f < .97) { e.cd = .3; return; } shoot(e, mx, my, near); e.kick = .06; e.cd = rr(...e.rate); }
-  else if (!near && set && e.x < 26) { e.cd = rr(1, 1.8); P('flash', mx, my, 0, 0, .06, .6); sfx.gun(); if (ask('siege', e, DIFF[diff].dmg * push(level, 'dmg') * e.siege)) return; base = Math.max(0, base - DIFF[diff].dmg * push(level, 'dmg') * e.siege); P('spark', rr(3, 7), rr(.6, 3), rr(-2, 4), rr(2, 6), .4, .06); if (base <= 0) lose(); }
+  else if (!near && set && e.x < Math.max(26, ...run('line', e).map(x => x + .5))) { e.cd = rr(1, 1.8); P('flash', mx, my, 0, 0, .06, .6); sfx.gun(); if (ask('siege', e, foePain(e))) return; base = Math.max(0, base - foePain(e)); P('spark', rr(3, 7), rr(.6, 3), rr(-2, 4), rr(2, 6), .4, .06); if (base <= 0) lose(); }
 }
 plug('foe', (e, dt) => { if (e.arty) { foGun(e, dt); return true; } if (e.kind === 'aa') { foAA(e, dt); return true; } });
 
@@ -132,9 +132,10 @@ plug('step', dt => {
   for (const b of [...foBooms]) if ((b.t -= dt) <= 0) { foBooms.splice(foBooms.indexOf(b), 1); blast(b.x, 1.2, b.r, 45); }
   for (const w of foWrecks) { w.t -= dt; if (w.t > 6 && R() < dt * 5) P('smoke', w.x + rr(-1, 1), 1.2, rr(-.2, .2), 1.4, rr(1, 1.8), .5); } foWrecks = foWrecks.filter(w => w.t > 0);
   // no stage may stall: guns that are left alone come to where the base sees them, sooner if nobody found them
-  if (ens.length && !queue.length && ens.every(e => e.arty || e.kind === 'aa')) {
-    foLone += dt * (ens.some(seen) ? 1 : 2);
-    if (foLone > 50 && ens.some(e => !e.go)) { for (const e of ens) if (!e.go) { e.go = 1; e.sal = 0; e.gx = foEye() - rr(0, 2.5); } tip('اللي ضلّوا عم يقرّبوا عالقاعدة', 4); }
+  const out = ens.filter(e => !e.eb);
+  if (out.length && !queue.length && out.every(e => e.arty || e.kind === 'aa')) {
+    foLone += dt * (out.some(seen) ? 1 : 2);
+    if (foLone > 50 && out.some(e => !e.go)) { for (const e of out) if (!e.go) { e.go = 1; e.sal = 0; e.gx = foEye() - rr(0, 2.5); } tip('اللي ضلّوا عم يقرّبوا عالقاعدة', 4); }
   } else foLone = 0;
 });
 

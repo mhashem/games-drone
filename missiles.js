@@ -113,6 +113,7 @@ function msSteer(b, dt) {
 function msTouch(b) {                                            // has it met an enemy?
   const e0 = b.free ? null : b.ms.e;
   for (const e of ens) {
+    if (e.eb && e0 && e !== e0) continue;                        // a guided one flies past the other parts of their base
     if (e.veh ? Math.abs(e.x - b.x) < e.w / 2 + .1 && b.y < e.h + .1 : (b.free || e === e0) && Math.hypot(e.x - b.x, e.y + 1 - b.y) < (e.kind === 'spy' ? 1.2 : e.air ? .9 : .65)) return true;
   }
   return false;

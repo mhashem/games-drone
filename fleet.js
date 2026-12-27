@@ -91,7 +91,7 @@ function flSet(ks) {                                             // for the test
 /* ---------- the two cards ---------- */
 const FL_PLUS = '<svg class="pl" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>', FL_LOCK = '<svg class="pl" viewBox="0 0 24 24"><path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3"/></svg>';
 function flCard(i) {
-  const at = `data-pl="${i}"`, e = shNow.f[i]; if (e) return e.id === 'her' ? card('id="her" ' + at, SHN.her, SHC.her, `<span class="ms">${'<b></b>'.repeat(mslN())}</span>`) : pnCard(e.id, at);
+  const at = `data-fl="${i}"`, e = shNow.f[i]; if (e) return e.id === 'her' ? card('id="her" ' + at, SHN.her, SHC.her, `<span class="ms">${'<b></b>'.repeat(mslN())}</span>`) : pnCard(e.id, at);
   if (level < FL.sell && !flIds().length) return '';              // the very first stage is about the drones alone
   const lv = i ? FL.two : FL.sell; return level >= lv ? `<button class="card plus" ${at} aria-label="اشتري طيارة">${FL_PLUS}<span class="nm">اشتري طيارة</span></button>` : `<button class="card plus lock" ${at} disabled aria-label="${i ? 'المكان التاني' : 'مكان طيارة'}، من مرحلة ${lv}">${FL_LOCK}<span class="nm">من مرحلة ${lv}</span></button>`;
 }
@@ -102,13 +102,13 @@ $('bot').addEventListener('pointerdown', () => { flPress = true; }); for (const 
 plug('hud', () => {
   const can = flCan(); $('bot').querySelectorAll('.plus:not(.lock)').forEach(b => b.classList.toggle('rich', can)); $('bot').querySelector('[data-tab=planes]')?.classList.toggle('hot', can && (bar !== 'planes' || phone()));
 });
-plug('click', b => { if (!b.classList.contains('plus')) return false; flShow(+b.dataset.pl); return true; });
+plug('click', b => { if (!b.classList.contains('plus')) return false; flShow(+b.dataset.fl); return true; });
 function flTake(kind, n) {                                       // the keys: the first or the second one of a kind
   const l = shNow.f.filter(e => e?.k === kind).map(e => e.id).sort((a, b) => a.length - b.length); if (l[n]) { if (l[n] === 'her') scout(); else pnTake(l[n]); } else if (!n && level >= shLvOf(kind)) tip(`ما معك ${SHN[kind]}`, 1.4);
 }
 const FL_KEYS = {KeyH: ['her', 0], Digit6: ['her', 0], KeyJ: ['her', 1], KeyR: ['reaper', 0], KeyF: ['reaper', 1], KeyT: ['tb2', 0], KeyG: ['tb2', 1]};
 plug('key', c => {
-  if (c === 'KeyB') { const i = flFree(); if (i === undefined) phEnter('planes'); else flShow(i); return true; }
+  if (c === 'KeyV') { const i = flFree(); if (i === undefined) phEnter('planes'); else flShow(i); return true; }
   if (!FL_KEYS[c]) return false; audio(); flTake(...FL_KEYS[c]); return true;
 });
 

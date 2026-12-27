@@ -19,7 +19,8 @@ function smBox(e) {                                              // what the pla
 }
 function smAt(X, Y) {                                            // the closest enemy within reach of a finger; of several that are about as close, the most dangerous
   const px = 1 / s, reach = Math.max(1.2, SM.finger * px), l = [];
-  for (const e of ens) { if (e.dead || !seen(e)) continue; const b = smBox(e), d = Math.hypot(Math.max(0, Math.abs(b.x - X) - b.w), Math.max(0, Math.abs(b.y - Y) - b.h)); if (d < reach) l.push({e, d, c: Math.hypot(b.x - X, b.y - Y)}); }
+  const at = ebAt(X, Y);                                         // on a part of the enemy base: whoever stands behind it is not what the finger meant. It never moves, so it can be tapped in the dust too
+  for (const e of ens) { if (e.dead || !seen(e) && !e.eb || at && ebHid(e)) continue; const b = smBox(e), d = Math.hypot(Math.max(0, Math.abs(b.x - X) - b.w), Math.max(0, Math.abs(b.y - Y) - b.h)); if (d < reach) l.push({e, d, c: Math.hypot(b.x - X, b.y - Y)}); }
   if (!l.length) return null; const n = Math.min(...l.map(q => q.d)) + 8 * px, v = q => evDanger(q.e) || 0;
   return l.filter(q => q.d <= n).sort((a, b) => v(b) - v(a) || a.c - b.c)[0].e;
 }
@@ -50,7 +51,7 @@ function smSend(L) {                                             // L: {e} or a 
   if (d) { smLast = {i, t: now}; smMark(L); smCard(); } return d;
 }
 let smEye = null;                                                // where the camera stands since a tap on an enemy
-function smStay(e) { holdCam = 5; focusX = cam + viewW / 2; smEye = e ? focusX : null; }   // it stands still, so that the next tap finds its target
+function smStay(e) { holdCam = 5; focusX = cam + viewW / 2; smEye = e && !e.eb ? focusX : null; }   // it stands still, so that the next tap finds its target
 function smFree() {                                              // on a phone the field is narrow: it moves on when the closest enemy walks out of it on the base's side, or behind the buttons there, or when nobody is left in it
   if (holdCam <= 0 || smEye === null || smEye !== focusX || !phone() || ptr.down) return false; const l = ens.filter(e => !e.dead && seen(e)).map(e => e.x); if (!l.length) return false;
   return Math.min(...l) < cam + (phSide.w ? phSide.l + 12 : W * .12) / s || !l.some(x => x > cam && x < cam + viewW);

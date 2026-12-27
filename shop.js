@@ -137,7 +137,7 @@ plug('cardsReady', () => {
   for (const k of ['', ...Object.keys(pnF)]) { const b = evCard(k); if (!b) continue; put(b, BOOST.air(k ? PN[k].kind : 'her')); b.insertAdjacentHTML('beforeend', '<span class="rk" hidden><svg viewBox="0 0 20 15"><path d="M2 14L1 4l5 4 4-7 4 7 5-4-1 10z"/></svg><u></u></span>'); const bar = b.querySelector('i'); b.append(bar); }   // the health bar stays the last child
 });
 plug('tab', k => {                                               // up to stage 20 the card of the first place is with the drones, as always; the aircraft tab shows it too
-  if (!early() || phone()) return; const h = $('bot').querySelector('[data-pl="0"]'), at = $('bot').querySelector(`[data-g=${k === 'planes' ? 'planes' : 'air'}]`); if (!h || !at || h.parentNode === at || h.classList.contains('lock')) return; k === 'planes' ? at.prepend(h) : at.append(h);
+  if (!early() || phone()) return; const h = $('bot').querySelector('[data-fl="0"]'), at = $('bot').querySelector(`[data-g=${k === 'planes' ? 'planes' : 'air'}]`); if (!h || !at || h.parentNode === at || h.classList.contains('lock')) return; k === 'planes' ? at.prepend(h) : at.append(h);
 });
 function shHud() {
   const l = shLive(), m = shMaster(l); let hot = false;

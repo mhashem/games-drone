@@ -1,7 +1,7 @@
 """The shop (shop.js): gold from stage 1, stronger drones and aircraft, two aircraft of any kinds, master and servants, what is saved and lent. The aircraft are bought in fleet.js: tests/feature_fleet.py."""
 HELP = '''()=>{const G=T.G;
  // shF: stage L with an empty field, no houses, no turrets, artillery quiet; q = {d, a, f} what is owned (f = the kinds in the two places, a heron if not given), m = gold. Nobody orders by itself unless auto
- window.shF=(L,q={},m=0,auto=false)=>{G.maxL=1;T.field(L,1,auto);G.wing=false;T.bare();for(const k in G.guns)delete G.guns[k];G.guList.forEach(g=>g.au=1e9);const z=G.shZero(),n=G.sh.now;n.d=q.d||z.d;n.a=q.a||z.a;T.fleet(...(q.f||['her']));G.bd.now.m=m;G.cards();G.hud();return G};
+ window.shF=(L,q={},m=0,auto=false)=>{G.maxL=1;T.field(L,1,auto);T.arms();G.wing=false;T.bare();for(const k in G.guns)delete G.guns[k];G.guList.forEach(g=>g.au=1e9);const z=G.shZero(),n=G.sh.now;n.d=q.d||z.d;n.a=q.a||z.a;T.fleet(...(q.f||['her']));G.bd.now.m=m;G.cards();G.hud();return G};
  window.shPut=(k,x,free)=>{T.need(k);const o0=k==='her'?G.s.her:G.pnF[k].o;if(!o0){if(k==='her')G.scout(x);else G.pnTake(k,x)}const o=k==='her'?G.s.her:G.pnF[k].o;o.x=o.tx=x;o.shT=undefined;o.y=o.alt||12.9;o.vx=0;if(!free)o.think=1e9;return o};
  window.shLead=k=>k==='her'?(G.s.act===G.s.her||G.scout(G.s.her.x)):(G.s.act===G.pnF[k].o||G.pnTake(k,G.pnF[k].o.x));
  window.shFree=()=>{const a=G.s.act;if(a&&a.scout){const x=a.x;a.pn?G.pnTake(a.pn):G.scout();a.tx=x;a.shT=x}};
@@ -124,7 +124,7 @@ async def test(pg, page, E, ok):
                       const g=innerHeight-G.scale.band*G.scale.s,T0=R(document.getElementById('tabs')).top;if(T0<g-3)out.push('ground hidden '+Math.round(T0-g));return out}''', t)]
         await q.evaluate("()=>{shF(8,{},5000);T.G.tab('up');T.G.hud()}"); f = q.tap if touch else q.click; await f(await __main__.reach(q, '[data-sh=d1]'))
         if not touch: await f('[data-tab=planes]')
-        await __main__.shut(q); await __main__.reach(q, '[data-pl="1"]'); await f('[data-pl="1"]'); await q.wait_for_timeout(350); await f('[data-kind=her]'); await q.evaluate("()=>T.run(200)"); await __main__.reach(q, '#pnher2'); await f('#pnher2')
+        await __main__.shut(q); await __main__.reach(q, '[data-fl="1"]'); await f('[data-fl="1"]'); await q.wait_for_timeout(350); await f('[data-kind=her]'); await q.evaluate("()=>T.run(200)"); await __main__.reach(q, '#pnher2'); await f('#pnher2')
         if await q.evaluate('[T.G.sh.now.d[1],T.G.flIds().length,!!T.G.s.act&&T.G.s.act===T.G.pnF.her2.o].join()') != '1,2,true': bad.append('taps')
         await (__main__.reach(q, '#her') if touch else f('[data-tab=air]')); await q.wait_for_timeout(50)
         if not await q.evaluate("document.getElementById('her').offsetWidth>0"): bad.append('heron card')

@@ -35,9 +35,10 @@ const foe=(k,x,o={})=>{G.spawn(k);const e=G.s.ens[G.s.ens.length-1];Object.assig
 const fleet=(...ks)=>G.flSet(ks),again=(i,k='her')=>{G.bd.now.m+=5000;const r=G.flTrade(i,k);G.bd.now.m=100;return r};
 // need('reaper2'): that aircraft stands in the fleet, ready to take off. A heron that has not flown yet makes room for it. Two places: a third one is an error of the test
 const KIND={her2:'her',reaper2:'reaper',tb22:'tb2'},need=id=>{if(G.flHas(id))return;const k=KIND[id]||id;let i=[0,1].find(i=>!G.fleet[i]);if(i===undefined)i=[0,1].find(i=>G.fleet[i].id==='her'&&!G.s.her);if(i===undefined||G.s.level<6&&i)throw Error('no place for '+id);
-  const m=G.bd.now.m;G.bd.now.m=1e5;G.flTrade(i,k);G.bd.now.m=m;if(!G.flHas(id))throw Error(id+' has another key');if(id==='her')G.herT=1;else G.pnF[id].T=1};
+// arms('mortar', ...): buys arms of the base (arms.js) at their first level, as a player does, and leaves the purse, the tip and the texts as they were. arms(): the artillery that came free up to 26 Dec 2026
+const arms=(...l)=>{if(!l.length)l=['mortar','cannon','long'].filter((k,i)=>G.s.level>=[21,25,31][i]);const m=G.bd.now.m,t=document.getElementById('tip'),k=[t.hidden,t.textContent];for(const q of l)if(!G.bd.now[q]){G.bd.now.m=1e5;G.bdBuy(q)}G.bd.now.m=m;[t.hidden,t.textContent]=k;G.pops.length=0;G.hud()};
 const bare=()=>{G.s.houses.length=0;[...G.s.cells].forEach(c=>G.kill(c))};
-return {G,clear,run,field,foe,bare,fleet,again,need}})()'''
+return {G,clear,run,field,foe,bare,arms,fleet,again,need}})()'''
 PLAY = open(os.path.join(ROOT, 'tests', 'bot.js')).read()   # the players, shared with tests/sim.js
 # Phones (up to 560 px wide or 480 high, phone.js): the cards are in trays that a button of the dock opens, and what can be bought is in the shop behind the gold.
 async def reach(q, sel):
@@ -52,7 +53,7 @@ async def reach(q, sel):
 async def shut(q):
     if await q.evaluate('__game.phOpen'): await q.click('#phX')
 # everything that is on the screen of a phone right now: top row, dock, and the open tray or the shop. Returns what is wrong
-PHFIT = '''()=>{const G=__game,out=[],R=e=>e.getBoundingClientRect(),vis=e=>e.offsetWidth>0,name=e=>e.id||e.dataset.tab||e.dataset.buy||e.dataset.kind||(e.dataset.place?'place '+e.dataset.place:'')||(e.dataset.pl?'plus '+e.dataset.pl:'')||e.dataset.part||e.dataset.gu||e.dataset.i||e.textContent.trim().slice(0,12);G.hud();
+PHFIT = '''()=>{const G=__game,out=[],R=e=>e.getBoundingClientRect(),vis=e=>e.offsetWidth>0,name=e=>e.id||e.dataset.tab||e.dataset.buy||e.dataset.kind||(e.dataset.place?'place '+e.dataset.place:'')||(e.dataset.fl?'plus '+e.dataset.fl:'')||e.dataset.part||e.dataset.gu||e.dataset.i||e.textContent.trim().slice(0,12);G.hud();
   const hit=(l,why)=>{for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){const a=R(l[i]),b=R(l[j]);if(a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1)out.push(why+' '+name(l[i])+' '+name(l[j]))}};
   const inside=(e,a,q)=>{for(const x of e.querySelectorAll(q)){const r=R(x);if(r.width&&(r.left<a.left-1||r.right>a.right+1||r.top<a.top-1||r.bottom>a.bottom+1))out.push('cut '+name(e)+' '+(x.textContent||x.className||x.parentNode.className))}};
   const screen=(e,min)=>{const r=R(e);if(r.left<-1||r.right>innerWidth+1||r.top<-1||r.bottom>innerHeight+1)out.push('out '+name(e));if(r.width<min||r.height<min)out.push('small '+name(e)+' '+Math.round(r.width)+'x'+Math.round(r.height))};

@@ -9,7 +9,7 @@ const EV = {n: 4, near: 10, cd: 1, rl: 12, reach: 19, top: 26, aaTop: 21, spare:
    run = seconds it backs off from anti-air after losing `hurt` of its health to it */
 let evF = [];                                                    // flares in the air: where they are follows from `now` alone, so they keep falling after the stage ends
 const evAlt = o => o.alt || HY, evN = o => o.fl ?? EV.n, evHome = o => o.x < (o.pn ? pnBase : MSL.home);
-const evReach = e => e.kind === 'aa' ? e.reach : e.kind === 'rpg' || e.veh && !e.arty ? EV.reach : 0;   // 0 = cannot shoot aircraft
+const evReach = e => e.kind === 'aa' || e.eb ? e.reach || 0 : e.kind === 'rpg' || e.veh && !e.arty ? EV.reach : 0;   // 0 = cannot shoot aircraft
 
 /* ---------- the most dangerous first. Used by command() and, through RANK, by the weapons of the reaper and the bayraktar ---------- */
 Object.assign(RANK, {aa: 130, frock: 122, fhow: 120, fmort: 116, boss: 108, heavy: 98, tank: 90, light: 80, spy: 76, rpg: 68, jeep: 58, fpv: 48, shield: 30, rifle: 20});

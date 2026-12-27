@@ -4,7 +4,7 @@ import __main__ as M
 SIZES = [(390, 743, 34), (360, 640, 0), (430, 850, 34), (750, 312, 21), (667, 375, 0), (844, 390, 21)]
 HELP = '''()=>{const G=T.G;
  // phF: a quiet stage: nobody shoots, orders or takes off by itself; one harmless soldier far away
- window.phF=(L,o={})=>{T.field(L);T.bare();for(const k in G.guns)delete G.guns[k];if(o.m!==undefined)G.bd.now.m=o.m;G.hud();G.draw();return G};
+ window.phF=(L,o={})=>{T.field(L);if(o.arms!==false)T.arms();T.bare();for(const k in G.guns)delete G.guns[k];if(o.m!==undefined)G.bd.now.m=o.m;G.hud();G.draw();return G};
  window.phPut=(k,x)=>{T.need(k);if(k==='her')G.scout(x);else G.pnTake(k,x);const o=k==='her'?G.s.her:G.pnF[k].o;o.x=o.tx=x;o.y=o.alt||12.9;o.vx=0;o.think=1e9;o.pin=1;return o};
  window.phXY=(x,y)=>{const q=G.scale;return [(x-G.s.cam)*q.s,innerHeight-(q.band+y)*q.s]};
  window.phTip=()=>{const e=document.getElementById('tip');return e.hidden?'':e.textContent};
@@ -64,7 +64,7 @@ async def test(pg, page, E, ok):
             await q.tap('#' + k); r = await F("k=>{T.G.hud();const a=T.G.s.act,b=document.querySelector('[data-tab=planes]');return [a?.pn?'pn'+a.pn:a===T.G.s.her?'her':'',T.G.phOn,b.classList.contains('ring'),b.style.getPropertyValue('--p')]}", k)
             if r != [k, False, True, '100%']: out.append([k, r])
         await F("()=>{const a=T.G.s.act;a.hp=a.max*.3;T.G.hud()}"); r = await F("(b=>[b.style.getPropertyValue('--p'),b.classList.contains('low')])(document.querySelector('[data-tab=planes]'))"); ok('each of the 6 aircraft, in every pair of the same kind, can be taken from its tray; the button shows it with a ring of its health', not out and r[0] in ('30%', '29%', '31%') and r[1], [out[:3], r])
-        r = await F("[...document.querySelectorAll('[data-g=planes] .card')].map(b=>b.dataset.pl)"); ok('the tray of the aircraft has the two places and nothing else', r == ['0', '1'], r)
+        r = await F("[...document.querySelectorAll('[data-g=planes] .card')].map(b=>b.dataset.fl)"); ok('the tray of the aircraft has the two places and nothing else', r == ['0', '1'], r)
         a = await F('T.G.s.auto'); await q.tap('#boom'); b = await F('[T.G.s.auto,document.getElementById("boom").textContent]'); await q.tap('#boom'); c = await F('T.G.s.auto'); ok('automatic and manual by one tap, and back', b == [not a, 'آلي' if not a else 'يدوي'] and c == a, [a, b, c])
         await F("()=>{phF(8);phPut('her',30);T.G.s.her.hp=5;T.G.hud()}"); await q.tap('#ldB'); a = await F('T.G.s.her.ld?.m'); await F('T.G.hud()'); t = await F("document.getElementById('ldB').textContent"); await q.tap('#ldB'); b = await F('T.G.s.her.ld'); ok('landing and calling it up again by one tap each', a in ('wait', 'in') and t == 'طلّعها' and not b, [a, t, b])
 
@@ -94,7 +94,7 @@ async def test(pg, page, E, ok):
         await F("()=>{T.G.maxL=1;Object.assign(T.G.sh.own,T.G.shZero());phF(8,{m:500});const d=T.G.launch(0);d.tx=25;d.hp=1e9;T.foe('tank',50,{cd:1e9});phPut('her',40);T.run(30);T.G.hud()}"); hot = await F("document.getElementById('phG').classList.contains('hot')&&phSee('#phG u')")
         await q.tap('[data-tab=air]'); await q.tap('#phG'); a = await F('phNow()'); await q.wait_for_timeout(500); await F('T.run(120)'); b = await F('phNow()'); r = await F("[T.G.phOpen,T.G.s.state,T.G.phOn,phSee('#phO')]"); fit = await F(M.PHFIT)
         await q.tap('#phX'); c = await F('[T.G.s.state,T.G.phOpen]'); t0 = await F('T.G.now'); await q.wait_for_timeout(200); d = await F('T.G.now'); ok('the gold opens the shop: the game stands still, to the last number, and goes on from there', hot and a == b and r == [True, 'pause', False, True] and c == ['play', False] and d > t0 and not fit, [hot, a == b, r, c, fit[:3]])
-        await F("()=>{const G=phF(40,{m:0});G.base=50;G.hud()}"); out = []; await q.tap('#phG')
+        await F("()=>{const G=phF(40,{m:0,arms:false});G.base=50;G.hud()}"); out = []; await q.tap('#phG')
         goods = await F("['base','air','planes'].flatMap(p=>T.G.phGoods(p).map(q=>[p,q.key]))")
         for p, k in goods:
             for lv in range(6):
@@ -104,8 +104,8 @@ async def test(pg, page, E, ok):
                 if lv == 0: out += [[k, x] for x in await F(M.PHFIT)]
                 await q.tap(f'[data-buy={k}]'); n = await F("([p,k])=>{const g=T.G.phGoods(p).find(q=>q.key===k).q;return [T.G.bd.now.m,g.lv,g.act,T.G.s.state,document.getElementById('phM').textContent]}", [p, k])
                 if n[0] != 0 or n[3] != 'pause' or n[4] != '0' or (k != 'fix' and n[1] != r[2] + 1): out.append([k, r, n])
-        await F('T.G.phShut()'); r = await F("[T.G.s.base,Object.values(T.G.sh.now.d),T.G.sh.now.a,['wall','gun','shop','art','dome'].map(k=>T.G.bd.now[k]),Object.keys(T.G.pnF).length]")
-        ok(f'all {len(goods)} goods can be bought there up to the last level, for the price on them', len(goods) == 17 and not out and r == [100, [5] * 8, [3] * 3, [3] * 5, 0], [out[:3], r])
+        await F('T.G.phShut()'); r = await F("[T.G.s.base,Object.values(T.G.sh.now.d),T.G.sh.now.a,['wall','gun','shop','dome',...Object.keys(T.G.AR)].map(k=>T.G.bd.now[k]),Object.keys(T.G.pnF).length]")
+        ok(f'all {len(goods)} goods can be bought there up to the last level, for the price on them', len(goods) == 22 and not out and r == [100, [5] * 8, [3] * 3, [3] * 10, 0], [out[:3], r])
         await F("()=>{phF(6,{m:40});T.G.hud()}"); dot = await F("document.getElementById('phG').classList.contains('hot')"); await F("()=>{const t=document.getElementById('tip');T.G.hint('phX',9,0);T.run(3)}"); t0 = await F('[phTip(),T.G.hints.length]'); await q.tap('#phG'); await q.tap('[data-part=air]'); await q.tap('[data-buy=d0]'); r = await F("[T.G.bd.now.m,T.G.sh.now.d[0],document.getElementById('phSay').textContent]"); await q.tap('#phX'); t1 = await F('[phTip(),T.G.hints.length]')
         ok('not enough gold: no dot, nothing bought, the page says how much is missing, the tip of the fight is untouched', not dot and r == [40, 0, 'ناقصك 60 ذهب'] and t0 == t1 and t0[0] == 'phX', [dot, r, t0, t1])
 

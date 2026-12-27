@@ -92,15 +92,15 @@ $('phS').onclick = () => { audio(); $('snd').onclick(); phSound(); };
    Open it is a pause without the dialog, and tick() stands still, so the fight goes on exactly where it was. */
 const PH_S = {base: 'القاعدة', air: 'الدرونز', planes: 'الطيارات'};
 function phGoods(k) {                                            // [{key, base, name, c, q: bdItem or shItem, can, top, gives}]
-  if (k === 'base') return Object.keys(BDI).filter(bdHas).map(i => { const q = bdItem(i); return {key: i, base: true, c: BDI[i].c, q, can: bdCan(i), top: i === 'fix' ? 0 : 3, name: BDI[i].n, gives: phBase(i, q)}; });
+  if (k === 'base') return [...Object.keys(BDI).filter(bdHas).map(i => { const q = bdItem(i); return {key: i, base: true, c: BDI[i].c, q, can: bdCan(i), top: i === 'fix' ? 0 : 3, name: BDI[i].n, gives: phBase(i, q)}; }), ...arGoods()];
   const l = k === 'air' ? DR.map((d, i) => 'd' + i) : SHA;
   return l.map(i => ({key: i, q: shItem(i)})).filter(q => q.q).map(({key, q}) => ({key, q, can: shCan(key), top: q.top > 1 ? q.top : 0, name: q.n, c: key[0] === 'd' ? DR[+key[1]].c : SHC[key], gives: phAir(key, q)}));
 }
 function phBase(k, q) {                                          // what the money buys, in a few words
-  const n = Math.min(3, q.lv + 1), pc = v => Math.round(v * 100) + '%';
+  if (AR[k]) return arGives(k, q); const n = Math.min(3, q.lv + 1), pc = v => Math.round(v * 100) + '%';
   if (k === 'fix') return q.act === 'fine' ? 'ما بدها تصليح' : `+${BD.fix} لصحة القاعدة`; if (q.act === 'fix') return 'بيرجّع السور كامل'; if (q.act === 'full') return 'وصل لآخر مستوى';
   return k === 'wall' ? q.lv ? `متانة ${BD.hp[n]} بدل ${BD.hp[q.lv]}` : 'بيوقّف العدو قبل القاعدة' : k === 'gun' ? q.lv ? `قوة ${pc(BD.gun[n])} بدل ${pc(BD.gun[q.lv])}` : 'رشاش تاني على برج'
-    : k === 'shop' ? `الدرونز بتجهز أسرع بـ ${pc(BD.rt * n)}` : k === 'art' ? `قوة وسرعة المدافع +${n * 20}%` : `القبّة والرادار أقوى بـ ${n * 20}%`;
+    : k === 'shop' ? `الدرونز بتجهز أسرع بـ ${pc(BD.rt * n)}` : `القبّة والرادار أقوى بـ ${n * 20}%`;
 }
 function phAir(k, q) {
   if (q.act === 'full') return 'وصلت لآخر مستوى'; if (k[0] === 'd') return `قوة +${Math.round(LVP * 100)}%، سرعة +${Math.round(LVS * 100)}%`;
@@ -110,9 +110,10 @@ const phAny = () => Object.keys(BDI).some(k => k !== 'fix' && bdHas(k) && bdCan(
 function phShop(k = phPart) {                                    // draw the page
   phPart = k; flPick = flAsk = null; $('phO').classList.remove('pick', 'from'); $('phH').textContent = 'المتجر'; const l = phGoods(k), was = document.activeElement?.dataset?.buy; $('phM').textContent = bdNow.m;
   $('phT').innerHTML = Object.keys(PH_S).map(i => `<button data-part="${i}" role="tab" aria-selected="${i === k}" aria-controls="phL2">${PH_S[i]}${phGoods(i).some(q => q.can && (q.key !== 'fix' || base < 80)) || i === 'planes' && flCan() ? '<u></u>' : ''}</button>`).join('');
-  $('phL2').innerHTML = (k === 'planes' ? flPlaces() : '') + l.map(({key, name, c, q, can, top, gives}) => { const say = q.act === 'full' ? 'كامل' : q.act === 'fine' ? 'سليمة' : String(q.price), st = q.act === 'full' ? 'full' : q.act === 'fine' ? 'fine' : can ? 'rich' : 'poor';
-    return `<button data-buy="${key}" class="${st}" style="--c:${c}" aria-label="${q.n || name}${top ? `، مستوى ${q.lv} من ${top}` : ''}، ${gives}، ${say}${/\d/.test(say) ? ' ذهب' : ''}"><canvas width="184" height="92"></canvas><span class="t"><b>${q.act === 'fix' && key === 'wall' ? 'صلّح السور' : name}</b>${top ? `<span class="lv">${'<i></i>'.repeat(top).replace(/<i>/g, (m, at) => at / 7 < q.lv ? '<i class="f">' : m)}</span>` : ''}<span class="g">${gives}</span></span><span class="p">${st === 'rich' || st === 'poor' ? bdCoinSvg : ''}${say}</span></button>`; }).join('') || '<p>هون بتعمّر سور ورشاش وغيرهن. بيفتح من المرحلة 5.</p>';
+  $('phL2').innerHTML = (k === 'planes' ? flPlaces() : '') + l.map(({key, name, c, q, can, top, gives}) => { const say = q.act === 'lock' ? 'مرحلة ' + BDI[key].lv : q.act === 'full' ? 'كامل' : q.act === 'fine' ? 'سليمة' : String(q.price), st = q.act === 'full' || q.act === 'fine' || q.act === 'lock' ? q.act : can ? 'rich' : 'poor';
+    return `<button data-buy="${key}" class="${st}" style="--c:${c}" aria-label="${q.n || name}${top ? `، مستوى ${q.lv} من ${top}` : ''}، ${gives}، ${say}${st === 'rich' || st === 'poor' ? ' ذهب' : ''}"><canvas width="184" height="92"></canvas><span class="t"><b>${q.act === 'fix' && key === 'wall' ? 'صلّح السور' : name}</b>${top ? `<span class="lv">${'<i></i>'.repeat(top).replace(/<i>/g, (m, at) => at / 7 < q.lv ? '<i class="f">' : m)}</span>` : ''}<span class="g">${gives}</span></span><span class="p">${st === 'rich' || st === 'poor' ? bdCoinSvg : ''}${say}</span></button>`; }).join('') || '<p>هون بتعمّر سور ورشاش وغيرهن. بيفتح من المرحلة 5.</p>';
   $('phL2').querySelectorAll('[data-buy]').forEach((b, i) => l[i].base ? bdPaint(l[i].key, l[i].q, b.querySelector('canvas')) : shArt(b, l[i].key)); flPaint();
+  if (k === 'base' && plAny()) $('phL2').insertAdjacentHTML('afterbegin', PL_ROW);
   if (was) $('phL2').querySelector(`[data-buy=${was}]`)?.focus({preventScroll: true});
 }
 function phEnter(part) {
@@ -123,9 +124,9 @@ function phShut() {                                              // true if it w
   if (!phOpen) return false; phOpen = false; flPick = flAsk = null; $('phO').hidden = true; if (state === 'pause') state = 'play'; hud(); if (phone()) $('phG').focus({preventScroll: true}); else document.activeElement?.blur?.(); return true;
 }
 function phBuy(k) {                                              // the functions of the tabs, for the moment of the purchase in play; what they answer is shown on the page, and the tip of the fight stays as it was
-  if (!phOpen) return false; const t = $('tip'), keep = [t.textContent, t.hidden, tipT, hintOn, [...hints]], n = bdNow.m; t.textContent = ''; state = 'play'; let ok;
+  if (!phOpen) return false; const t = $('tip'), keep = [t.textContent, t.hidden, tipT, hintOn, [...hints], smParts], full = t.getAttribute('aria-label') || '', n = bdNow.m; t.textContent = ''; state = 'play'; let ok;
   try { ok = BDI[k] ? bdBuy(k) : shBuy(k); } finally { state = 'pause'; }
-  const said = t.textContent; [t.textContent, t.hidden, tipT, hintOn, hints] = keep;
+  const said = t.textContent && t.getAttribute('aria-label'); [t.textContent, t.hidden, tipT, hintOn, hints, smParts] = keep; t.setAttribute('aria-label', full);   // the page has room for the whole text, the tip shows it in parts
   $('phSay').textContent = said || (ok ? `تمّ. دفعت ${n - bdNow.m} ذهب` : ''); $('phSay').className = ok ? 'ok' : ''; phShop(); if (ok && !calm) $('phL2').querySelector(`[data-buy=${k}]`)?.classList.add('done'); return ok;
 }
 $('phG').onclick = () => phEnter(); $('phX').onclick = phShut;

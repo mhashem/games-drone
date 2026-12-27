@@ -1,7 +1,7 @@
 """The features of stages 21 to 40 at the same time: laser and guns, anti-air and aircraft, wall and new enemies, tips, places at the base, bars, keys, saves."""
 HELP = '''()=>{const G=T.G;
  // tgF: stage L, no houses, no turrets, nobody shoots or orders by itself; the base parts in q are built
- window.tgF=(L,q={},keep=[],d=1)=>{T.field(L,d);T.bare();for(const k in G.guns)if(!keep.includes(k))delete G.guns[k];Object.assign(G.bd.now,q);G.bdHp=G.bd.max;if('dome' in q||'art' in q||'shop' in q){const g=G.guns;G.bdApply();if(!keep.includes('gun2'))delete g.gun2}G.guList.forEach(q=>q.au=1e9);return G};
+ window.tgF=(L,q={},keep=[],d=1)=>{T.field(L,d);T.bare();for(const k in G.guns)if(!keep.includes(k))delete G.guns[k];Object.assign(G.bd.now,q);G.bdHp=G.bd.max;T.arms();if('dome' in q||'shop' in q){const g=G.guns;G.bdApply();if(!keep.includes('gun2'))delete g.gun2}G.guList.forEach(q=>q.au=1e9);return G};
  window.tgPut=(k,x)=>{T.need(k==='heron'?'her':k);if(k==='heron')G.scout(x);else G.pnTake(k,x);const o=k==='heron'?G.s.her:G.pnF[k].o;o.x=o.tx=x;o.y=o.alt||12.9;o.vx=0;o.think=1e9;return o};
  window.tgStill=(k,x,o={})=>T.foe(k,x,{sp:0,gx:x,cd:1e9,bold:1,...o});
  window.tgTip=()=>{const e=document.getElementById('tip');return e.hidden?'':e.textContent}}'''
@@ -37,7 +37,7 @@ async def test(pg, page, E, ok):
     ok('in automatic the long gun answers a revealed gun before a tank, only while the player leads', r[0] == 'fhow' and r[1] != 'fhow', r)
     r = await E('''()=>{const G=tgF(33,{},['radar']);const e=tgStill('fhow',120,{hp:300});tgPut('reaper',118);T.run(3);const a=G.coming(e);G.guFire(2,120,.3,e);const b=G.coming(e)>=e.hp;G.auto=true;G.pnF.reaper.o.ms=0;G.pnF.reaper.o.think=0;T.run(30);const n=G.s.drones.length;G.auto=false;return [a,b,n]}''')
     ok('no drone for a target that a shell in the air will finish', r == [0, True, 0], r)
-    r = await E('''()=>{const G=tgF(33,{dome:2},['dome','radar']);return [G.foBoost.dome,G.foBoost.radar,G.guBoost.pow]}'''); ok('dome levels of the base reach the dome and the radar only', r == [2, 2, 0], r)
+    r = await E('''()=>{const G=tgF(33,{dome:2},['dome','radar']);return [G.foBoost.dome,G.foBoost.radar,G.arGain('mortar').pow]}'''); ok('dome levels of the base reach the dome and the radar only', r == [2, 2, 1], r)
 
     print(' The wall and the new enemies')
     r = await E('''()=>['heavy','light','aa'].map(k=>{const G=tgF(30,{wall:2});const e=T.foe(k,31,{hp:1e9,...(k==='aa'?{gx:15}:{})});let min=99,hit=0;const n=T.run(60*400,()=>{if(!G.bd.up)return true;min=Math.min(min,e.x-e.w/2);hit=Math.max(hit,100-G.s.base)});G.base=100;T.run(60*25);return [n>0,min>19.9,hit,G.s.base<100,Math.round(n/60)]})''')
@@ -51,26 +51,27 @@ async def test(pg, page, E, ok):
 
     print(' Tips')
     # the base tip moved to stage 5 (tests/feature_build.py); stages 21 and 31 tell that a reaper or a bayraktar can be bought
-    want = {21: 3, 24: 1, 25: 1, 26: 1, 27: 1, 28: 1, 29: 0, 31: 2, 32: 1, 33: 1}
+    # the mortar is bought, it does not arrive at 21 any more; 28 tells that a laser can be bought
+    want = {21: 2, 24: 1, 25: 1, 26: 1, 27: 1, 28: 2, 29: 0, 31: 2, 32: 1, 33: 1}
     # shown: seconds each text was up. bot: the player gets short answers all the time, which must not swallow a tip
-    r = await E('''()=>[false,true].map(busy=>[21,24,25,26,27,28,29,31,32,33].map(L=>{const G=T.G;T.field(L,1,true);G.auto=false;T.bare();const all=new Set(),up={},el=document.getElementById('tip');tgStill('rifle',G.WORLD-1,{hp:1e9});let cut=0,last='';
+    r = await E('''()=>[false,true].map(busy=>[21,24,25,26,27,28,29,31,32,33].map(L=>{const G=T.G;T.field(L,1,true);T.arms('mortar');G.auto=false;T.bare();const all=new Set(),up={},el=document.getElementById('tip');tgStill('rifle',G.WORLD-1,{hp:1e9});let cut=0,last='';
         T.run(60*75,()=>{G.hints.forEach(h=>all.add(h.s));const t=tgTip();for(const k in G.PN)if(t===G.PN[k].tip)all.add(t);if(t)up[t]=(up[t]||0)+1/60;if(busy&&Math.random()<1/300){G.guArm(0)}});
         return [L,all.size,[...all].filter(s=>(up[s]||0)>=2.9).length,G.hints.length]}))''')
     ok('every tip of every stage gets its turn', all(x[1] == x[2] == want[x[0]] and x[3] == 0 for x in r[0]), r[0])
     ok('also when the player keeps getting other answers', all(x[1] == x[2] == want[x[0]] and x[3] == 0 for x in r[1]), r[1])
     r = await E('''()=>{const G=T.G;T.field(24);const a=tgTip();T.run(60*3);document.getElementById('pz').click();const b=tgTip();document.getElementById('dgo').click();T.run(60*12);const c=tgTip()||G.hints.length;T.field(23);T.run(60*6);const d=tgTip();document.getElementById('pz').click();document.getElementById('dgo').click();T.run(10);return [a.includes('القبّة'),b,d===G.foTIPS[23],tgTip()===d]}'''); ok('a pause hides a tip and brings it back', r == [True, '', True, True], r)
-    r = await E('''()=>{const G=T.G;T.field(21);const n=G.hints.length;T.field(20);const a=G.hints.length;T.field(21);return [n>=2,a,G.hints.length===n]}'''); ok('a restart or another stage starts the list again', r == [True, 0, True], r)
+    r = await E('''()=>{const G=T.G;T.field(21);const n=G.hints.length;T.field(20);const a=G.hints.length;T.field(21);return [n>=1,a,G.hints.length===n]}'''); ok('a restart or another stage starts the list again', r == [True, 0, True], r)
 
     print(' Places at the base')
     # each part alone on a canvas of its own (24 x 8 m, 30 px a metre), then: does any of them cover another?
     r = await E('''()=>{const G=T.G,c=document.createElement('canvas');c.width=720;c.height=240;const x=c.getContext('2d',{willReadFrequently:true}),mask=(at,z,f)=>{x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,720,240);x.setTransform(30*z,0,0,-30*z,(at+2)*30,220);f();const d=x.getImageData(0,0,720,240).data,m=new Set();for(let i=0;i<172800;i++)if(d[i*4+3]>150)m.add(i);return m};
-      T.field(40);const bad=[],P=G.BDP,guns=G.guList.map(q=>[q.t.k,mask(q.x,.92,()=>guDraw(x,q.t,q.t.rest,0))]);
-      for(const lv of [1,2,3]){const f={gun:()=>bdTower(x,lv),shop:()=>bdShop(x,lv),art:()=>bdAmmo(x,lv),wall:()=>bdWall(x,lv,1)};
-        const l=[...guns,['bags',mask(7.1,1,()=>rect(x,'#fff',0,0,3.82,1.4))],...Object.keys(f).map(k=>[k,mask(P[k][0],P[k][1],f[k])])];
-        for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){let n=0;for(const q of l[i][1])if(l[j][1].has(q))n++;if(n>12)bad.push([lv,l[i][0],l[j][0],n])}
+      T.field(40);T.arms('mortar','cannon','long','rocket');const bad=[],P=G.BDP,guns=G.guList.map(q=>[q.t.k,mask(q.x,.92,()=>guDraw(x,q.t,q.t.rest,0))]);
+      for(const lv of [1,2,3]){const f={gun:()=>bdTower(x,lv),shop:()=>bdShop(x,lv),wall:()=>bdWall(x,lv,1)};
+        const l=[...guns,['bags',mask(7.1,1,()=>rect(x,'#fff',0,0,3.82,1.4))],['jammer',mask(G.bdAt('jam'),1,()=>arMast(x,lv))],...Object.keys(f).map(k=>[k,mask(P[k][0],P[k][1],f[k])])];
+        for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){let n=0;for(const q of l[i][1])if(l[j][1].has(q))n++;if(l[i][0]==='rocket'&&l[j][0]==='shop'){if(n>l[j][1].size*.5)bad.push([lv,'the workshop is hidden',n/l[j][1].size]);continue}if(n>12)bad.push([lv,l[i][0],l[j][0],n])}
         for(const [k,m] of guns)for(const q of m)if(q%720<30){bad.push([k,'off the screen']);break}}
-      const D=G.DEF,top=[['radar',.75],['mast',.12,.6],['sam',.72],['dome',.75],['ciws',.5]].map(([k,w,at])=>[k,(at??D[k].x)-w,(at??D[k].x)+w]);for(let i=1;i<top.length;i++)if(top[i][1]<top[i-1][2]-.06)bad.push([top[i-1],top[i]]);return bad}''')
-    ok('guns, turrets, dome, radar, workshop, ammunition and wall stand side by side, at every level', r == [], r)
+      const D=G.DEF,top=[['radar',.75],['mast',.12,.6],['sam',.72],['dome',.75],['laser',.7,G.bdAt('laser')],['ciws',.5]].map(([k,w,at])=>[k,(at??D[k].x)-w,(at??D[k].x)+w]);for(let i=1;i<top.length;i++)if(top[i][1]<top[i-1][2]-.06)bad.push([top[i-1],top[i]]);return bad}''')
+    ok('guns, turrets, jammer, dome, laser, radar, workshop and wall stand side by side, at every level; only the launcher is parked in front of the workshop, and hides less than half of it', r == [], r)
 
     print(' Bars')
     for w, h, touch in SIZES:

@@ -1,6 +1,6 @@
 // Reads the output of tests/sim.js (files on the command line) and prints the win share per block of ten stages, then per stage, and the campaigns.
 'use strict';
-const fs = require('fs'), R = {}, camp = [], odd = [], D = ['easy', 'medium', 'hard'], WHO = ['off', 'careless', 'lead', 'good'];
+const fs = require('fs'), R = {}, camp = [], odd = [], D = ['easy', 'medium', 'hard'], WHO = ['off', 'careless', 'lead', 'good', 'drones', 'rush'];
 for (const f of process.argv.slice(2)) for (const l of fs.readFileSync(f, 'utf8').split('\n')) {
   const m = l.match(/^(\w+) D(\d) (\d+) (\d+)\/(\d+) s ([\d ]+) base/);
   if (m) { const q = (R[m[1]] ??= [{}, {}, {}])[m[2]][m[3]] ??= {w: 0, n: 0, s: []}; q.w += +m[4]; q.n += +m[5]; q.s.push(...m[6].trim().split(/\s+/).map(Number)); }

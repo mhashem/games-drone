@@ -1,7 +1,7 @@
-"""The base artillery: mortar from stage 21, gun from 25, long gun from 31, pointed by our aircraft."""
+"""The base artillery: mortar, gun and long gun, pointed by our aircraft. Since they are bought (arms.js) each check buys them first; buying, levels, the launcher and the laser are in feature_arms.py."""
 SETUP = '''()=>{const G=T.G;
  // an empty stage, no houses, no base turrets, the heron parked over x (null = on the ground); hold = the player holds it
- window.guField=(L,x=50,auto=false,hold=true)=>{const S=T.field(L,1,auto);T.bare();for(const k in G.guns)delete G.guns[k];if(x!==null){G.scout(x);const h=G.s.her;h.x=h.tx=x;h.y=12.9;h.vx=0;h.think=1e9;if(!hold){guDrop()}}T.run(1);return G.s};
+ window.guField=(L,x=50,auto=false,hold=true)=>{const S=T.field(L,1,auto);T.arms();T.bare();for(const k in G.guns)delete G.guns[k];if(x!==null){G.scout(x);const h=G.s.her;h.x=h.tx=x;h.y=12.9;h.vx=0;h.think=1e9;if(!hold){guDrop()}}T.run(1);return G.s};
  window.guDrop=()=>{const h=G.s.her;h.sel=false;const d=G.launch(0);d.hp=1e9;d.tx=8;d.ty=8;return d};
  window.guStill=(k,x,o={})=>T.foe(k,x,{sp:0,cd:1e9,...o});
  // the heron stays put and gives the drones no orders
@@ -14,13 +14,13 @@ SETUP = '''()=>{const G=T.G;
 
 async def test(pg, page, E, ok):
     await E(SETUP)
-    r = await E("()=>[1,10,20,21,24,25,30,31,40,45].map(L=>{T.field(L);return T.G.guList.map(q=>q.t.k[0]).join('')})")
-    ok('guns arrive at 21, 25 and 31, none before', r == ['', '', '', 'm', 'm', 'mc', 'mc', 'mcl', 'mcl', 'mcl'], r)
-    r = await E("""()=>[1,3,11,20].map(L=>{T.field(L,1,true);T.foe('tank',40);T.run(600);T.G.guArm(0);const a=T.G.guArmed;T.G.guFire(0,40);T.G.draw();T.G.hud();const h=T.G.s.her;T.G.scout(40);T.G.tap(...guXY(60,8));return [a,T.G.guShells().length,document.querySelectorAll('[data-gu],[data-tab=guns]').length]})""")
-    ok('stages 1 to 20: no guns, no shells, no cards', r == [[-1, 0, 0]] * 4, r)
+    r = await E("()=>[1,10,20,21,24,25,30,31,40,45].map(L=>{T.field(L);const a=T.G.guList.length;T.arms('mortar','cannon','long');return a+T.G.guList.map(q=>q.t.k[0]).join('')})")
+    ok('no gun comes free; they are for sale from stages 10, 25 and 31', r == ['0', '0m', '0m', '0m', '0m', '0mc', '0mc', '0mcl', '0mcl', '0mcl'], r)
+    r = await E("""()=>[1,3,9,20].map(L=>{T.field(L,1,true);T.foe('tank',40);T.run(600);T.G.guArm(0);const a=T.G.guArmed;T.G.guFire(0,40);T.G.draw();T.G.hud();const h=T.G.s.her;T.G.scout(40);T.G.tap(...guXY(60,8));return [a,T.G.guShells().length,document.querySelectorAll('[data-gu],[data-tab=guns]').length]})""")
+    ok('nothing bought: no guns, no shells, no cards', r == [[-1, 0, 0]] * 4, r)
 
     # reach: tapped places from the doorstep to the far end, the heron right above each
-    r = await E("""()=>{const G=T.G,o=[];guField(31,60);G.guTYPES.forEach((t,i)=>{const L=[];for(const x of [5,17,19,29,31,44,46,59,62,75,128,132,195]){const h=G.s.her;h.x=x;const q=G.guList[i];q.n=9;const k=G.guFire(i,x);L.push(k)}o.push(L)});return o}""")
+    r = await E("""()=>{const G=T.G,o=[];guField(31,60);G.guTYPES.slice(0,3).forEach((t,i)=>{const L=[];for(const x of [5,17,19,29,31,44,46,59,62,75,128,132,195]){const h=G.s.her;h.x=x;const q=G.guList[i];q.n=9;const k=G.guFire(i,x);L.push(k)}o.push(L)});return o}""")
     F, N, X = 'fire', 'near', 'far'
     ok('mortar reaches 18 to 60 m', r[0] == [N, N] + [F] * 6 + [X] * 5, r[0])
     ok('gun reaches 30 to 130 m', r[1] == [N] * 4 + [F] * 7 + [X] * 2, r[1])
@@ -32,9 +32,9 @@ async def test(pg, page, E, ok):
 
     print('  Spotter')
     r = await E("""()=>{const G=T.G,tip=()=>document.getElementById('tip').textContent;guField(25,null);guStill('tank',50);const a=G.guFire(0,50),t=tip(),n=G.guList[0].n;G.scout(50);G.s.her.x=50;G.s.her.y=12.9;const b=G.guFire(0,50);G.guList[0].n=3;G.s.her.dead=true;const c=G.guFire(0,50);return [a,t,n,b,c,G.guShells().length]}""")
-    ok('no aircraft over the target: no shot, a tip, and the shell is kept', r == ['spot', 'بدها طيارة تشوف الهدف', 3, 'fire', 'spot', 1], r)
-    r = await E("""()=>{const G=T.G;guField(25,20);const d=G.launch(0);d.hp=1e9;d.tx=55;d.ty=8;guRun(400);const e=guStill('tank',55);guRun(5);return [G.seen(e),G.guFire(0,55,.3,e)]}""")
-    ok('a strike drone near the target is not a spotter', r == [True, 'spot'], r)
+    ok('nobody over the target: no shot, a tip, and the shell is kept', r == ['spot', 'ما حدا شايف الهدف، ابعت درون لعندو', 3, 'fire', 'spot', 1], r)
+    r = await E("""()=>{const G=T.G;guField(25,20);const d=G.launch(0);d.hp=1e9;d.tx=55;d.ty=8;guRun(400);const e=guStill('tank',55);guRun(5);return [G.seen(e),G.guFire(1,55,.3,e)]}""")
+    ok('a strike drone near the target is not a spotter for the cannon', r == [True, 'spot'], r)
     r = await E("""()=>{const G=T.G,sp=()=>[{x:100,y:14,r:20,name:'x',o:{}}];guField(31,null);G.HOOK.spotters=[...(G.HOOK.spotters||[]),sp];const a=G.guFire(1,100);G.HOOK.spotters.pop();G.guList[1].n=2;return [a,G.guFire(1,100)]}""")
     ok('any aircraft in spotters() points the guns', r == ['fire', 'spot'], r)
 
@@ -54,20 +54,20 @@ async def test(pg, page, E, ok):
     ok('a lased target: far less scatter and 35% more damage, once only', r[0] < 1 and r[1] < r[0] * .35 and abs(r[2] - 1.35) < 1e-6 and r[3:] == [1, 1.35, 1, 1], r)
     r = await E("""()=>{const G=T.G,f=()=>{throw Error('asked too late')};guField(31,60);G.guArm(1);for(const k of ['tap','mapTap'])G.HOOK[k].push(f);try{G.tap(...guXY(62,9));return G.guShells().length}finally{for(const k of ['tap','mapTap'])G.HOOK[k].pop()}}""")
     ok('an armed gun gets the tap before other features', r == 1, r)
-    r = await E("""()=>{const G=T.G;guField(25,55);const t=G.guTYPES[1],a=[G.guPower(t),G.guRate(t),G.guCount(t)];Object.assign(G.guBoost,{pow:2,rate:1,cap:1});const b=[G.guPower(t),G.guRate(t),G.guCount(t)];Object.assign(G.guBoost,{pow:0,rate:0,cap:0});return [b[0]/a[0],a[1]/b[1],b[2]-a[2]]}""")
-    ok('base building can raise power, rate and shells', all(abs(x - y) < 1e-9 for x, y in zip(r, [1.4, 1.2, 1])), r)
+    r = await E("""()=>{const G=T.G;guField(25,55);const t=G.guTYPES[1],a=[G.guPower(t),G.guRate(t),G.guCount(t)];G.bd.now.cannon=3;const b=[G.guPower(t),G.guRate(t),G.guCount(t)];return [b[0]/a[0],a[1]/b[1],b[2]-a[2]]}""")
+    ok('a level raises power, rate and shells', all(abs(x - y) < 1e-9 for x, y in zip(r, [1.6, 1.6, 1])), r)
     r = await E("""()=>{const G=T.G;return [0,1,2].map(i=>{guField(31,50);const q=G.guList[i],a=q.n;while(G.guFire(i,50)==='fire');const k=G.guFire(i,50),n=guRun(60*20,()=>q.n>=1)/60;guRun(60*60);return [a,k,n,q.n]})}""")
     ok('reload about 4, 8 and 14 s, and it stops when full', [x[:2] + x[3:] for x in r] == [[3, 'load', 3], [2, 'load', 2], [2, 'load', 2]] and all(abs(x[2] - y) < .1 for x, y in zip(r, [4, 8, 14])), r)
     r = await E("""()=>{const G=T.G;guField(25,50);const e=guStill('tank',50);G.guFire(1,50,.3,e);const p=G.guDue(e)>0;G.hurt(e,1e9,49,1);guRun(300);return [p,G.guShells().length,G.guFire(1,50,.3,e)]}""")
     ok('target dies under a shell in flight: no error, and a dead target counts as a place', r == [True, 0, 'fire'], r)
 
     print('  Houses')
-    r = await E("""()=>{const G=T.G;let w=0,d=0;for(let k=0;k<4;k++){G.wing=G.auto=false;T.field(31);const h=G.s.houses[2],n=()=>G.s.cells.filter(c=>c.h===h&&c.fixed).length;G.scout(h.x);G.s.her.x=h.x;G.s.her.y=12.9;const a=n();G.guFire(2,h.x+.5,3);guRun(400);if(n()<a)w++}return w}""")
+    r = await E("""()=>{const G=T.G;let w=0,d=0;for(let k=0;k<4;k++){G.wing=G.auto=false;T.field(31);T.arms();const h=G.s.houses[2],n=()=>G.s.cells.filter(c=>c.h===h&&c.fixed).length;G.scout(h.x);G.s.her.x=h.x;G.s.her.y=12.9;const a=n();G.guFire(2,h.x+.5,3);guRun(400);if(n()<a)w++}return w}""")
     ok('a big shell on a house breaks blocks out of it', r == 4, r)
-    r = await E("""()=>{const G=T.G;let far=0,all=0;for(let k=0;k<8;k++){T.field(25);const h=G.s.houses[1];G.scout(h.x);G.s.her.x=h.x;G.s.her.y=12.9;for(const dx of [12,15,20]){const e=guStill('tank',h.x+dx,{hp:1e9});T.run(2);const p=G.guPlan(G.guList[1],e.x,.3,e);all++;if(p.shut)far++}}return [far,all]}""")
+    r = await E("""()=>{const G=T.G;let far=0,all=0;for(let k=0;k<8;k++){T.field(25);T.arms();const h=G.s.houses[1];G.scout(h.x);G.s.her.x=h.x;G.s.her.y=12.9;for(const dx of [12,15,20]){const e=guStill('tank',h.x+dx,{hp:1e9});T.run(2);const p=G.guPlan(G.guList[1],e.x,.3,e);all++;if(p.shut)far++}}return [far,all]}""")
     ok('shells arc over houses', r[0] <= r[1] * .15, r)
 
-    r = await E("""()=>{const G=T.G,f=dx=>{const out=new Set();for(let k=0;k<12;k++){T.field(25);const h=G.s.houses.find(h=>h.floors===2);[...G.s.cells].forEach(c=>{if(c.h!==h)G.kill(c)});G.s.houses.splice(0,99,h);const x=h.x+dx;G.scout(x);G.s.her.x=x;G.s.her.y=12.9;document.getElementById('tip').textContent='';G.guFire(1,x);out.add(document.getElementById('tip').textContent)}return [...out].join('|')};return [f(9),f(20)]}""")
+    r = await E("""()=>{const G=T.G,f=dx=>{const out=new Set();for(let k=0;k<12;k++){T.field(25);T.arms();const h=G.s.houses.find(h=>h.floors===2);[...G.s.cells].forEach(c=>{if(c.h!==h)G.kill(c)});G.s.houses.splice(0,99,h);const x=h.x+dx;G.scout(x);G.s.her.x=x;G.s.her.y=12.9;document.getElementById('tip').textContent='';G.guFire(1,x);out.add(document.getElementById('tip').textContent)}return [...out].join('|')};return [f(9),f(20)]}""")
     # one house on the field: 20 m behind it another one could stand in the way too
     ok('right behind a tall house: it says the house is in the way', r == ['في بيت بالطريق، القذيفة رح تنزل عليه', ''], r)
 
@@ -119,10 +119,10 @@ async def test(pg, page, E, ok):
     r = await E("""()=>{const G=T.G;guField(31,100,true);Array.from({length:7},(_,i)=>T.foe('rifle',105+i*.5,{cd:1e9}));const n=guRun(60*12,()=>G.s.stat.k>3);return [n>0,G.s.stat.k]}"""); ok('a marching crowd is caught by the lead', r[0], r)
 
     print('  Stage flow')
-    r = await E("""()=>{const G=T.G;guField(31,60);G.guArm(1);[0,1,2].forEach(i=>G.guFire(i,55));guRun(20);const a=G.guShells().length;G.start(31);return [a,G.guShells().length,G.guArmed,G.guTap,G.guList.map(q=>q.n)]}"""); ok('restart with shells in the air: all clean, guns full', r == [3, 0, -1, None, [3, 2, 2]], r)
+    r = await E("""()=>{const G=T.G;guField(31,60);G.guArm(1);[0,1,2].forEach(i=>G.guFire(i,55));guRun(20);const a=G.guShells().length;T.G.bdLend=false;G.start(31);T.G.bdLend=true;T.arms();return [a,G.guShells().length,G.guArmed,G.guTap,G.guList.map(q=>q.n)]}"""); ok('restart with shells in the air: all clean, guns full', r == [3, 0, -1, None, [3, 2, 2]], r)
     r = await E("""()=>{const G=T.G;guField(31,60);const e=guStill('rifle',55);G.guFire(2,59,.3);G.guFire(1,57);G.hurt(e,1e9,54,1);G.s.queue.length=0;for(let i=0;i<120&&G.s.state==='play';i++)G.tick(1/60);const s=G.s.state,n=G.guShells().length,k=G.guFire(0,55);for(let i=0;i<300;i++){G.tick(1/60);if(i%30===0)G.draw()}return [s,n,k,G.guShells().length,G.s.state]}"""); ok('the stage is won with shells in the air: they land, no more fire', r == ['won', 2, 'none', 0, 'won'], r)
-    r = await E("""()=>{const G=T.G;guField(31,60);G.guFire(2,59);G.s.queue.length=0;guStill('tank',9,{cd:0,stop:20});for(let i=0;i<60*200&&G.s.state==='play';i++){G.tick(1/60)}const s=G.s.state;G.start(21);return [s,G.guShells().length,G.guList.length]}"""); ok('losing and starting again works', r == ['lost', 0, 1], r)
-    r = await E("""()=>{const G=T.G,t=()=>{const q=document.getElementById('tip');return q.hidden?'':q.textContent};return [21,25,31,22].map(L=>{G.wing=G.auto=false;T.field(L);let at=0,s='';const t0=G.now;T.run(60*30,()=>{if(t().startsWith('وصل للقاعدة')){s=t();at=G.now-t0;return 1}});return [s.split('.')[0],at>8]})}"""); ok('a tip for each new gun, after the first ones, none at other stages', r == [['وصل للقاعدة هاون 2 كم', True], ['وصل للقاعدة مدفع 20 كم', True], ['وصل للقاعدة مدفع بعيد 50 كم', True], ['', False]], r)
+    r = await E("""()=>{const G=T.G;guField(31,60);G.guFire(2,59);G.s.queue.length=0;guStill('tank',9,{cd:0,stop:20});for(let i=0;i<60*200&&G.s.state==='play';i++){G.tick(1/60)}const s=G.s.state;T.field(21);T.arms();return [s,G.guShells().length,G.guList.length]}"""); ok('losing and starting again works', r == ['lost', 0, 1], r)
+    r = await E("""()=>{const G=T.G,t=()=>{const q=document.getElementById('tip');return q.hidden?'':q.textContent};return [10,25,31,22].map(L=>{G.wing=G.auto=false;T.field(L);let at=0,s='';const t0=G.now;T.run(60*30,()=>{if(t().startsWith('صار فيك تشتري')){s=t();at=G.now-t0;return 1}});return [s.split('.')[0],at>8]})}"""); ok('a tip for each gun that can be bought now, after the first ones, none at other stages', r == [['صار فيك تشتري هاون للقاعدة', True], ['صار فيك تشتري مدفع', True], ['صار فيك تشتري مدفع بعيد', True], ['', False]], r)
     r = await E("""()=>{const P=CanvasRenderingContext2D.prototype,o=P.save;const G=T.G;guField(31,60);G.view(10);G.guArm(2);G.guFire(2,60);G.guTap;for(let i=0;i<90;i++){G.tick(1/60);G.draw();G.hud()}G.view(60);G.draw();return true}"""); ok('drawing with everything on screen raises nothing', r)
 
     for w, h, touch in [(360, 640, 1), (390, 780, 1), (667, 375, 1), (844, 390, 1), (1000, 560, 0)]:
@@ -138,5 +138,5 @@ async def test(pg, page, E, ok):
         await q.evaluate('__game.view(50)'); await q.wait_for_timeout(60); p = await q.evaluate('guXY(__game.s.ens[0].x,1)'); await (q.touchscreen.tap(*p) if touch else q.mouse.click(*p)); n = await q.evaluate('__game.guShells().length')
         ok(f'{w}x{h}: guns tab fits, tap and fire works', not bad and n == 1, [bad, n]); await q.context.close()
 
-    r = await E('''()=>['KeyR','KeyT','KeyH','KeyJ','KeyF','KeyG'].map(c=>{const G=T.G;T.field(31);G.guArm(0);const a=G.guArmed;dispatchEvent(new KeyboardEvent('keydown',{code:c}));dispatchEvent(new KeyboardEvent('keyup',{code:c}));return [a,G.guArmed]})''')
+    r = await E('''()=>['KeyR','KeyT','KeyH','KeyJ','KeyF','KeyG'].map(c=>{const G=T.G;T.field(31);T.arms();G.guArm(0);const a=G.guArmed;dispatchEvent(new KeyboardEvent('keydown',{code:c}));dispatchEvent(new KeyboardEvent('keyup',{code:c}));return [a,G.guArmed]})''')
     ok('the key of any aircraft, first or second, puts the armed gun down', r == [[0, -1]] * 6, r)

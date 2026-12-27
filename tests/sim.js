@@ -1,7 +1,7 @@
 /* Fast headless playthroughs, for balance. No browser: the page is replaced by stubs, sound, drawing, ragdolls and debris are off.
      node tests/sim.js <player> <difficulties> <stages> [runs]
      node tests/sim.js lead 1,2 21-40 3        node tests/sim.js good 1 22,30,40
-   player: off, careless, lead, good (tests/bot.js). difficulty: 0 easy, 1 medium, 2 hard.
+   player: off, careless, lead, good, drones, rush (tests/bot.js). difficulty: 0 easy, 1 medium, 2 hard.
    Try numbers without editing the game; both act on ST of the stages from 21 on:
      SET='{"hp":1.4,"vest":2,"vhp":2,"gap":0.5}'  MUL='{"num":1.8}'  node tests/sim.js lead 1 21-40
    node tests/sim.js campaign good 1 3        one save from stage 1 to 40 with what was really earned, up to 4 tries a stage; here 3 campaigns on medium
@@ -9,7 +9,8 @@
    EDIT='beat = 1=>>beat = 2' changes the text of the game before it runs; several with ;; in between. BOT does the same to the players.
    PATCH='any code' runs inside the game after it has loaded. DMG=1 prints where the damage to the enemy came from, in percent.
    SEED=5 repeats the same luck. JSON=1 prints every game as one line of data, for tests/test_game.py.
-   One line a stage: wins/runs, seconds of game time, health of the base, slowest tick in ms of processor time. */
+   One line a stage: wins/runs, seconds of game time, health of the base, slowest tick in ms of processor time,
+   last = seconds from the last squad to the end (- = it never came to that), eb = what the enemy base had left in percent. */
 'use strict';
 const vm = require('vm'), fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '..');
 const stub = () => new Proxy(function () {}, {get: (t, k) => k === Symbol.toPrimitive ? () => 0 : k in t && k !== 'length' && k !== 'name' ? t[k] : t[k] = k === 'length' ? 0 : stub(), set: (t, k, v) => { t[k] = v; return true; }, apply: () => stub(), construct: () => stub()});
@@ -58,7 +59,7 @@ function campaign(who, D, reps) {
     for (; L <= 40; ) {
       timers.length = 0; const q = bot([L, D, who, 600, true]); tries++; paid += q.spent; if (q.state === 'play') console.log('STALLED', JSON.stringify(q));
       if (q.state !== 'won') { lost++; if (tries > 3) break; continue; }
-      const s = run('({now: bdOwn, d: shOwn})'), items = [...s.d.d, ...s.d.a, s.now.wall, s.now.gun, s.now.shop, s.now.art, s.now.dome].reduce((a, b) => a + b, 0);
+      const s = run('({now: bdOwn, d: shOwn})'), items = [...s.d.d, ...s.d.a, ...Object.entries(s.now).filter(([k]) => k !== 'm' && k !== 'g').map(q => q[1])].reduce((a, b) => a + b, 0);
       row.push(`${L}:${tries}${q.base < 50 ? '!' : ''}`); if (L % 10 === 0) console.log(`  campaign ${r + 1} ${who} D${D} stage ${L}: spent ${paid}, purse ${s.now.m}, levels bought ${items}`);
       const o = [...els.ups.innerHTML.matchAll(/data-u="(\w+)"/g)].map(m => m[1]), u = who === 'good' ? LIKE.find(k => o.includes(k)) : o[0]; if (u) run(`own.${u}++`); L++; tries = 0;
     }
@@ -71,7 +72,7 @@ for (const D of Ds.split(',').map(Number)) {
   for (const L of list) {
     const r = Array.from({length: +reps}, () => { timers.length = 0; return bot([L, D, who]); }), k = r.filter(q => q.state === 'won').length; won += k;
     if (process.env.JSON) { for (const q of r) console.log('GAME ' + JSON.stringify(q)); continue; }
-    console.log(who, 'D' + D, L, `${k}/${reps}`, 's', r.map(q => q.secs).join(' '), 'base', r.map(q => q.base).join(' '), 'tick', Math.max(...r.map(q => q.mx)), 'lost', r.map(q => q.lost).join(' '));
+    console.log(who, 'D' + D, L, `${k}/${reps}`, 's', r.map(q => q.secs).join(' '), 'base', r.map(q => q.base).join(' '), 'tick', Math.max(...r.map(q => q.mx)), 'lost', r.map(q => q.lost).join(' '), 'last', r.map(q => q.last ? q.secs - q.last : '-').join(' '), 'eb', r.map(q => q.eb).join(' '));
     for (const q of r) if (q.bad || q.state === 'play') console.log(q.bad ? 'NaN' : 'STALLED', JSON.stringify(q));
   }
   console.log('TOTAL', who, 'D' + D, Ls, Math.round(100 * won / list.length / reps) + '%');

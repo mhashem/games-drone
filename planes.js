@@ -50,9 +50,9 @@ function pnFire(o, L, big) {                                     // L: {e} or {x
 }
 plug('coming', e => bombs.reduce((a, b) => a + (b.pn && b.e === e ? b.pow * (e.veh ? b.vm : 1) * boost(e) : 0), 0));
 function pnBest(o) {                                             // the reaper hunts armour; the bayraktar anything on the ground but a lone rifleman
-  const [a, b] = span(o); let best = null, top = -1;
+  const [a, b] = span(o); let best = null, top = -1e9;
   for (const e of ens) {
-    if (e.dead || e.air || !seen(e) || e.st === 'hide' && !(PN[o.pn].kind === 'tb2' && msIn(e)) || e.x < a || e.x > b || (PN[o.pn].kind === 'reaper' ? !e.veh : e.kind === 'rifle') || coming(e) >= e.hp || ask('taken', e, o, true)) continue;
+    if (e.dead || e.air || !seen(e) || e.st === 'hide' && !(PN[o.pn].kind === 'tb2' && msIn(e)) || e.x < a || e.x > b || (PN[o.pn].kind === 'reaper' ? !e.veh : e.kind === 'rifle') || coming(e) >= e.hp || ebSpare(e) && o.ms < pnMs(o.pn) || ask('taken', e, o, true)) continue;
     const v = (RANK[e.kind] ?? (e.veh ? 45 : 20)) + (1 - e.x / WORLD) * 40 + (e === o.foe ? 40 : 0) + (e.focus ? 500 : 0); if (v > top) { top = v; best = e; }
   }
   return best;
