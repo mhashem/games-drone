@@ -1,6 +1,6 @@
 # Win share of every player on every stage: tests/sim.js on four processes a job, one table at the end (job "table").
-# By hand only: Actions > balance > Run workflow. The repository is private, so every run uses the owner's paid minutes:
-# about 15 jobs, roughly 2 hours of minutes together. tests/sim.js gives the same numbers on any machine for free.
+# By hand only: Actions > balance > Run workflow. It costs nothing while the repository is public; in a private one
+# the 21 jobs, roughly 3 hours of minutes together, come out of the owner's quota. tests/sim.js gives the same numbers on any machine for free.
 name: balance
 on:
   workflow_dispatch:
@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        who: ['off', careless, lead, good]
+        who: ['off', careless, lead, good, drones, rush]
         diff: [0, 1, 2]
     env: {PATCH: "${{ inputs.patch }}", RUNS: "${{ inputs.runs || '10' }}"}
     steps:

@@ -5,7 +5,7 @@
    While squads are still to come the base holds off a share of the damage (ebHold); it weakens with every enemy that falls. When all of them are out and dead the last
    stand begins (ebLast): no armour, the base is in sight, and a trickle of defenders who pay nothing. All parts down = the stage is won at once (ebFall, then EB.show seconds).
    Who falls first loses. In one and the same tick the enemy shoots first, so then the stage is lost; from ebFall on our base cannot fall any more. */
-const EB = {from: 2, w: 17, u: 210, gr: .1, hold: [.3, .7], cover: .1, show: 2.1, small: 9, slow: 15, calm: 40, more: 10, most: 40, focus: 6, gunAt: 3, reach: [17, 23]};
+const EB = {from: 2, w: 17, u: 210, gr: .1, hold: [.12, .6], cover: .1, show: 2.1, small: 9, slow: 15, calm: 40, more: 10, most: 40, focus: 6, gunAt: 3, reach: [17, 23]};
 /* w = metres it takes at the end of the field, u = health of one share on easy to hard (times DIFF.hp), gr = more of it for each stage, hold = share of the damage that gets through
    while the squads come: at the start, and with the last enemy alive. cover = what the command post is spared for each other part that stands, show = seconds from the fall to the dialog,
    small, slow = seconds between two defenders in the last stand, with the barracks and without, calm = seconds that the player may leave the base alone before more of them come,
@@ -27,7 +27,7 @@ function ebPlan(L) {
   if (L > 10) l.push(['ebdepot', -4.75, 2.4, [0, 0, 2.3, 2.5, 3, 3.5][t]]);
   l.push(['ebhq', t > 1 ? -.9 : -3.2, 4.8, [0, 3.4, 4.6, 5.6, 6.9, 8.2][t]]); return l;
 }
-let ebParts = [], ebLast = false, ebEnd = 0, ebAll = 0, ebN = 0, ebWait = 0, ebQuiet = 0, ebSum = 0, ebBooms = [], ebGo = [], ebKeep = 0, ebTold = false;
+let ebT = 1, ebParts = [], ebLast = false, ebEnd = 0, ebAll = 0, ebN = 0, ebWait = 0, ebQuiet = 0, ebSum = 0, ebBooms = [], ebGo = [], ebKeep = 0, ebTold = false;
 const ebLive = () => ebParts.filter(e => !e.dead && ens.includes(e)), ebOn = () => ebEnd > 0 || ebLive().length > 0;
 const ebHp = () => ebLive().reduce((a, e) => a + Math.max(0, e.hp), 0) / (ebParts.reduce((a, e) => a + e.max, 0) || 1);   // 0 to 1
 const ebX = () => WORLD - EB.w, ebHid = e => !e.eb && !e.air && e.x > ebX() + .5;                                       // where it begins; behind its walls
@@ -40,7 +40,7 @@ const ebSpare = e => !!e.eb && !ebLast && !(e.focus && e.fT > now - EB.focus);  
 const ebAt = (X, Y) => ebLive().find(e => Math.abs(X - e.x) < e.w / 2 && Y > -.6 && Y < e.h) || null;
 
 plug('build', L => {
-  ebParts = []; ebLast = false; ebEnd = ebN = ebWait = ebQuiet = ebSum = 0; ebBooms = []; ebGo = []; if (L < EB.from) return;
+  ebT = ebTier(L); ebParts = []; ebLast = false; ebEnd = ebN = ebWait = ebQuiet = ebSum = 0; ebBooms = []; ebGo = []; if (L < EB.from) return;
   for (const [k, x, w, h] of ebPlan(L)) {
     const q = EN[k], hp = EB.u * q.hp * (1 + (L - 1) * EB.gr) * DIFF[diff].hp;
     const e = {kind: k, ...q, w, h, hp, max: hp, x: WORLD + x, y: 0, st: 'base', cd: 1, see: 0, v: 0, ph: 0, stop: 0, aim: Math.PI - .3, home: null, hid: 0, flash: 0, vy: 0, bold: 1, was: 0};
@@ -54,7 +54,7 @@ plug('build', L => {
 plug('armor', e => e.give ? 0 : !e.eb ? 1 : ebHold() * (e.kind === 'ebhq' ? 1 - EB.cover * (ebLive().length - 1) : 1));
 plug('wreck', (e, x, y) => {
   if (!e.eb) return; const big = e.kind === 'ebhq' || e.kind === 'ebdepot';
-  for (let i = 0; i < 9; i++) debris(e.x + rr(-e.w, e.w) / 2.4, rr(.5, e.h), rr(.4, 1.2), rr(.25, .6), i % 3 ? ebPAL[ebTier()][i % 2] : '#2c2926', rr(-6, 6), rr(3, 11));
+  for (let i = 0; i < 9; i++) debris(e.x + rr(-e.w, e.w) / 2.4, rr(.5, e.h), rr(.4, 1.2), rr(.25, .6), i % 3 ? ebPAL[ebT][i % 2] : '#2c2926', rr(-6, 6), rr(3, 11));
   ebBoom(e.x, e.h * .4, big ? 4.6 : 3.4); if (e.kind === 'ebhq') { queue.forEach(q => q.t += 5); }
   if (e.kind === 'ebdepot') ebBooms.push({x: e.x, y: 1.4, t: .25, r: 5.5, pow: 120 * (1 + (level - 1) * EB.gr)});   // takes its neighbours along
   if (e.kind === 'ebcamp') { let n = 0; queue = queue.filter(q => !/^(rifle|rpg|shield)$/.test(q.k) || ++n % 4); }          // one soldier in four stays away
@@ -124,7 +124,7 @@ plug('step', dt => {
   const hp = l.reduce((a, e) => a + e.hp, 0); if (hp < ebSum - .5) ebQuiet = 0; ebSum = hp;
   for (const e of l) {
     if (e.focus) { e.fT ??= now; if (now - e.fT > EB.focus) { e.focus = false; e.fT = undefined; } }
-    const s = ebStep(e); if (s > e.was) { e.was = s; if (seen(e)) for (let i = 0; i < 6; i++) debris(e.x + rr(-1, 1), e.h * .7, rr(.3, .7), rr(.2, .5), ebPAL[ebTier()][i % 2], rr(-5, 3), rr(2, 7)); }
+    const s = ebStep(e); if (s > e.was) { e.was = s; if (seen(e)) for (let i = 0; i < 6; i++) debris(e.x + rr(-1, 1), e.h * .7, rr(.3, .7), rr(.2, .5), ebPAL[ebT][i % 2], rr(-5, 3), rr(2, 7)); }
   }
   for (const e of ebParts) { const s = ebStep(e); if (s && R() < dt * [0, 3, 6, 2.5][s]) P('smoke', e.x + rr(-.8, .8), s > 2 ? .8 : e.h * .75, rr(-.2, .5), rr(1, 2), rr(1.2, 2.2), rr(.5, .9)); if (s === 2 && R() < dt * 9) P('fire', e.x + rr(-.7, .9), e.h * rr(.5, .66), 0, rr(1, 2.4), rr(.25, .5), rr(.25, .45)); }
   if (state === 'play') ebLastStand(dt);
@@ -216,7 +216,7 @@ function ebPart(c, e, t) {                                        // whole, crac
 /* behind the soldiers: the wall at the back with its towers, the road */
 plug('drawBase', () => {
   if (state === 'menu' || !ebParts.length || !(ebOn() || ebParts.every(e => e.dead)) || cam + viewW < ebX() - 6) return;
-  const t = ebTier(), [A, B, D, X] = ebPAL[t], x0 = ebX() + (t > 1 ? 1.4 : 2.4), H1 = [0, 1.3, 2.7, 3.2, 4.2, 5][t];
+  const t = ebT, [A, B, D, X] = ebPAL[t], x0 = ebX() + (t > 1 ? 1.4 : 2.4), H1 = [0, 1.3, 2.7, 3.2, 4.2, 5][t];
   rect(g, '#00000030', x0 - 2, -.34, 40, .34); for (let i = 0; i < 9; i++) rect(g, '#ffffff1c', x0 + i * 2.4, -.2, 1.2, .07);
   for (let i = 0; i < 9; i++) {
     const x = x0 + i * 2.6, near = ebParts.reduce((a, e) => Math.abs(e.x - x - 1.3) < Math.abs(a.x - x - 1.3) ? e : a), d = ebStep(near), h = d > 2 ? H1 * (.25 + ebRnd(i) * .2) : d > 1 && i % 2 ? H1 * .65 : H1;
@@ -228,7 +228,7 @@ plug('drawBase', () => {
 });
 /* in front of them: the parts themselves, so that the squads come out from behind the walls */
 plug('drawBack', () => {
-  if (state === 'menu' || !ebParts.length || !(ebOn() || ebParts.every(e => e.dead))) return; const t = ebTier();
+  if (state === 'menu' || !ebParts.length || !(ebOn() || ebParts.every(e => e.dead))) return; const t = ebT;
   for (const e of ebParts) if (e.x > cam - 8 && e.x < cam + viewW + 8) { g.save(); g.translate(e.x, 0); ebPart(g, e, t); g.restore(); }
   if (ebEnd && now > ebEnd - EB.show * .5) { const e = ebParts[ebParts.length - 1], u = cl((now - ebEnd + EB.show * .5) / .6, 0, 1); ebFlag(g, e.x, e.h * .3 - .6, 1 + 3.6 * u, '#fff6e6', 1.2); }   // the white flag
 });
