@@ -1,0 +1,18 @@
+# for the work on branch fleet only: every feature file in a job of its own
+name: tmp-fleet
+on: {push: {branches: [fleet]}}
+concurrency: {group: tmp-fleet, cancel-in-progress: true}
+jobs:
+  f:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [adopt, arms, balance, build, ebase, evade, fleet, foes, guns, landing, missiles, phone, place, planes, play, racers, shop, smart, together]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install playwright && playwright install --with-deps chromium
+      - run: python3 tests/test_game.py only=${{ matrix.n }}

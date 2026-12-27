@@ -35,6 +35,7 @@ const foe=(k,x,o={})=>{G.spawn(k);const e=G.s.ens[G.s.ens.length-1];Object.assig
 const fleet=(...ks)=>G.flSet(ks),again=(i,k='her')=>{G.bd.now.m+=5000;const r=G.flTrade(i,k);G.bd.now.m=100;return r};
 // need('reaper2'): that aircraft stands in the fleet, ready to take off. A heron that has not flown yet makes room for it. Two places: a third one is an error of the test
 const KIND={her2:'her',reaper2:'reaper',tb22:'tb2'},need=id=>{if(G.flHas(id))return;const k=KIND[id]||id;let i=[0,1].find(i=>!G.fleet[i]);if(i===undefined)i=[0,1].find(i=>G.fleet[i].id==='her'&&!G.s.her);if(i===undefined||G.s.level<6&&i)throw Error('no place for '+id);
+  const m=G.bd.now.m;G.bd.now.m=1e5;G.flTrade(i,k);G.bd.now.m=m;if(!G.flHas(id))throw Error(id+' has another key');if(id==='her')G.herT=1;else G.pnF[id].T=1};
 // arms('mortar', ...): buys arms of the base (arms.js) at their first level, as a player does, and leaves the purse, the tip and the texts as they were. arms(): the artillery that came free up to 26 Dec 2026
 const arms=(...l)=>{if(!l.length)l=['mortar','cannon','long'].filter((k,i)=>G.s.level>=[21,25,31][i]);const m=G.bd.now.m,t=document.getElementById('tip'),k=[t.hidden,t.textContent];for(const q of l)if(!G.bd.now[q]){G.bd.now.m=1e5;G.bdBuy(q)}G.bd.now.m=m;[t.hidden,t.textContent]=k;G.pops.length=0;G.hud()};
 const bare=()=>{G.s.houses.length=0;[...G.s.cells].forEach(c=>G.kill(c))};
