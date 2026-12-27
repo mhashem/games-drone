@@ -27,8 +27,9 @@ const keep=()=>{if(G.s.queue[0])G.s.queue[0].t=1e9};
 const run=(n,f)=>{for(let i=0;i<n;i++){keep();G.tick(1/60);if(f&&f())return i;}return -1};
 // bdLend = false: no lent base (build.js), so a feature is tested without a wall in the way
 // even: the stage has strength 1, whatever its k in ST says; the bots play with the real one
+// stages 1 to 10 have no aircraft of their own since the fleet (fleet.js): the setup places a heron there, because most checks of a rule need one. G.start(L) alone shows what the player gets
 // auto = false: the heron gives no orders and does not take off by itself unless the test asks for it
-const field=(L,d=1,auto=false)=>{G.auto=G.wing=auto;G.diff=d;G.even=true;G.bdLend=false;G.start(L);G.bdLend=true;clear();return G.s};
+const field=(L,d=1,auto=false)=>{G.auto=G.wing=auto;G.diff=d;G.even=true;G.bdLend=false;G.start(L);G.bdLend=true;clear();if(L<11&&!G.flIds().length)G.flSet(['her']);return G.s};
 const foe=(k,x,o={})=>{G.spawn(k);const e=G.s.ens[G.s.ens.length-1];Object.assign(e,{x},o);return e};
 // fleet('her','reaper'): what stands in the two places, as if the stage had begun with it; none = an empty fleet. again(i, kind): a new one for place i, for as much gold as it takes
 const fleet=(...ks)=>G.flSet(ks),again=(i,k='her')=>{G.bd.now.m+=5000;const r=G.flTrade(i,k);G.bd.now.m=100;return r};
@@ -51,11 +52,11 @@ async def reach(q, sel):
 async def shut(q):
     if await q.evaluate('__game.phOpen'): await q.click('#phX')
 # everything that is on the screen of a phone right now: top row, dock, and the open tray or the shop. Returns what is wrong
-PHFIT = '''()=>{const G=__game,out=[],R=e=>e.getBoundingClientRect(),vis=e=>e.offsetWidth>0,name=e=>e.id||e.dataset.tab||e.dataset.buy||e.dataset.part||e.dataset.gu||e.dataset.i||e.textContent.trim().slice(0,12);G.hud();
+PHFIT = '''()=>{const G=__game,out=[],R=e=>e.getBoundingClientRect(),vis=e=>e.offsetWidth>0,name=e=>e.id||e.dataset.tab||e.dataset.buy||e.dataset.kind||(e.dataset.place?'place '+e.dataset.place:'')||(e.dataset.pl?'plus '+e.dataset.pl:'')||e.dataset.part||e.dataset.gu||e.dataset.i||e.textContent.trim().slice(0,12);G.hud();
   const hit=(l,why)=>{for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){const a=R(l[i]),b=R(l[j]);if(a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1)out.push(why+' '+name(l[i])+' '+name(l[j]))}};
   const inside=(e,a,q)=>{for(const x of e.querySelectorAll(q)){const r=R(x);if(r.width&&(r.left<a.left-1||r.right>a.right+1||r.top<a.top-1||r.bottom>a.bottom+1))out.push('cut '+name(e)+' '+(x.textContent||x.className||x.parentNode.className))}};
   const screen=(e,min)=>{const r=R(e);if(r.left<-1||r.right>innerWidth+1||r.top<-1||r.bottom>innerHeight+1)out.push('out '+name(e));if(r.width<min||r.height<min)out.push('small '+name(e)+' '+Math.round(r.width)+'x'+Math.round(r.height))};
-  if(G.phOpen){const l=[...document.querySelectorAll('#phO button')];for(const e of l){e.scrollIntoView({block:'nearest'});screen(e,44);if(e.scrollWidth>e.clientWidth+2)out.push('text '+name(e));if(e.dataset.buy){inside(e,R(e),'b,.g,.p,.lv i,canvas');hit([...e.children],'over in '+name(e)+':')}}hit(l.filter(e=>!e.dataset.buy),'over');hit(l.filter(e=>e.dataset.buy),'over');return out}
+  if(G.phOpen){const l=[...document.querySelectorAll('#phO button')].filter(e=>vis(e)&&getComputedStyle(e).visibility==='visible');for(const e of l){e.scrollIntoView({block:'nearest'});screen(e,44);if(e.scrollWidth>e.clientWidth+2)out.push('text '+name(e));if(e.closest('#phL2')&&!e.closest('.ask')){inside(e,R(e),'b,.g,.p,.lv i,canvas,.ph');hit([...e.children],'over in '+name(e)+':')}}hit(l.filter(e=>!e.closest('#phL2')),'over');hit(l.filter(e=>e.closest('#phL2')),'over');return out}
   const top=[...document.querySelectorAll('#top>*')].filter(vis),dock=[...document.querySelectorAll('#tabs button')].filter(vis),g=innerHeight-G.scale.band*G.scale.s;
   top.forEach(e=>screen(e,32));dock.forEach(e=>{screen(e,40);if(e.scrollWidth>e.clientWidth+9)out.push('text '+name(e))});hit([...top,...dock],'over');
   for(const e of dock){const r=R(e);if(r.top<g&&g-r.bottom<2.2*G.scale.s)out.push('ground or soldiers hidden by '+name(e));if(r.top<g&&r.right>innerWidth/2&&g-r.bottom<6*G.scale.s-1)out.push('enemy side covered by '+name(e))}
@@ -175,7 +176,7 @@ async def main(quick):
             ok('a second press sends it home and lets it go, label «حماية»', a == [None, None, False, 14] and tp == 'الهيرون رجع يحمي القاعدة' and lab == 'حماية' and await E('__game.guard()&&__game.s.act===null'), [a, lab])
             await pg.keyboard.press('h'); a = await E('__game.s.act===__game.s.her'); await pg.keyboard.press('h'); ok('key H takes it and sends it home the same way', a and await E('__game.s.act===null&&!__game.s.her.sel'))
             await E('()=>{__game.scout(60);T.run(500)}'); bx = await pg.locator('#map').bounding_box(); await pg.mouse.click(bx['x'] + 14, bx['y'] + 15); await E('T.run(700)'); ok('the base end of the mini map puts it in guard mode', await E('__game.guard()&&__game.role()==="حماية"&&__game.s.act===__game.s.her'))
-            await E('()=>{__game.auto=false}'); await pg.wait_for_timeout(200); ok('no label in manual mode', await pg.inner_text('#her em') == ''); await E('()=>{__game.auto=true;__game.start(1)}'); ok('stage 1 opens with the guard tip', await pg.inner_text('#tip') == 'الهيرون عم يحمي القاعدة. كبوس كرتو ووجّهو لقدّام ليهاجم')
+            await E('()=>{__game.auto=false}'); await pg.wait_for_timeout(200); ok('no label in manual mode', await pg.inner_text('#her em') == ''); await E('()=>{__game.auto=true;__game.start(1)}'); ok('stage 1 opens with the tip about the tap', await pg.inner_text('#tip') == 'كبوس عأي عدو، والدرون المناسبة بتروح عليه لحالها')
             print('No stalemates')
             r = await E('''()=>{T.field(6);T.bare();const e=T.foe('rifle',50,{cd:1e9,bold:1}),d=T.G.launch(0);d.hp=1e9;const go=()=>{e.cd=1e9;d.tx=e.x-4;d.ty=8;return e.x<30};return T.run(60*40,go)>0}'''); ok('a hovering drone cannot pin a soldier forever', r)
             r = await E('''()=>{T.field(6);const S=T.G.s,h=S.houses.find(h=>!h.shut)||S.houses[0],e=T.foe('rifle',h.x+4,{st:'hide',hid:15,home:h,cd:1e9}),d=T.G.launch(0);d.hp=1e9;d.lock=null;return T.run(60*60,()=>{e.cd=1e9;d.tx=h.x+4;d.ty=14;return e.st==='march'})>0}'''); ok('a soldier in a house comes out in the end', r)

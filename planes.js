@@ -83,9 +83,9 @@ plug('step', dt => {
   for (const k in pnF) {
     const f = pnF[k], d = PN[k], o = f.o;
     if (o && glide(o, dt)) f.o = null;
-    if (!flHas(k)) { if (!f.o) delete pnF[k]; continue; }           // shot down and fallen, and nothing bought in its place
+    if (!flHas(k)) { f.T = 0; if (!f.o) delete pnF[k]; continue; }           // shot down and fallen, and nothing bought in its place
     if (!o || o.dead) {                                          // a new one gets ready, also while the old one still falls
-      if (f.T < 1) f.T = Math.min(1, f.T + dt / FL.fly); else if (!f.o && wing && (f.w += dt) >= (f.first && k !== flFirst() ? 4 : 1)) { if (f.first && level === d.lv && d.use) hint(d.tip, 8, 0); pnTakeOff(k, Math.min(shPost(k), WORLD - 2)); }
+      if (f.T < 1) f.T = Math.min(1, f.T + dt / FL.fly); else if (!f.o && wing && (f.w += dt) >= (f.first && k !== flFirst() ? 4 : 1)) { if (f.first && level === d.lv && d.tip) hint(d.tip, 8, 0); pnTakeOff(k, Math.min(shPost(k), WORLD - 2)); }
       continue;
     }
     command(dt, o); if (d.kind === 'her') selfDefend(dt, o); else pnArms(o, dt); if (state !== 'play') return;
@@ -140,7 +140,7 @@ const pnCard = (k, at) => card(`id="pn${k}" data-pn="${k}" ${at}`, PN[k].n, PN[k
 plug('cardsReady', () => { for (const k in pnF) { if (!$('pn' + k)) continue; const c = $('pn' + k).querySelector('canvas').getContext('2d'), z = {reaper: 28, tb2: 29, her: 34}[PN[k].kind]; c.setTransform(z, 0, 0, -z, 80, 52); pnDraw(c, k, .4, false, 0, 0); } });
 plug('hud', () => {
   for (const k in pnF) {
-    const b = $('pn' + k), f = pnF[k], o = f.o, d = PN[k]; if (!b) continue; const down = o ? o.dead : f.T < 1, full = !o && !down;
+    const b = $('pn' + k), f = pnF[k], o = pnFly(k), d = PN[k]; if (!b) continue; const down = o ? o.dead : f.T < 1, full = !o && !down;
     b.className = 'card ' + (o && act === o ? 'on' : down ? 'no' : o ? '' : 'new');
     b.lastElementChild.style.width = (o ? ldBar(o) * 100 : f.T < 1 ? f.T * 100 : 0) + '%';
     b.querySelector('em').textContent = !o && down ? Math.ceil((1 - f.T) * FL.fly) + ' ث' : pnRole(k);
@@ -151,4 +151,4 @@ plug('click', b => { if (!b.dataset.pn) return false; pnTake(b.dataset.pn); retu
 plug('mapTap', x => { const k = PNK.find(k => pnFly(k)?.sel); if (!k) return false; pnTake(k, x); return true; });
 
 // not Object.assign: that would copy the value of a getter once, instead of the getter
-Object.defineProperties(self.__game, Object.getOwnPropertyDescriptors({PN, pnTake, pnLased, pnRole, pnTakeOff, get pnF() { return pnF; }, get pnReaper() { return pnF.reaper?.o || null; }, get pnTb2() { return pnF.tb2?.o || null; }}));
+Object.defineProperties(self.__game, Object.getOwnPropertyDescriptors({PN, pnTold, pnTake, pnLased, pnRole, pnTakeOff, get pnF() { return pnF; }, get pnReaper() { return pnF.reaper?.o || null; }, get pnTb2() { return pnF.tb2?.o || null; }}));

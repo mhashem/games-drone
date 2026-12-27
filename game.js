@@ -451,13 +451,14 @@ function scout(x) {                                              // the player t
   if (her ? her.dead : herT < 1) { tip('الهيرون عم يتجهّز', 1.4); return; }
   if (x === undefined && her && act === her) { her.tx = POST; her.sel = false; act = follow = null; tip('الهيرون رجع يحمي القاعدة', 2.5); return; }
   if (!her) takeOff(34);
-  if (level === 1 && !her.told) { her.told = true; tip('ضلّك كابس لتوجّه الهيرون فوق العدو، وهو بيبعت لكل هدف الدرون المناسبة', 7); }
+  if ((level <= FL.sell || level < FL.free && !pnTold.has('her')) && !her.told) { her.told = true; pnTold.add('her'); tip('ضلّك كابس لتوجّه الهيرون فوق العدو، وهو بيبعت لكل هدف الدرون المناسبة', 7); }
   if (x !== undefined) her.tx = cl(x, 6, WORLD - 2);
   take(her);
 }
 function stepScout(dt) {
   if (her && glide(her, dt)) her = null;
-  if (!flHas('her') || her && !her.dead) return;                 // fleet.js: shot down is gone for good. A new one may be on the strip while the old one still falls
+  if (!flHas('her')) { herT = 0; return; }
+  if (her && !her.dead) return;                // fleet.js: shot down is gone for good. A new one may be on the strip while the old one still falls
   if (herT < 1) herT = Math.min(1, herT + dt / FL.fly); else if (!her && wing && (herW += dt) >= 1) takeOff(POST);
 }
 function glide(h, dt) {                                          // one tick of flight for any aircraft; true when a shot down one hits the ground
@@ -612,7 +613,7 @@ function start(L) {
   queue.slice(0, 3).forEach((q, i) => { spawn(q.k); ens[ens.length - 1].x = 64 + i * 2.2; }); queue.splice(0, 3);
   $('menu').hidden = $('dlg').hidden = $('stg').hidden = true; $('hud').hidden = false; cam = 0; focusX = phone() ? Math.min(20, viewW / 2 - 1) : 20; holdCam = 2;
   cards(); $('tip').hidden = true; big((phone() ? 'مرحلة ' + L + '\n' : '') + stage(L).n); saveNow();
-  if (L === 1) tip(phone() ? 'الهيرون عم يحمي القاعدة. خدو من «طيارات» ووجّهو لقدّام ليهاجم' : 'الهيرون عم يحمي القاعدة. كبوس كرتو ووجّهو لقدّام ليهاجم', 8); else { const nw = DR.find(d => d.lv === L && !d.rc), df = Object.values(DEF).find(d => d.lv === L); if (df) tip('وصل للقاعدة ' + df.n + '. ' + df.info, 6); else if (L === 8) tip('العدو صار عندو درونات! مضاد الدرونات بيساعدك، وفيك تكبس عليهن', 7); else if (L === 11) tip('هيرون العدو عم يوجّه صواريخ على قاعدتك. وقّعو', 7); else if (nw) tip('درون جديدة: ' + nw.n + '. ' + nw.info, 6); if (L === 3) hint('حامل الدرع ما بتأثّر فيه من قدّام. انزل عليه من فوق', 6, 7); }
+  if (L === 1) tip('كبوس عأي عدو، والدرون المناسبة بتروح عليه لحالها', 8); else { const nw = DR.find(d => d.lv === L && !d.rc), df = Object.values(DEF).find(d => d.lv === L); if (df) tip('وصل للقاعدة ' + df.n + '. ' + df.info, 6); else if (L === 8) tip('العدو صار عندو درونات! مضاد الدرونات بيساعدك، وفيك تكبس عليهن', 7); else if (L === 11) tip('هيرون العدو عم يوجّه صواريخ على قاعدتك. وقّعو', 7); else if (nw) tip('درون جديدة: ' + nw.n + '. ' + nw.info, 6); if (L === 3) hint('حامل الدرع ما بتأثّر فيه من قدّام. انزل عليه من فوق', 6, 7); }
 }
 const pack = () => ({level: maxL, up: own, score, sel, diff, stars, auto, ...Object.assign({}, ...run('save'))});
 function saveNow() { store.set(pack()); }
@@ -866,10 +867,11 @@ const GROUPS = [['air', 'درونز'], ['planes', 'طيارات'], ['guns', 'م�
 const ICON = {air: '<path d="M3 7h6M15 7h6M6 7v3l4 2h4l4-2V7M10 12v3h4v-3"/>', planes: '<path d="M12 3v18M3 12l9-3 9 3M8 20l4-1.500 4 1.500"/>', guns: '<path d="M4 18a3 3 0 1 0 6 0 3 3 0 1 0-6 0M8 15l11-9 1.500 2L11 17"/>', base: '<path d="M4 20V9l3-2v2l5-3 5 3V7l3 2v11zM10 20v-5h4v5"/>', up: '<path d="M12 3l7 7h-4v5H9v-5H5zM6 20h12"/>'};
 const card = (attr, name, color, inner = '') => `<button class="card" ${attr} aria-label="${name}" style="--c:${color}"><canvas width="184" height="92"></canvas><em></em>${inner}<span class="nm">${name}</span><i></i></button>`;
 function group(k) {
-  return (k === 'air' ? card('data-sm="1"', 'ذكي', '#ffd166') + DR.map((d, i) => level >= d.lv ? card(`data-i="${i}"`, d.n, d.c) : '').join('') : '') + (k === (early() && !phone() ? 'air' : 'planes') ? flCard(0) : '') + (k === 'planes' ? flCard(1) : '') + run('cards', k).join('');
+  return (k === 'air' ? card('data-sm="1"', 'ذكي', '#ffd166') + DR.map((d, i) => level >= d.lv ? card(`data-i="${i}"`, d.n, d.c) : '').join('') : '') + (k === (early() && !phone() && (shNow.f[0] || level >= FL.sell) ? 'air' : 'planes') ? flCard(0) : '') + (k === 'planes' ? flCard(1) : '') + run('cards', k).join('');
 }
 function cards() {
   const G = GROUPS.filter(q => !phone() || !/base|up/.test(q[0])).map(([k, n]) => [k, n, group(k)]).filter(q => q[2]);
+  if (!G.some(q => q[0] === bar)) bar = 'air';
   $('bot').className = 'tabs' + (early() && !phone() ? ' early' : '');
   $('bot').innerHTML = `<div id="tabs" role="tablist">${G.map(([k, n]) => `<button data-tab="${k}" role="tab"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${n}<u></u></button>`).join('')}</div><div id="row">${G.map(q => `<div class="grp" data-g="${q[0]}">${q[2]}</div>`).join('')}<button id="boom">فجّر</button></div>`;
   $('bot').querySelectorAll('[data-i]').forEach(b => { const c = b.querySelector('canvas').getContext('2d'); c.setTransform(54, 0, 0, -54, 92, 50); drawDrone(c, +b.dataset.i, gen(), .4); });
@@ -886,15 +888,15 @@ function hud() {
   flFresh();
   $('hpn').textContent = Math.ceil(base); $('hpb').style.width = base + '%'; $('hpb').style.background = base < 35 ? '#ff6b35' : '#5ce0c0'; $('lv').textContent = 'مرحلة ' + level + ' · ' + DIFF[diff].n; $('sc').textContent = score;
   $('bot').querySelectorAll('[data-i]').forEach(b => { const i = +b.dataset.i, c = charge[i]; b.className = 'card ' + (i === sel && !smOn ? 'on ' : '') + (c < 1 ? 'no' : ''); b.querySelector('em').textContent = Math.floor(c); b.lastElementChild.style.width = (c >= spec(i).cap ? 0 : c % 1 * 100) + '%'; });
-  const hc = $('her'); if (hc) hc.className = 'card ' + (act && act === her ? 'on' : her || herT < 1 && !her ? (her ? '' : 'no') : 'new'); run('hud'); if (hc) heronCard(hc);
+  const hc = $('her'); if (hc) hc.className = 'card ' + (act && act === her ? 'on' : her && !her.dead ? '' : herT < 1 ? 'no' : 'new'); run('hud'); if (hc) heronCard(hc);
   const C = act?.scout; if (C) { $('boom').className = 'cmd' + (auto ? ' yes' : ''); $('boom').textContent = auto ? 'آلي' : 'يدوي'; $('boom').setAttribute('aria-label', 'قيادة ' + (act.label || 'الهيرون') + ': ' + (auto ? 'آلي' : 'يدوي')); return map(); } $('boom').removeAttribute('aria-label');
   $('boom').className = act && !act.scout ? '' : 'no'; $('boom').textContent = act?.ammo ? 'صواريخ' : 'فجّر';
   map();
 }
 function heronCard(hc) {
-  hc.lastElementChild.style.width = her ? ldBar(her) * 100 + '%' : herT < 1 ? herT * 100 + '%' : 0;
-  const ms = her ? her.dead ? 0 : her.msl : herT < 1 ? 0 : mslN(); hc.querySelectorAll('.ms b').forEach((b, i) => b.className = i < ms ? 'f' : '');
-  hc.querySelector('em').textContent = !her && herT < 1 ? Math.ceil((1 - herT) * FL.fly) + ' ث' : role();
+  const up = her && !her.dead; hc.lastElementChild.style.width = up ? ldBar(her) * 100 + '%' : herT < 1 ? herT * 100 + '%' : 0;
+  const ms = up ? her.msl : herT < 1 ? 0 : mslN(); hc.querySelectorAll('.ms b').forEach((b, i) => b.className = i < ms ? 'f' : '');
+  hc.querySelector('em').textContent = !up && herT < 1 ? Math.ceil((1 - herT) * FL.fly) + ' ث' : role();
 }
 function map() {
   const w = mc.clientWidth, h = mc.clientHeight; if (mc.width !== w * 2 | 0) { mc.width = w * 2; mc.height = h * 2; } mg.setTransform(2, 0, 0, 2, 0, 0); mg.clearRect(0, 0, w, h); const X = x => 8 + x / (WORLD + 3) * (w - 16);

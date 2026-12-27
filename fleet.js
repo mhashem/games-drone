@@ -3,32 +3,33 @@
    shNow.f (shop.js) = the two places: null, or {k: the kind, p: what was paid, id: the key it flies under}. The first of a kind takes the key her, reaper
    or tb2, the second her2, reaper2 or tb22 (PN in planes.js, `her` in game.js). Only the kind and the price are saved.
    One that is shot down is gone: its place stays empty until the player buys something for it. What is in the fleet at the end of a won stage goes
-   on to the next one; a stage that starts with nothing gets a free heron.
+   on to the next one. Up to stage 10 there is no aircraft unless the player buys one, from stage 2 on; from stage 11 a stage that starts with nothing gets a free heron.
    A stage that is not won (lost, started again, left) never took place, for the fleet: flRun remembers for each place
      s = what the place holds again after such an end: what stood there at the start, or what the player put into an empty place, or changed or sold there since,
      cost = gold paid since for replacements of s, less what came back for them: returned together with s, so that failing costs nothing and brings nothing,
      park = an aircraft that this stage does not know yet (an early stage played again): a heron stands in for it, and it is back afterwards, whatever happens.
    The page where they are bought and sold is the shop of phone.js, on every screen: it stops the game. */
-const FL = {price: {her: 250, reaper: 1200, tb2: 700}, was: {her: 600, reaper: 1500, tb2: 700}, two: 6, fly: 3, guard: 300, back: .5};
-/* was = what a second one cost in old saves, two = first stage of the second place, fly = seconds from the purchase to the take-off,
+const FL = {price: {her: 250, reaper: 1200, tb2: 700}, was: {her: 600, reaper: 1500, tb2: 700}, sell: 2, free: 11, two: 6, fly: 3, guard: 300, back: .5};
+/* was = what a second one cost in old saves, sell = first stage where one can be bought, free = first stage that gives a heron to an empty fleet, two = first stage of the second place, fly = seconds from the purchase to the take-off,
    guard = ms after a page opened during which a tap on it buys nothing: the second half of a double tap, back = share of the price that a sale returns */
 const FL_SAY = {her: 'أرخص وحدة، وحارس منيح للقاعدة', reaper: 'سريع وقوي، بيصيد المدرّعات لحالو', tb2: 'اللي تحت ليزرو بياكل ضربة أقوى بالتلت'};
 let flRun = null, flDirty = false, flPress = false, flPick = null, flAsk = null, flAt = 0;   // flPick = {i, shop}: the page of place i is open, shop = reached from the shop; flAsk = {i, k}: waiting for a yes
 const flKeys = k => k === 'her' ? ['her', 'her2'] : k === 'reaper' ? ['reaper', 'reaper2'] : ['tb2', 'tb22'];
 const flIds = () => shNow.f.filter(Boolean).map(e => e.id), flHas = id => shNow.f.some(e => e && e.id === id), flFirst = () => flHas('her') ? 'her' : flIds()[0];
 const flOpen = (i, L = level) => i < 1 || L >= FL.two, flName = id => id === 'her' ? SHN.her : PN[id].n, flLabel = id => id === 'her' ? SHL.her : PN[id].label;
+const flLv = k => Math.max(FL.sell, shLvOf(k));                    // from which stage a kind is sold
 const flWorth = f => f.reduce((a, e) => a + (e ? FL.price[e.k] : 0), 0);
 const flId = (k, i) => { const o = shNow.f[1 - i]; return flKeys(k).find(id => o?.id !== id); };   // the key for a new one in place i
 
 /* ---------- from stage to stage ---------- */
 function flLend(q, L) {                                          // a jump ahead: the pair that fits the stage, unless the player's own is worth more
-  const l = L < FL.two ? ['her'] : L < PN.reaper.lv ? ['her', 'her'] : L < PN.tb2.lv ? ['her', 'reaper'] : ['reaper', 'tb2'], own = q.f.filter(e => e && shLvOf(e.k) <= L);
+  const l = L < FL.free ? [] : L < PN.reaper.lv ? ['her'] : L < PN.tb2.lv ? ['her', 'reaper'] : ['reaper', 'tb2'], own = q.f.filter(e => e && shLvOf(e.k) <= L);
   if (flWorth(own) <= l.reduce((a, k) => a + FL.price[k], 0)) q.f = [0, 1].map(i => l[i] ? {k: l[i], p: 0} : null);
 }
 function flBegin(L) {                                            // called by the build hook of shop.js, once it is clear whether the stage runs on a loan
   const f = shNow.f, run = {q: shNow, purse: bdNow, at: [0, 1].map(() => ({s: null, cost: 0, park: null}))};
   f.forEach((e, i) => { if (!e || flOpen(i, L) && shLvOf(e.k) <= L) return; run.at[i].park = e; f[i] = flOpen(i, L) ? {k: 'her', p: 0} : null; });
-  if (!f[0] && !f[1]) f[0] = {k: 'her', p: 0};
+  if (L >= FL.free && !f[0] && !f[1]) f[0] = {k: 'her', p: 0};
   f.forEach(e => { if (e) e.id = undefined; }); f.forEach((e, i) => { if (e) { e.id = flId(e.k, i); run.at[i].s = e; } });
   flRun = run; flDirty = false; flPick = flAsk = null;
 }
@@ -43,25 +44,26 @@ plug('load', sv => {
   const q = sv.sh && typeof sv.sh === 'object' ? sv.sh : {}, num = (v, top) => Number.isFinite(+v) ? cl(Math.floor(+v), 0, top) : 0; flRun = null;
   if (Array.isArray(q.f)) { shOwn.f = [0, 1].map(i => { const e = q.f[i]; return e && SHA.includes(e.k) ? {k: e.k, p: num(e.p, FL.price[e.k])} : null; }); return; }
   // a save from before the fleet: every kind was there for free, and a second one of each could be bought. The best two stay, the price of the others comes back
-  const L = num(sv.level, 1e6) || 1, x = Array.isArray(q.x) ? q.x : [], l = SHA.filter(k => L >= shLvOf(k)).map(k => ({k, p: 0})); SHA.forEach((k, i) => { if (num(x[i], 1)) l.push({k, p: FL.price[k], was: FL.was[k]}); });
+  const L = num(sv.level, 1e6) || 1, x = Array.isArray(q.x) ? q.x : [], l = SHA.filter((k, i) => L >= (i ? shLvOf(k) : FL.free) || !i && num(x[0], 1)).map(k => ({k, p: 0})); SHA.forEach((k, i) => { if (num(x[i], 1)) l.push({k, p: FL.price[k], was: FL.was[k]}); });
   const best = [...l].sort((a, b) => FL.price[b.k] - FL.price[a.k] || a.p - b.p).slice(0, L >= FL.two ? 2 : 1); for (const e of l) if (e.was && !best.includes(e)) bdOwn.m += e.was;
   best.sort((a, b) => SHA.indexOf(a.k) - SHA.indexOf(b.k)); shOwn.f = [0, 1].map(i => best[i] ? {k: best[i].k, p: best[i].p} : null);
 });
 plug('build', L => {                                             // what is new to buy, for who does not have it
   const no = k => !shNow.f.some(e => e?.k === k), n = SHA.find(k => k !== 'her' && shLvOf(k) === L);
+  if (L === FL.sell && !flIds().length) hint(`الهيرون بيكشف العدو وبيقود الدرونز. بتشتريه بـ${FL.price.her} ذهب من «طيارات»`, 7, 9, () => !flIds().length);
   if (L === FL.two && !shNow.f[1]) hint('صار في مكان لطيارة تانية. اشتريها من «طيارات»', 6, 22, () => !shNow.f[1]);
-  if (n && no(n)) hint(`صار فيك تشتري ${SHN[n]}! كبوس على الذهب فوق`, 6, 8, () => no(n));
+  if (n && no(n)) hint(`صار فيك تشتري ${SHN[n]}! كبوس على الذهب فوق`, 6, 20, () => no(n));
 });
 
 /* ---------- shot down, bought, sold ---------- */
-const flCheap = () => Math.min(...SHA.filter(k => level >= shLvOf(k)).map(k => FL.price[k])), flFree = () => [0, 1].find(i => flOpen(i) && !shNow.f[i]), flCan = () => flFree() !== undefined && bdNow.m >= flCheap();
+const flCheap = () => Math.min(...SHA.filter(k => level >= flLv(k)).map(k => FL.price[k])), flFree = () => [0, 1].find(i => flOpen(i) && !shNow.f[i]), flCan = () => flFree() !== undefined && bdNow.m >= flCheap();
 plug('down', o => {                                              // one of ours was hit for the last time: from this moment its place is empty
   if (o.out) return; o.out = true; const id = o.pn || 'her', i = shNow.f.findIndex(e => e?.id === id); if (i < 0) return;
   const n = flLabel(id), lack = flCheap() - bdNow.m; shNow.f[i] = null; flDirty = true;
-  tip(`خسرت ${n}! ` + (lack > 0 ? `ناقصك ${lack} ذهب لتشتري غيرو` : 'فيك تشتري بدالو من «طيارات»'), 4);
+  tip(`خسرت ${n}! ` + (lack > 1e6 ? '' : lack > 0 ? `ناقصك ${lack} ذهب لتشتري غيرو` : 'فيك تشتري بدالو من «طيارات»'), 4);
 });
 function flDeal(i, k) {                                          // k in place i, or null to sell what stands there: {price: gold to pay, under 0 = gold to get, lv: closed until this stage, same, lack}
-  const e = shNow.f[i], back = e ? Math.floor(e.p * FL.back) : 0, price = (k ? FL.price[k] : 0) - back, lv = !flOpen(i) ? FL.two : k && level < shLvOf(k) ? shLvOf(k) : 0;
+  const e = shNow.f[i], back = e ? Math.floor(e.p * FL.back) : 0, price = (k ? FL.price[k] : 0) - back, lv = !flOpen(i) ? FL.two : k && level < flLv(k) ? flLv(k) : 0;
   return {price, lv, same: !!e && e.k === k || !e && !k, lack: Math.max(0, price - bdNow.m)};
 }
 function flAway(id) {                                            // sold: it is out of the game at once
@@ -83,14 +85,15 @@ function flTrade(i, k = null) {                                  // buy k for pl
 }
 function flSet(ks) {                                             // for the tests: this fleet, from now on, as if the stage had started with it
   flRun = null; if (her) flAway('her'); for (const id of Object.keys(pnF)) flAway(id); her = null; pnF = {}; shNow.f = [0, 1].map(i => ks[i] ? {k: ks[i], p: FL.price[ks[i]]} : null);
-  const f = [...shNow.f]; flBegin(level); if (!f[0] && !f[1]) { shNow.f = [null, null]; flRun.at[0].s = null; } herT = 1; herW = 0; for (const id of PNK) if (flHas(id)) pnF[id] = {o: null, T: 1, w: 0, first: true, esc: true}; cards();
+  const f = [...shNow.f]; flBegin(level); if (!f[0] && !f[1]) { shNow.f[0] = null; flRun.at[0].s = null; } herT = 1; herW = 0; for (const id of PNK) if (flHas(id)) pnF[id] = {o: null, T: 1, w: 0, first: true, esc: true}; cards();
 }
 
 /* ---------- the two cards ---------- */
 const FL_PLUS = '<svg class="pl" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>', FL_LOCK = '<svg class="pl" viewBox="0 0 24 24"><path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3"/></svg>';
 function flCard(i) {
   const at = `data-pl="${i}"`, e = shNow.f[i]; if (e) return e.id === 'her' ? card('id="her" ' + at, SHN.her, SHC.her, `<span class="ms">${'<b></b>'.repeat(mslN())}</span>`) : pnCard(e.id, at);
-  return flOpen(i) ? `<button class="card plus" ${at} aria-label="اشتري طيارة">${FL_PLUS}<span class="nm">اشتري طيارة</span></button>` : `<button class="card plus lock" ${at} disabled aria-label="المكان التاني، من مرحلة ${FL.two}">${FL_LOCK}<span class="nm">من مرحلة ${FL.two}</span></button>`;
+  if (level < FL.sell && !flIds().length) return '';              // the very first stage is about the drones alone
+  const lv = i ? FL.two : FL.sell; return level >= lv ? `<button class="card plus" ${at} aria-label="اشتري طيارة">${FL_PLUS}<span class="nm">اشتري طيارة</span></button>` : `<button class="card plus lock" ${at} disabled aria-label="${i ? 'المكان التاني' : 'مكان طيارة'}، من مرحلة ${lv}">${FL_LOCK}<span class="nm">من مرحلة ${lv}</span></button>`;
 }
 function flFresh() {                                             // first thing in hud(): new cards after a loss, but never under a finger that is just pressing one
   if (flDirty && !flPress && state === 'play') { flDirty = false; cards(); }
