@@ -12,8 +12,8 @@ const AR = {
   cannon: {lv: 25, p: [350, 450, 750], info: 'قوي عالدبابات من بعيد', hello: 'صار فيك تشتري مدفع. قوي عالدبابات', use: 'كبوس كرتو بـ«مدافع» وبعدين الهدف. لازم طيارة تكون شايفتو'},
   laser: {lv: 28, n: 'ليزر', c: '#ff5c7a', p: [350, 450, 750], info: 'بيحرق درونات وقذايف العدو', hello: 'في ليزر للبيع! بيحرق درونات وقذايف العدو بالجو', use: 'بيشتغل لحالو، بلا ذخيرة. بس يحمى كتير بيوقف ليبرد'},
   long: {lv: 31, p: [400, 550, 900], info: 'بيوصل لآخر الساحة', hello: 'صار فيك تشتري مدفع بعيد. بيوصل لآخر الساحة', use: 'كبوس كرتو بـ«مدافع» وبعدين الهدف. لازم طيارة تكون شايفتو'}};
-const ARN = {pow: [1, 1, 1.3, 1.6], rate: [1, 1, 1.3, 1.6], cap: [0, 0, 0, 1], lend: 6, eye: 25, drone: 11, gap: .13,
-  reach: [0, 15, 17, 19], burn: [0, 42, 56, 74], hot: [0, 3, 4, 5.5], cool: 6, again: .25, shell: {frock: 9, fmort: 16, fhow: 20},
+const ARN = {pow: [1, 1, 1.3, 1.6], rate: [1, 1, 1.3, 1.6], cap: [0, 0, 0, 1], lend: 8, eye: 25, drone: 11, gap: .13,
+  reach: [0, 15, 17, 19], burn: [0, 42, 56, 74], hot: [0, 3, 4, 5.5], cool: 6, again: .25, shell: {frock: 9, fmort: 18, fhow: 24},
   jam: [0, 18, 22, 26], run: [0, 5, 7, 10], rest: 9, fall: .6, miss: .5};
 /* by level 0 to 3: pow, rate, cap = power, speed, shells more of a gun; reach, burn, hot = laser: metres, damage a second (at stage 1), seconds until it is too hot
    lend = stages between two lent levels, eye = metres the base sees for a gun with `sight`, drone = metres a drone sees to each side (as in look()), gap = seconds between two rockets,
