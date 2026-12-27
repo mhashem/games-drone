@@ -1,7 +1,7 @@
 """The shop (shop.js): gold from stage 1, stronger drones and aircraft, a second aircraft of each kind, master and servants, what is saved and lent."""
 HELP = '''()=>{const G=T.G;
  // shF: stage L with an empty field, no houses, no turrets, artillery quiet; q = {d, a, x} what is owned, m = gold. Nobody orders by itself unless auto
- window.shF=(L,q={},m=0,auto=false)=>{G.maxL=1;T.field(L,1,auto);G.wing=false;T.bare();for(const k in G.guns)delete G.guns[k];G.guList.forEach(g=>g.au=1e9);const z=G.shZero(),n=G.sh.now;n.d=q.d||z.d;n.a=q.a||z.a;n.x=z.x;G.bd.now.m=1e5;for(let i=0;i<3;i++)if(q.x&&q.x[i])G.shBuy(G.SHX[i]);G.bd.now.m=m;G.cards();G.hud();return G};
+ window.shF=(L,q={},m=0,auto=false)=>{G.maxL=1;T.field(L,1,auto);T.arms();G.wing=false;T.bare();for(const k in G.guns)delete G.guns[k];G.guList.forEach(g=>g.au=1e9);const z=G.shZero(),n=G.sh.now;n.d=q.d||z.d;n.a=q.a||z.a;n.x=z.x;G.bd.now.m=1e5;for(let i=0;i<3;i++)if(q.x&&q.x[i])G.shBuy(G.SHX[i]);G.bd.now.m=m;G.cards();G.hud();return G};
  window.shPut=(k,x,free)=>{const o0=k==='her'?G.s.her:G.pnF[k].o;if(!o0){if(k==='her')G.scout(x);else G.pnTake(k,x)}const o=k==='her'?G.s.her:G.pnF[k].o;o.x=o.tx=x;o.shT=undefined;o.y=o.alt||12.9;o.vx=0;if(!free)o.think=1e9;return o};
  window.shLead=k=>k==='her'?(G.s.act===G.s.her||G.scout(G.s.her.x)):(G.s.act===G.pnF[k].o||G.pnTake(k,G.pnF[k].o.x));
  window.shFree=()=>{const a=G.s.act;if(a&&a.scout){const x=a.x;a.pn?G.pnTake(a.pn):G.scout();a.tx=x;a.shT=x}};

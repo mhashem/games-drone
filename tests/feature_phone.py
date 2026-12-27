@@ -104,7 +104,7 @@ async def test(pg, page, E, ok):
                 await q.tap(f'[data-buy={k}]'); n = await F("([p,k])=>{const g=T.G.phGoods(p).find(q=>q.key===k).q;return [T.G.bd.now.m,g.lv,g.act,T.G.s.state,document.getElementById('phM').textContent]}", [p, k])
                 if n[0] != 0 or n[3] != 'pause' or n[4] != '0' or (k != 'fix' and n[1] != r[2] + 1): out.append([k, r, n])
         await F('T.G.phShut()'); r = await F("[T.G.s.base,Object.values(T.G.sh.now.d),T.G.sh.now.a,T.G.sh.now.x,['wall','gun','shop','dome',...Object.keys(T.G.AR)].map(k=>T.G.bd.now[k]),Object.keys(T.G.pnF).length]")
-        ok(f'all {len(goods)} goods can be bought there up to the last level, for the price on them', len(goods) == 24 and not out and r == [100, [5] * 8, [3] * 3, [1] * 3, [3] * 9, 5], [out[:3], r])
+        ok(f'all {len(goods)} goods can be bought there up to the last level, for the price on them', len(goods) == 25 and not out and r == [100, [5] * 8, [3] * 3, [1] * 3, [3] * 10, 5], [out[:3], r])
         await F("()=>{phF(6,{m:40});T.G.hud()}"); dot = await F("document.getElementById('phG').classList.contains('hot')"); await F("()=>{const t=document.getElementById('tip');T.G.hint('phX',9,0);T.run(3)}"); t0 = await F('[phTip(),T.G.hints.length]'); await q.tap('#phG'); await q.tap('[data-part=air]'); await q.tap('[data-buy=d0]'); r = await F("[T.G.bd.now.m,T.G.sh.now.d[0],document.getElementById('phSay').textContent]"); await q.tap('#phX'); t1 = await F('[phTip(),T.G.hints.length]')
         ok('not enough gold: no dot, nothing bought, the page says how much is missing, the tip of the fight is untouched', not dot and r == [40, 0, 'ناقصك 60 ذهب'] and t0 == t1 and t0[0] == 'phX', [dot, r, t0, t1])
 

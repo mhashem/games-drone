@@ -67,11 +67,11 @@ async def test(pg, page, E, ok):
     r = await E('''()=>{const G=T.G,c=document.createElement('canvas');c.width=720;c.height=240;const x=c.getContext('2d',{willReadFrequently:true}),mask=(at,z,f)=>{x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,720,240);x.setTransform(30*z,0,0,-30*z,(at+2)*30,220);f();const d=x.getImageData(0,0,720,240).data,m=new Set();for(let i=0;i<172800;i++)if(d[i*4+3]>150)m.add(i);return m};
       T.field(40);T.arms('mortar','cannon','long','rocket');const bad=[],P=G.BDP,guns=G.guList.map(q=>[q.t.k,mask(q.x,.92,()=>guDraw(x,q.t,q.t.rest,0))]);
       for(const lv of [1,2,3]){const f={gun:()=>bdTower(x,lv),shop:()=>bdShop(x,lv),wall:()=>bdWall(x,lv,1)};
-        const l=[...guns,['bags',mask(7.1,1,()=>rect(x,'#fff',0,0,3.82,1.4))],...Object.keys(f).map(k=>[k,mask(P[k][0],P[k][1],f[k])])];
+        const l=[...guns,['bags',mask(7.1,1,()=>rect(x,'#fff',0,0,3.82,1.4))],['jammer',mask(G.bdAt('jam'),1,()=>arMast(x,lv))],...Object.keys(f).map(k=>[k,mask(P[k][0],P[k][1],f[k])])];
         for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){let n=0;for(const q of l[i][1])if(l[j][1].has(q))n++;if(l[i][0]==='rocket'&&l[j][0]==='shop'){if(n>l[j][1].size*.5)bad.push([lv,'the workshop is hidden',n/l[j][1].size]);continue}if(n>12)bad.push([lv,l[i][0],l[j][0],n])}
         for(const [k,m] of guns)for(const q of m)if(q%720<30){bad.push([k,'off the screen']);break}}
       const D=G.DEF,top=[['radar',.75],['mast',.12,.6],['sam',.72],['dome',.75],['laser',.7,G.bdAt('laser')],['ciws',.5]].map(([k,w,at])=>[k,(at??D[k].x)-w,(at??D[k].x)+w]);for(let i=1;i<top.length;i++)if(top[i][1]<top[i-1][2]-.06)bad.push([top[i-1],top[i]]);return bad}''')
-    ok('guns, turrets, dome, laser, radar, workshop and wall stand side by side, at every level; only the launcher is parked in front of the workshop, and hides less than half of it', r == [], r)
+    ok('guns, turrets, jammer, dome, laser, radar, workshop and wall stand side by side, at every level; only the launcher is parked in front of the workshop, and hides less than half of it', r == [], r)
 
     print(' Bars')
     for w, h, touch in SIZES:

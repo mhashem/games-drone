@@ -216,7 +216,7 @@ function plPaint(gy) {
   const lo = PL.edge, hi = plEdge(), X = x => (x - cam) * s, Y = y => gy - y * s, sel = plOf(plSel), x = bdAt(plSel), wall = plHas().some(p => p.k === 'wall') ? bdAt('wall') : null, line0 = wall !== null && bdHp > 0 ? wall : PL.bare, foe = plFoe() - PL.foe, F = (n, w = 700) => `${w} ${n}px Tajawal,sans-serif`;
   g.save(); g.beginPath(); g.rect(0, 0, W, H); g.rect(X(lo), 0, X(hi) - X(lo), gy + 14);
   g.fillStyle = '#160a1cc4'; g.fill('evenodd'); g.restore();
-  g.save(); g.setTransform(s * dpr, 0, 0, -s * dpr, -cam * s * dpr, gy * dpr); for (const p of plHas()) if (bdAt(p.k) < lo) { g.save(); const q = guns[p.k]; g.translate(bdAt(p.k), q ? bdY(p.k) : 0); q ? gunShape(g, q) : p.icon(g); g.restore(); } g.restore();
+  g.save(); g.setTransform(s * dpr, 0, 0, -s * dpr, -cam * s * dpr, gy * dpr); for (const p of plHas()) if (bdAt(p.k) < lo) { g.save(); const q = guns[p.k]; g.translate(bdAt(p.k), q ? bdY(p.k) : 0); q ? gunShape(g, q) : (p.lit || p.icon)(g); g.restore(); } g.restore();
   const strip = (a, b, c) => { a = Math.max(a, lo); b = Math.min(b, hi); if (b <= a) return; const gd = g.createLinearGradient(0, Y(5), 0, gy); gd.addColorStop(0, c + '00'); gd.addColorStop(1, c + '3d'); rect(g, gd, X(a), Y(5), X(b) - X(a), 5 * s); rect(g, c, X(a), gy + 2, X(b) - X(a), 7); };
   strip(lo, line0, '#5ce0c0'); strip(line0, hi, '#ffb347'); if (foe < hi) strip(Math.max(lo, foe), hi, '#ff4d3d');
   g.setLineDash([6, 6]); for (const v of [lo, hi]) line(g, '#fff6e6a0', 1.5, X(v), Y(6), X(v), gy + 9); g.setLineDash([]);

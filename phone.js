@@ -124,9 +124,9 @@ function phShut() {                                              // true if it w
   if (!phOpen) return false; phOpen = false; $('phO').hidden = true; if (state === 'pause') state = 'play'; hud(); $('phG').focus({preventScroll: true}); return true;
 }
 function phBuy(k) {                                              // the functions of the tabs, for the moment of the purchase in play; what they answer is shown on the page, and the tip of the fight stays as it was
-  if (!phOpen) return false; const t = $('tip'), keep = [t.textContent, t.hidden, tipT, hintOn, [...hints]], n = bdNow.m; t.textContent = ''; state = 'play'; let ok;
+  if (!phOpen) return false; const t = $('tip'), keep = [t.textContent, t.hidden, tipT, hintOn, [...hints], smParts], full = t.getAttribute('aria-label') || '', n = bdNow.m; t.textContent = ''; state = 'play'; let ok;
   try { ok = BDI[k] ? bdBuy(k) : shBuy(k); } finally { state = 'pause'; }
-  const said = t.textContent; [t.textContent, t.hidden, tipT, hintOn, hints] = keep;
+  const said = t.textContent && t.getAttribute('aria-label'); [t.textContent, t.hidden, tipT, hintOn, hints, smParts] = keep; t.setAttribute('aria-label', full);   // the page has room for the whole text, the tip shows it in parts
   $('phSay').textContent = said || (ok ? `تمّ. دفعت ${n - bdNow.m} ذهب` : ''); $('phSay').className = ok ? 'ok' : ''; phShop(); if (ok && !calm) $('phL2').querySelector(`[data-buy=${k}]`)?.classList.add('done'); return ok;
 }
 $('phG').onclick = phEnter; $('phX').onclick = phShut;

@@ -18,7 +18,7 @@
   const ready = k => k === 'her' ? S().her ? fresh(S().her) : S().herT >= 1 : !!G.pnF[k] && (G.pnF[k].o ? fresh(G.pnF[k].o) : G.pnF[k].T >= 1);
   const grab = k => { k === 'her' ? G.scout() : G.pnTake(k); return held(); };
   /* ---------- spending ---------- */
-  const PLAN = {shop: 6, gun: 5, wall: 4, mortar: 4, rocket: 4, cannon: 4, laser: 3, long: 5, dome: 4, d0: 5, d1: 5, d2: 2, d3: 2, d4: 4, d5: 3, d6: 4, d7: 3, her: 4, reaper: 5, tb2: 3, her2: 5, reaper2: 7, tb22: 4};
+  const PLAN = {shop: 6, gun: 5, wall: 4, mortar: 4, rocket: 4, jam: 3, cannon: 4, laser: 3, long: 5, dome: 4, d0: 5, d1: 5, d2: 2, d3: 2, d4: 4, d5: 3, d6: 4, d7: 3, her: 4, reaper: 5, tb2: 3, her2: 5, reaper2: 7, tb22: 4};
   const offers = () => Object.keys(PLAN).map(k => { const base = k in G.BDI, q = base ? G.bdHas(k) && G.bdItem(k) : G.shItem(k); return q && q.price > 0 && q.act !== 'full' && q.act !== 'fine' && G.bd.now.m >= q.price ? {k, base, p: q.price, v: PLAN[k] / q.price} : null; }).filter(Boolean);
   const buy = f => { const q = offers().sort(f)[0]; if (!q || !(q.base ? G.bdBuy(q.k) : G.shBuy(q.k))) return false; spent += q.p; return true; };
 

@@ -163,7 +163,7 @@ const guCards = () => [...$('bot').querySelectorAll('[data-gu]')];
 plug('cards', k => k === 'guns' ? guList.map((q, i) => card(`data-gu="${i}"`, q.t.n, q.t.c, `<span class="km">${q.t.km}</span>`)).join('') : '');
 plug('cardsReady', () => guCards().forEach(b => { const q = guList[+b.dataset.gu], c = b.querySelector('canvas').getContext('2d'); c.setTransform(26, 0, 0, -26, 86, 74); guDraw(c, q.t, Math.min(q.t.rest, .95), 0); }));
 plug('hud', () => {
-  guCards().forEach(b => { const i = +b.dataset.gu, q = guList[i], on = i === guArmed; b.className = 'card gu' + (on ? ' arm' : '') + (q.n < 1 || plOff(q.t.k) ? ' no' : ''); b.setAttribute('aria-pressed', on); b.querySelector('em').textContent = Math.floor(q.n + 1e-6); b.lastElementChild.style.width = (q.n >= guCount(q.t) ? 0 : q.n % 1 * 100) + '%'; });
+  guCards().forEach(b => { const i = +b.dataset.gu, q = guList[i], on = i === guArmed; if (!q) return; b.className = 'card gu' + (on ? ' arm' : '') + (q.n < 1 || plOff(q.t.k) ? ' no' : ''); b.setAttribute('aria-pressed', on); b.querySelector('em').textContent = Math.floor(q.n + 1e-6); b.lastElementChild.style.width = (q.n >= guCount(q.t) ? 0 : q.n % 1 * 100) + '%'; });
   $('bot').querySelector('[data-tab="guns"]')?.classList.toggle('hot', guFresh);   // a dot until the player has looked at the new gun
 });
 plug('tab', k => { if (k === 'guns') guFresh = false; else { guArmed = -1; guTap = null; } });

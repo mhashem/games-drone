@@ -1,14 +1,14 @@
 """Arranging the base (place.js): where the guns and the wall stand, the limits, guns in front of the wall, the page and its touches."""
 HELP = '''()=>{const G=T.G;
  // plF: a quiet stage with this base; own = places the player chose before
- window.plF=(L,q={},own={},d=1)=>{G.plShut();G.maxL=40;G.plOwn={...own};T.field(L,d);T.bare();Object.assign(G.bd.now,{wall:0,gun:0,shop:0,art:0,dome:0,m:0},q);G.bdApply();G.bdHp=G.bd.max;G.plFit(true);G.cards();T.run(1);return G};
+ window.plF=(L,q={},own={},d=1)=>{G.plShut();G.maxL=40;G.plOwn={...own};T.field(L,d);T.bare();Object.assign(G.bd.now,{...G.bdZero(),g:1},q);G.bdApply();T.arms();G.bdHp=G.bd.max;G.plFit(true);G.cards();T.run(1);return G};
  window.plXs=()=>Object.fromEntries(G.plHas().map(p=>[p.k,G.bdAt(p.k)]));
  // nothing on top of something else, nothing on the base, the workshop or beyond the limit
  window.plBad=()=>{const out=[],l=G.plHas().map(p=>[p.k,G.plBox(p.k,G.bdAt(p.k)),p,G.bdAt(p.k)]).filter(q=>q[1]);for(const a of l){if(a[3]!==a[2].x&&(a[1][0]<7.19||a[1][1]>Math.min(30,G.WORLD/4)+.01))out.push('limit '+a[0]);for(const r of G.plKeep())if(a[1][0]<r[1]-.02&&r[0]<a[1][1]-.02)out.push(a[0]+' on the workshop');for(const b of l)if(a!==b&&a[1][0]<b[1][1]-.02&&b[1][0]<a[1][1]-.02)out.push(a[0]+' on '+b[0])}return out};
  window.plXY=(x,y)=>{const q=G.scale;return [(x-G.s.cam)*q.s,innerHeight-(q.band+y)*q.s]};
  window.plNoGuns=(...keep)=>{for(const k in G.guns)if(!keep.includes(k))delete G.guns[k]};
  window.plSaved=()=>JSON.parse(localStorage.getItem('drone-swarm')).pl}'''
-ALL = "{wall:3,gun:3,shop:3,art:3,dome:3}"
+ALL = "{wall:3,gun:3,shop:3,mortar:3,cannon:3,long:3,dome:3}"   # the artillery is bought since arms.js; the launcher and the laser are in feature_arms.py
 HOME = dict(gun=8.6, gun2=12.4, ciws=6.6, sam=2, mortar=5.95, cannon=3.35, long=.35, wall=19)
 
 async def test(pg, page, E, ok):
@@ -36,7 +36,7 @@ async def test(pg, page, E, ok):
     r = await E('''()=>[[],{gun:25}].map(own=>{const G=plF(12,{},own);plNoGuns('gun');const e=T.foe('rifle',38,{sp:0,hp:1e6,cd:1e9});G.HOOK;let h=e.hp;T.run(60*20,()=>{e.cd=1e9;e.seen=1e9});return e.hp<h})'''); ok('the machine gun put forward hits what it could not reach', r == [False, True], r)
     r = await E('''()=>{const G=plF(12,{},{gun:26});plNoGuns('gun');const e=T.foe('rifle',12,{sp:0,stop:12,hp:1e6,cd:1e9});const h=e.hp;T.run(60*20,()=>{e.cd=1e9});return e.hp<h}'''); ok('and it turns round for one that got past it', r, r)
     r = await E('''()=>[{},{ciws:27}].map(own=>{const G=plF(12,{},own);plNoGuns('ciws');const e=T.foe('fpv',40,{y:3,alt:3,sp:0,hp:1e6});T.run(60*15,()=>{e.x=40;e.y=3;e.vx=e.vy=0});return e.hp<1e6})'''); ok('the anti-drone gun too', r == [False, True], r)
-    r = await E('''()=>{const G=plF(31,{},{mortar:25,cannon:21,long:28}),t=G.guTYPES,a=t.map(q=>[G.guMin(q),G.guMax(q)]);G.scout(80);G.s.her.x=80;G.s.her.y=12.9;T.run(2);const b=[G.guFire(0,78),G.guFire(0,34)];return [a.map(q=>q.map(v=>+v.toFixed(2))),b,G.guShells()[0].x>24]}'''); ok('least and greatest range of the artillery move along, and the shell leaves from there', r == [[[37.05, 79.05], [47.65, 147.65], [72.65, 202]], ['fire', 'near'], True], r)
+    r = await E('''()=>{const G=plF(31,{},{mortar:25,cannon:21,long:28}),t=G.guTYPES.slice(0,3),a=t.map(q=>[G.guMin(q),G.guMax(q)]);G.scout(80);G.s.her.x=80;G.s.her.y=12.9;T.run(2);const b=[G.guFire(0,78),G.guFire(0,34)];return [a.map(q=>q.map(v=>+v.toFixed(2))),b,G.guShells()[0].x>24]}'''); ok('least and greatest range of the artillery move along, and the shell leaves from there', r == [[[37.05, 79.05], [47.65, 147.65], [72.65, 202]], ['fire', 'near'], True], r)
 
     print(' The wall')
     r = await E('''()=>['rifle','shield','jeep','tank','boss','heavy','light','aa'].map(k=>[24.5,26.5].map(x=>{const G=plF(21,{wall:3},{wall:x});plNoGuns();G.plFit(true);const e=T.foe(k,45,{hp:1e9});let min=99;T.run(60*70,()=>{if(G.bd.up)min=Math.min(min,e.x-(e.veh?e.w/2:0))});return [k,G.bdAt('wall'),+min.toFixed(1),+(G.bd.max-G.bd.hp).toFixed(0)]}))'''); ok('ground enemies stop at the wall in its new place and must break it', all(q[2] > q[1] + .8 and (q[3] > 0 or q[0] == 'aa') for v in r for q in v), r)
