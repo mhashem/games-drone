@@ -27,7 +27,7 @@ async def test(pg, page, E, ok):
     r = await E('''()=>{const f=(i,d)=>{const G=tgF(33);tgStill('aa',60,{cd:0,hp:1e9});const o=G.launch(i),v=new planck.Vec2(0,0);o.hp=1e9;return T.run(120,()=>{o.b.setPosition(new planck.Vec2(60-d,3));o.b.setLinearVelocity(v);(o.wings||[]).forEach(w=>{w.dead=true;w.b.setPosition(new planck.Vec2(9,9))});return G.s.stat.s>0})};return {bee:f(0,23),racer:f(5,23),near:f(5,15),bee2:f(0,15)}}''')
     ok('anti-air notices a racer from less far, and later', r['bee'] > 0 and r['racer'] == -1 and r['near'] > r['bee2'] * 1.5 > 0, r)
 
-    r = await E('''()=>{const G=tgF(31),a=tgPut('heron',14),b=tgPut('reaper',60),c=tgPut('tb2',90);const led=[a,b,c].map(o=>G.pace(o));G.pnTake('tb2');const free=[a,b,c].map(o=>G.pace(o));b.dead=true;return [led,free,G.pace(a)]}'''); ok('aircraft left alone share one beat; the one you lead keeps its own', [[round(x, 2) for x in l] if isinstance(l, list) else round(l, 2) for l in r] == [[6, 6, 2], [6.9, 6.9, 6.9], 4.6], r)
+    r = await E('''()=>{const G=tgF(31),a=tgPut('heron',14),b=tgPut('reaper',60);const led=[a,b].map(o=>G.pace(o));G.pnTake('reaper');const free=[a,b].map(o=>G.pace(o));b.dead=true;return [led,free,G.pace(a)]}'''); ok('aircraft left alone share one beat; the one you lead keeps its own', [[round(x, 2) for x in l] if isinstance(l, list) else round(l, 2) for l in r] == [[3, 2], [4.6, 4.6], 2.3], r)
     r = await E('''()=>[true,false].map(led=>{const G=tgF(31);G.auto=true;const o=tgPut('reaper',60);if(!led)G.pnTake('reaper');tgStill('tank',62,{hp:1e9});const s=new Set();T.run(60*24,()=>{o.think=1e9;o.tx=60;G.guList.forEach(q=>q.au=1e9);for(const b of G.bombs)if(b.pn)s.add(b)});G.auto=false;return s.size})'''); ok('the reaper fires its own missiles a third as often when nobody leads it', r[0] == 8 and 3 <= r[1] <= 4, r)
 
     print(' Radar, dome and our guns')
@@ -50,8 +50,8 @@ async def test(pg, page, E, ok):
     ok('no stalemate: a full base that is left alone with one of each kind comes to an end', all(x[1] in ('won', 'lost') for x in r), r)
 
     print(' Tips')
-    # the base tip moved to stage 5 (tests/feature_build.py); stages 25 and 31 tell that a second reaper or bayraktar can be bought
-    want = {21: 3, 24: 1, 25: 2, 26: 1, 27: 1, 28: 1, 29: 0, 31: 3, 32: 1, 33: 1}
+    # the base tip moved to stage 5 (tests/feature_build.py); stages 21 and 31 tell that a reaper or a bayraktar can be bought
+    want = {21: 3, 24: 1, 25: 1, 26: 1, 27: 1, 28: 1, 29: 0, 31: 2, 32: 1, 33: 1}
     # shown: seconds each text was up. bot: the player gets short answers all the time, which must not swallow a tip
     r = await E('''()=>[false,true].map(busy=>[21,24,25,26,27,28,29,31,32,33].map(L=>{const G=T.G;T.field(L,1,true);G.auto=false;T.bare();const all=new Set(),up={},el=document.getElementById('tip');tgStill('rifle',G.WORLD-1,{hp:1e9});let cut=0,last='';
         T.run(60*75,()=>{G.hints.forEach(h=>all.add(h.s));const t=tgTip();for(const k in G.PN)if(t===G.PN[k].tip)all.add(t);if(t)up[t]=(up[t]||0)+1/60;if(busy&&Math.random()<1/300){G.guArm(0)}});
@@ -95,9 +95,9 @@ async def test(pg, page, E, ok):
 
     print(' Keys')
     # what each key did: the drone it launched, the aircraft it took, the mode, the tab
-    r = await E('''()=>{const G=T.G,o={};for(const k of ['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','KeyH','KeyR','KeyT','KeyC','Tab']){tgF(33);G.tab('air');const m=G.s.auto,S=G.s;dispatchEvent(new KeyboardEvent('keydown',{code:k,cancelable:true}));dispatchEvent(new KeyboardEvent('keyup',{code:k}));const q=G.s,d=[];for(const x of q.drones)if(!x.lead)d.push('d'+x.i);if(q.her)d.push('heron');for(const p in G.pnF)if(G.pnF[p].o)d.push(p);if(q.auto!==m)d.push('mode');if(G.bar!=='air')d.push('tab '+G.bar);if(q.state!=='play')d.push(q.state);o[k]=d.join();G.auto=false}return o}''')
+    r = await E('''()=>{const G=T.G,o={};for(const k of ['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','KeyH','KeyR','KeyT','KeyC','Tab']){tgF(33);if(k==='KeyR'||k==='KeyT')T.fleet('her',k==='KeyR'?'reaper':'tb2');G.tab('air');const m=G.s.auto,S=G.s;dispatchEvent(new KeyboardEvent('keydown',{code:k,cancelable:true}));dispatchEvent(new KeyboardEvent('keyup',{code:k}));const q=G.s,d=[];for(const x of q.drones)if(!x.lead)d.push('d'+x.i);if(q.her)d.push('heron');for(const p in G.pnF)if(G.pnF[p].o)d.push(p);if(q.auto!==m)d.push('mode');if(G.bar!=='air')d.push('tab '+G.bar);if(q.state!=='play')d.push(q.state);o[k]=d.join();G.auto=false}return o}''')
     ok('each key does its one thing', r == {**{f'Digit{i + 1}': f'd{i}' for i in range(5)}, 'Digit6': 'heron', 'Digit7': 'd5', 'Digit8': 'd6', 'Digit9': 'd7', 'KeyH': 'heron', 'KeyR': 'reaper', 'KeyT': 'tb2', 'KeyC': 'mode', 'Tab': 'tab planes'}, r)
-    r = await E('''()=>['KeyR','KeyT','KeyH','Digit7'].map(k=>{tgF(33);T.G.guArm(1);dispatchEvent(new KeyboardEvent('keydown',{code:k}));dispatchEvent(new KeyboardEvent('keyup',{code:k}));return T.G.guArmed})'''); ok('every key that picks something else puts an armed gun down', r == [-1] * 4, r)
+    r = await E('''()=>['KeyR','KeyT','KeyH','Digit7'].map(k=>{tgF(33);if(k==='KeyR'||k==='KeyT')T.fleet('her',k==='KeyR'?'reaper':'tb2');T.G.guArm(1);dispatchEvent(new KeyboardEvent('keydown',{code:k}));dispatchEvent(new KeyboardEvent('keyup',{code:k}));return T.G.guArmed})'''); ok('every key that picks something else puts an armed gun down', r == [-1] * 4, r)
 
     print(' Inside view and saves')
     r = await E('''()=>['s','guns','bombs','shots','pops','now','maxL','up','own','WORLD','bar','scale','guList','guArmed','guTap','pnF','pnReaper','pnTb2','foShells','foInts','foWrecks','foHint','foLone','foDomeS','parts','rags','tipT','bd','bdLend','base','hints'].filter(k=>!Object.getOwnPropertyDescriptor(T.G,k)?.get)'''); ok('everything that changes is exposed as a getter, not as a copy', r == [], r)

@@ -16,7 +16,7 @@ BOOST.lv = i => shNow.d[i] || 0; BOOST.air = k => shNow.a[SHA.indexOf(k)] || 0;
 /* the second one of a kind has a key of its own; planes.js handles it by the same rules as the first; the heron's numbers are its own from game.js.
    «هيرون 2» only while both are of the same kind: alone in the fleet it is just «هيرون» */
 for (const [k, of, name, label, key, col] of [['her2', 'her', 'هيرون 2', 'الهيرون التاني', 'KeyJ', '#a5f3d3'], ['reaper2', 'reaper', 'ريبر 2', 'الريبر التاني', 'KeyF', '#c4dfff'], ['tb22', 'tb2', 'بيرقدار 2', 'البيرقدار التاني', 'KeyG', '#dcf9ae']]) {
-  const d = PN[of] || {lv: 1, alt: HY, vmax: 15, see: 19, hp: 1, home: POST, wait: 20, ms: MSL.n, hv: 0, cd: MSL.cd, k: 1, use: '', tip: ''}, two = () => flHas(of);
+  const d = PN[of] || {lv: 1, alt: HY, vmax: 15, see: 19, hp: 1, home: POST, wait: 20, ms: MSL.n, hv: 0, cd: MSL.cd, k: 1, use: ''}, two = () => flHas(of);
   PN[k] = {...d, kind: of, key, get n() { return two() ? name : SHN[of]; }, get label() { return two() ? label : SHL[of]; }, get col() { return two() ? col : SHC[of]; }};
 }
 PNK.splice(0, PNK.length, 'her2', 'reaper', 'reaper2', 'tb2', 'tb22');
