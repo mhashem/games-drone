@@ -132,9 +132,10 @@ plug('step', dt => {
   for (const b of [...foBooms]) if ((b.t -= dt) <= 0) { foBooms.splice(foBooms.indexOf(b), 1); blast(b.x, 1.2, b.r, 45); }
   for (const w of foWrecks) { w.t -= dt; if (w.t > 6 && R() < dt * 5) P('smoke', w.x + rr(-1, 1), 1.2, rr(-.2, .2), 1.4, rr(1, 1.8), .5); } foWrecks = foWrecks.filter(w => w.t > 0);
   // no stage may stall: guns that are left alone come to where the base sees them, sooner if nobody found them
-  if (ens.length && !queue.length && ens.every(e => e.arty || e.kind === 'aa')) {
-    foLone += dt * (ens.some(seen) ? 1 : 2);
-    if (foLone > 50 && ens.some(e => !e.go)) { for (const e of ens) if (!e.go) { e.go = 1; e.sal = 0; e.gx = foEye() - rr(0, 2.5); } tip('اللي ضلّوا عم يقرّبوا عالقاعدة', 4); }
+  const out = ens.filter(e => !e.eb);
+  if (out.length && !queue.length && out.every(e => e.arty || e.kind === 'aa')) {
+    foLone += dt * (out.some(seen) ? 1 : 2);
+    if (foLone > 50 && out.some(e => !e.go)) { for (const e of out) if (!e.go) { e.go = 1; e.sal = 0; e.gx = foEye() - rr(0, 2.5); } tip('اللي ضلّوا عم يقرّبوا عالقاعدة', 4); }
   } else foLone = 0;
 });
 

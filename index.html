@@ -79,6 +79,7 @@ h1,h2{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;line-height:1.05;ma
     <div class="chip" id="base"><span>القاعدة <bdi id="hpn">100</bdi></span><i><b id="hpb"></b></i></div>
     <div class="chip" id="lv">مرحلة 1</div>
     <canvas id="map" role="img" aria-label="الخريطة الصغيرة"></canvas>
+    <div class="chip" id="ebase" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M4 20V8h3v3h3V8h4v3h3V8h3v12zM10 20v-5h4v5"/><path class="s" d="M12 3l8 3v6q0 6-8 9-8-3-8-9V6z"/></svg><span>قاعدتهم <bdi id="ehpn">100</bdi></span><i><b id="ehpb"></b></i></div>
     <div class="chip" id="sc">0</div>
     <div class="chip" id="bdGold" hidden aria-label="ذهب"><svg class="bdc" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9"/><circle cx="10" cy="10" r="5.500"/></svg><bdi>0</bdi></div>
     <button id="phG" aria-label="المتجر"><u></u></button>
@@ -245,6 +246,20 @@ h1,h2{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;line-height:1.05;ma
 @media(max-height:480px) and (min-width:561px) and (max-width:640px){#phO h2{display:none}}
 #phO[hidden]{display:none}
 </style>
+<style>
+/* ebase.js: the health of the enemy base, across the map from ours. .hold = the squads still protect it, .hot = nothing else is left. #top.vs = there is one */
+#ebase{flex:0 1 190px;position:relative}#ebase i{display:block;height:8px;border-radius:4px;background:#ffffff2e;overflow:hidden;margin-top:3px}#ebase b{display:block;height:100%;background:#ff5a4a;width:100%}#ebase span{font-size:13px;display:block;line-height:1.2}
+#ebase svg{position:absolute;top:6px;inset-inline-end:10px;width:15px;height:15px;fill:none;stroke:#ff8a7a;stroke-width:2.400;stroke-linejoin:round}#ebase .s{display:none}#ebase.hold .f{display:none}#ebase.hold .s{display:block}#ebase.hold svg{stroke:#c9b6ff}#ebase.hold b{background:#b58cff}
+#ebase.hot{box-shadow:inset 0 0 0 2px #ff5a4a}
+@media(max-width:900px){#top.vs{gap:7px}#top.vs #base,#top.vs #ebase{flex:0 0 auto;padding-inline:10px}#top.vs #map{min-width:90px}#ebase svg{display:none}}
+@media(max-width:700px){#top.vs #sc{display:none}}
+#hud.ph #ebase{display:flex;align-items:center;gap:6px;flex:0 0 auto;height:32px;padding:0 9px;border-radius:16px}#hud.ph #ebase[hidden]{display:none}
+#hud.ph #ebase svg{position:static;display:block;width:17px;height:17px;flex:none;stroke-width:2}#hud.ph #ebase i{width:clamp(38px,13vw,110px);height:7px;margin:0}#hud.ph #ebase span{font-size:0;order:2}#hud.ph #ebase bdi{display:block;min-width:24px;font-size:14px;line-height:1.2;text-align:center;font-variant-numeric:tabular-nums}
+#hud.ph.land .vs #base i,#hud.ph.land .vs #ebase i{width:clamp(38px,9vw,84px)}#hud.ph.land .vs #map{margin-inline:0;max-width:340px}#hud.ph.land .vs #ebase{margin-inline-end:auto}
+/* upright: icon and number, the bar along the bottom of the chip */
+#hud.ph.port .vs{gap:6px}#hud.ph.port .vs #base,#hud.ph.port .vs #ebase{position:relative;gap:3px;padding:0 8px 5px;border-radius:12px;height:34px}#hud.ph.port .vs #base i,#hud.ph.port .vs #ebase i{position:absolute;left:7px;right:7px;bottom:4px;width:auto;height:5px}
+#hud.ph.port .vs .phi,#hud.ph.port .vs #ebase svg{width:15px;height:15px}
+</style>
 <div class="ov" id="stg" hidden><div>
   <div class="row"><h2>المراحل</h2><div class="df" role="group" aria-label="الصعوبة"></div><button class="alt" id="new">لعبة جديدة</button><button class="alt" id="back">رجوع</button></div>
   <div id="grid"></div>
@@ -268,6 +283,7 @@ h1,h2{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;line-height:1.05;ma
 <script src="landing.js"></script>
 <script src="shop.js"></script>
 <script src="build.js"></script>
+<script src="ebase.js"></script>
 <script src="smart.js"></script>
 <script src="phone.js"></script>
 <script src="main.js"></script>

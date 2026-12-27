@@ -74,7 +74,7 @@ function guArm(i) {
 
 /* ---------- automatic: the command of the aircraft calls the guns ---------- */
 function guRank(e) {                                             // 0 = not worth a shell alone
-  if (e.arty) return 500; if (e.kind === 'boss') return 400;
+  if (e.arty) return 500; if (e.kind === 'boss') return 400; if (e.eb) return ebLast ? 90 : 0;
   if (e.aa || /^(aa|flak)/.test(e.kind)) return 200; return e.veh && e.kind !== 'jeep' ? 300 : 0;
 }
 function guCrowd(e, r) { return e.veh || e.air || e.st === 'hide' ? 0 : ens.filter(q => !q.veh && !q.air && q.st !== 'hide' && Math.abs(q.x - e.x) < r && Math.abs(q.y - e.y) < 2).length; }
@@ -83,7 +83,7 @@ function guPick(i) {
   for (const e of ens) {
     if (e.air || e.dead || !seen(e) || !(spotted(e.x) || e.rev > now && guHeld()) || (own !== null && Math.abs(e.x - own) < 14)) continue;
     let v = guRank(e); if (!v) { const n = guCrowd(e, t.rad * .8); if (n > 4 && !guShells().some(b => Math.abs(b.ax - guLead(e, b.T - 99 + b.t)) < t.rad)) v = 100 + n; } if (!v) continue;
-    v += (1 - e.x / WORLD) * 5; if (v <= bv || (v >= 200 && coming(e) >= e.hp)) continue;
+    v += (1 - e.x / WORLD) * 5; if (v <= bv || ((v >= 200 || e.eb) && coming(e) >= e.hp)) continue;
     const p = guPlan(q, e.x, e.y + .3, e); if (p.shut || p.ax > guMax(t) || p.ax < t.min || (own !== null && Math.abs(p.ax - own) < 14)) continue;
     best = e; bv = v;
   }
