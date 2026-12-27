@@ -5,7 +5,7 @@ async def test(pg, page, E, ok):
     HELP = '''()=>{const G=T.G;
       G.own=Object.fromEntries(Object.keys(G.own).map(k=>[k,0]));   // earlier checks may have won a random upgrade
       window.pnField=(L,auto=false,d=1)=>{T.field(L,d,auto);G.auto=auto;G.wing=false;T.bare();for(const q in G.guns)delete G.guns[q];G.guList.forEach(q=>q.au=1e9)};   // the base artillery keeps quiet too
-      window.pnPut=(k,x)=>{G.pnTake(k,x);const o=G.pnF[k].o;o.x=x;o.y=o.alt;o.vx=0;return o};
+      window.pnPut=(k,x)=>{T.need(k);G.pnTake(k,x);const o=G.pnF[k].o;o.x=x;o.y=o.alt;o.vx=0;return o};
       window.pnAt=(k,x=60,o={})=>{pnField(o.L||(k==='tb2'?31:21),o.auto??true,o.d??1);const p=pnPut(k,x);if(!o.think)p.think=1e9;return p};
       window.pnStill=(k,x,o={})=>T.foe(k,x,{sp:0,cd:1e9,bold:1,...o});
       window.pnMine=e=>G.bombs.filter(b=>b.pn&&(!e||b.e===e));

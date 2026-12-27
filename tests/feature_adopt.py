@@ -2,7 +2,7 @@
 PRE = '''()=>{const G=T.G;window.ad={
   // an empty field in automatic mode, heron parked at x (null = none), no houses, no base guns. o.held: the player holds the heron; o.wait: it gives no orders
   go(L=1,x=20,o={}){T.field(L,1,false);T.bare();for(const q in G.guns)delete G.guns[q];G.auto=o.auto??true;Object.assign(G.ptr,{down:false,mode:''});if(x===null)return null;G.scout(x);const h=G.s.her;Object.assign(h,{x,y:12.9,vx:0,tx:x});if(!o.held)G.scout(),h.tx=x;if(o.wait)h.think=1e9;return h},
-  plane(k,x,wait){G.pnTake(k,x);const o=G.pnF[k].o;Object.assign(o,{x,tx:x,y:o.alt,vx:0});G.pnTake(k);o.tx=x;if(wait)o.think=1e9;o.ms=o.hv=0;o.mcd=1e9;return o},
+  plane(k,x,wait){T.need(k);G.pnTake(k,x);const o=G.pnF[k].o;Object.assign(o,{x,tx:x,y:o.alt,vx:0});G.pnTake(k);o.tx=x;if(wait)o.think=1e9;o.ms=o.hv=0;o.mcd=1e9;return o},
   still(k,x,o={}){return T.foe(k,x,{sp:0,cd:1e9,...o})},
   put(d,x,y=9){d.b.setPosition(new planck.Vec2(x,y));d.b.setLinearVelocity(new planck.Vec2(0,0));d.rcP=d.rcOld=null;d.tx=x;d.ty=y},
   fly(i,x,y){const d=G.launch(i);ad.put(d,x,y);return d},

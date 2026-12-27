@@ -87,7 +87,7 @@ plug('step', () => {
 });
 const shBoss = d => lead(d.lead || d);                           // whose drone it is; a wing of a trio belongs to the aircraft of its leader
 const shFair = (d, e) => !d.cmd || !ask('taken', e, shBoss(d), true);   // may this drone take e by itself when its target died?
-const shBusy = (e, h) => drones.some(d => !d.dead && d.lock?.e === e && d.cmd && shBoss(d) !== h && !shBoss(d)?.dead) || bombs.some(b => b.pn && b.e === e && b.pn !== h.pn);
+const shBusy = (e, h) => drones.some(d => !d.dead && d.lock?.e === e && d.cmd && shBoss(d) !== h && !shBoss(d)?.dead) || bombs.some(b => b.pn && b.e === e && b.pn !== h?.pn);
 function shNext(m) {                                             // what the master goes for next; worked out once a tick
   if (shTop.t === now && shTop.m === m) return shTop.e; const [a, b] = span(m);
   const q = evRank(ens.filter(e => NAME[e.kind] && !e.dead && seen(e) && e.x > a && e.x < b), guard(m)).find(({e}) => coming(e) < e.hp && !shBusy(e, m) && suits(e).some(i => level >= DR[i].lv && charge[i] >= 1));

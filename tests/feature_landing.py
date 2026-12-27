@@ -3,7 +3,8 @@ PRE = '''()=>{const G=T.G;window.ld={
   // an empty field without houses, base guns or other aircraft. kinds: aircraft in the air at their height over x, nobody leads them. wing on: they decide by themselves
   go(L,kinds=['her'],o={}){T.field(L,1,o.auto??true);G.wing=false;T.bare();for(const q in G.guns)delete G.guns[q];Object.assign(G.ptr??{},{});G.ldTold=true;ld.far('rifle',G.WORLD+2);   // somebody far away who never comes: without him the next squad would be called in
     const a=kinds.map(k=>ld.air(k,o.x??14));for(const k in G.pnF)if(!kinds.includes(k))delete G.pnF[k];G.wing=o.wing??true;G.hints=[];document.getElementById('tip').hidden=true;return a.length>1?a:a[0]},
-  air(k,x){if(k==='her')G.scout(x);else G.pnTake(k,x);const o=k==='her'?G.s.her:G.pnF[k].o;Object.assign(o,{x,tx:x,y:G.evAlt(o),vx:0,vy:0,think:1e9,mcd:1e9});G.take(null);return o},
+  // the game has two aircraft at most. A third one here, outside the fleet, fills the strip, so that waiting for a place stays checked
+  air(k,x){if(k==='tb2'&&G.flIds().length>1&&G.s.her)G.pnF.tb2={o:null,T:1,w:0},G.pnTakeOff('tb2',x);else T.need(k);if(k==='her')G.scout(x);else G.pnTake(k,x);const o=k==='her'?G.s.her:G.pnF[k].o;Object.assign(o,{x,tx:x,y:G.evAlt(o),vx:0,vy:0,think:1e9,mcd:1e9});G.take(null);return o},
   hurt(o,q=.3){o.hp=o.max*q},
   spend(o){o.hp=1;o.fl=0;if(o.msl!==undefined)o.msl=0;else{o.ms=0;o.hv=0}},
   am(o){return o.msl??o.ms},
@@ -44,7 +45,7 @@ async def test(pg, page, E, ok):
     r = await E("()=>[['her',1],['reaper',21],['tb2',31]].map(([k,L])=>{const o=ld.go(L,[k]);ld.hurt(o,.2);k==='her'?T.G.scout():T.G.pnTake(k);const led=T.G.s.act===o;T.run(600);const a=!!o.ld;k==='her'?T.G.scout():T.G.pnTake(k);T.run(120);return [led,a,!!o.ld]})"); ok('never while the player leads it; it does as soon as it is let go', r == [[True, False, True]] * 3, r)
     r = await E("()=>{const o=ld.go(8,['her'],{auto:false});ld.hurt(o,.2);return ld.to(o,'down')>0}"); ok('in manual mode it still looks after itself', r)
     r = await E("()=>{const o=ld.go(8);ld.hurt(o,.9);ld.to(o,'up');o.hp=o.max*.9;let n=0;T.run(1500,()=>{n++;return o.ld&&o.ld.m!=='up'});return n/60}"); ok('not again at once: 10 s in the air before the next landing in a lull', 9.5 < r < 11.5, r)
-    r = await E("()=>[1,21,40].map(L=>{const G=T.G;T.field(L,1,true);T.run(60*8);const a=G.flyers();return [a.length,a.every(o=>!o.ld)]})"); ok('a fresh stage: nobody lands, all are full', r == [[1, True], [2, True], [3, True]], r)
+    r = await E("()=>[1,21,40].map(L=>{const G=T.G;T.field(L,1,true);if(L>5)T.fleet(...(L<31?['her','reaper']:['reaper','tb2']));T.run(60*8);const a=G.flyers();return [a.length,a.every(o=>!o.ld)]})"); ok('a fresh stage: nobody lands, all are full', r == [[1, True], [2, True], [2, True]], r)
 
     print(' Enemies come')
     r = await E('''()=>['wait','in','roll','down'].map(m=>{const G=T.G,o=ld.go(8);ld.spend(o);if(m==='wait'){G.ldAsk(o);o.ld.m='wait'}else ld.to(o,m);if(m==='down')T.run(120);const a=ld.am(o),e=ld.far('rifle',34);T.run(3);const s=o.ld?.m??'fly';const n=T.run(900,()=>!o.ld);return [m,s,a,n>=0,o.y>11,ld.full(o)]})''')

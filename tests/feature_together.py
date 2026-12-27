@@ -2,7 +2,7 @@
 HELP = '''()=>{const G=T.G;
  // tgF: stage L, no houses, no turrets, nobody shoots or orders by itself; the base parts in q are built
  window.tgF=(L,q={},keep=[],d=1)=>{T.field(L,d);T.bare();for(const k in G.guns)if(!keep.includes(k))delete G.guns[k];Object.assign(G.bd.now,q);G.bdHp=G.bd.max;if('dome' in q||'art' in q||'shop' in q){const g=G.guns;G.bdApply();if(!keep.includes('gun2'))delete g.gun2}G.guList.forEach(q=>q.au=1e9);return G};
- window.tgPut=(k,x)=>{if(k==='heron')G.scout(x);else G.pnTake(k,x);const o=k==='heron'?G.s.her:G.pnF[k].o;o.x=o.tx=x;o.y=o.alt||12.9;o.vx=0;o.think=1e9;return o};
+ window.tgPut=(k,x)=>{T.need(k==='heron'?'her':k);if(k==='heron')G.scout(x);else G.pnTake(k,x);const o=k==='heron'?G.s.her:G.pnF[k].o;o.x=o.tx=x;o.y=o.alt||12.9;o.vx=0;o.think=1e9;return o};
  window.tgStill=(k,x,o={})=>T.foe(k,x,{sp:0,gx:x,cd:1e9,bold:1,...o});
  window.tgTip=()=>{const e=document.getElementById('tip');return e.hidden?'':e.textContent}}'''
 SIZES = [(360, 640, 1), (390, 780, 1), (667, 375, 1), (844, 390, 1), (1000, 560, 0)]
