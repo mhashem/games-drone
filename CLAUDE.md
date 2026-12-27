@@ -23,6 +23,8 @@
 - Stages 1 to 20: the enemy hits our drones about 30% of the time (`roll()`). Difficulty changes numbers and strength, never aim. From stage 21 soldiers keep 30%, and each vehicle or gun has its own accuracy and damage.
 - Controls stay simple: tap a target, or hold to steer. One finger is enough for everything.
 - The card «ذكي» (`smart.js`, `smOn`, key 0) is on by default: a tap sends the drone that suits the target best among those ready. An aircraft held in automatic picks by the same code (`smSend`); keep it one path. `sel` stays an index of `DR`, the last card taken by hand; never give it another meaning.
+- With «ذكي» and no aircraft, a drone whose target died waits in hand (`act`) for the next tap, but the view does not follow it: on a phone an enemy could shell the base out of sight.
+- The dialog at the end of a stage takes no tap for its first 0.4 s (`dlgAt`): it comes up under a finger that is still fighting.
 - A tap may slip 14 px and last 270 ms (`SM`). It counts where the finger came down, with the camera of that moment.
 - After a tap on an enemy the view stands still for 5 s (`smStay`). On a phone it lets go earlier (`smFree`): when the closest enemy leaves it on the base's side or walks behind the buttons, or when nobody is left in it. A view the player moved stays.
 - A tip on a phone comes in parts (`smLines`), and each must make sense alone. Write it as short sentences.

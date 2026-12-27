@@ -168,6 +168,8 @@ function settle(h) {                                             // blocks with 
     let n = 0; for (let c = 0; c < 4; c++) { const k = (o.k < 0 ? c : 6 - c) + ',' + (h.top - 1); n += h.g[k] ? 1 : h.hole?.[k] ? .5 : 0; }
     if (n < 2) loosen(o);
   }
+  const up = new Set(); for (const k in h.g) up.add(h.g[k].r >> 2);   // only drawn: the back wall of an upper floor goes with the last block of that floor, it does not hang in the air
+  h.back = h.back.filter(b => b.r < 4 || up.has(b.r >> 2));
   h.left = cells.filter(o => o.h === h && o.fixed).length / h.count;
 }
 const _hit = {f: 1, o: null};

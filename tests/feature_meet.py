@@ -32,6 +32,10 @@ async def test(pg, page, E, ok):
         let n=0;while(G.s.state==='play'&&n++<600)G.tick(1/60);out.push([w,...was,open,G.s.state,G.fleet.map(e=>e&&e.k),G.phOpen||G.plOpen])}return out}''')
     ok('while an aircraft lands, with the page of aircraft or of the base open, or just after a loss: the stage is won and the fleet is what was left', [x[4] for x in r] == ['won'] * 4 and [x[5] for x in r] == [['her', 'tb2']] * 3 + [[None, 'tb2']] and r[0][1] and r[3][2] and not any(x[6] for x in r) and r[1][3][2] == 'pause', r)
 
+    print(' A ruined house')
+    r = await F('''()=>{const G=T.G;G.maxL=40;T.field(12);const h=G.s.houses.find(h=>h.floors>1),up=()=>h.back.filter(b=>b.r>3).length,a=up();G.blast(h.x+4,14,.5,20);const b=up();for(const k in h.g)if(h.g[k].r>3){G.kill(h.g[k]);delete h.g[k]};G.blast(h.x+1,.6,1.2,200);T.run(5);return [a>0,b===a,up(),h.back.some(b=>b.r<4)]}''')
+    ok('no back wall hangs in the air where the floor round it is gone; a whole house keeps its own', r == [True, True, 0, True], r)
+
     print(' The end of a stage under a tapping finger')
     out = []
     for end in ('lost', 'won'):
