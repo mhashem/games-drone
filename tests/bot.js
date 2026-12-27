@@ -2,10 +2,11 @@
    ([stage, difficulty, who, longest game in s, keep]) => result. keep = play on with the save as it is (a campaign); otherwise the stage is
    played alone, with what a jump ahead lends. Each player takes one decision at a time, like a person with one finger:
      off       touches nothing: only the guard of the base plays
-     careless  every 3 s sends any drone that is ready at the closest enemy; twice a minute buys the cheapest thing on offer; leads nothing
-     lead      every 1.5 s steers one aircraft over the front; now and then buys the cheapest thing on offer
+     careless  every 3 s sends any drone that is ready at the closest enemy (with no aircraft: taps it with «ذكي»); twice a minute buys the cheapest thing on offer; leads nothing
+     lead      every 1.5 s steers one aircraft over the front, or without one taps the closest enemy; now and then buys the cheapest thing on offer
      good      every 1.3 s does the most useful thing: repairs, lands a hurt or empty aircraft, takes the one that is needed,
-               steers, taps the worst enemy, points the guns, spends gold with a plan */
+               steers, taps the worst enemy, points the guns, spends gold with a plan
+   All three buy a new aircraft for an empty place before anything else. */
 ([L, D, who, cap, keep]) => {
   const G = __game, EVERY = {off: 0, careless: 180, lead: 90, good: 80}[who]; G.wing = G.auto = true; G.even = false; G.diff = D;
   if (!keep) { G.HOOK.leave.forEach(f => f()); G.maxL = 1; G.bdLentL = 0;   // a new loan: without this a repeated stage goes on with what was bought in the game before
@@ -32,11 +33,13 @@
   const careless = () => {
     turn++; if (turn % 10 === 0 && (refill() || buy((a, b) => a.p - b.p))) return;
     const e = seen().filter(x => !S().drones.some(d => d.lock && d.lock.e === x)).sort((a, b) => a.x - b.x)[0]; if (!e) return;
+    if (!G.flIds().length) { G.smSend({e}); return; }           // nobody else sends drones: the card «ذكي», which is in hand from the start and which the first tip teaches
     const o = G.DR.map((d, i) => i).filter(i => S().charge[i] >= 1 && L >= G.DR[i].lv); if (o.length) G.launch(o[Math.random() * o.length | 0], {e});
   };
   const lead = () => {
     turn++; if (hole() !== undefined ? refill() : turn % 12 === 0 && buy((a, b) => a.p - b.p)) return;
-    let o = held(); if (!o) { for (const k of AIR) if (ready(k)) { grab(k); return; } return; }
+    let o = held(); if (!o) { for (const k of AIR) if (ready(k)) { grab(k); return; }
+      const e = seen().sort((a, b) => a.x - b.x).find(e => !G.smEnough(e)); if (e) G.smSend({e}); return; }   // no aircraft: one tap after the other on the closest enemy, «ذكي» picks the drone
     const v = ground(); o.tx = Math.max(6, Math.min(W - 8, v.length ? Math.min(...v.map(e => e.x)) + 4 : o.x + 12));
   };
   const worth = e => (e.arty ? 90 : e.kind === 'aa' ? 95 : e.kind === 'boss' ? 60 : e.veh ? 50 : e.air ? 30 : e.kind === 'rpg' ? 25 : 10) + (1 - e.x / W) * 40 + (e.x < 32 ? 60 : 0);

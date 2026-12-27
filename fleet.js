@@ -13,7 +13,7 @@ const FL = {price: {her: 250, reaper: 1200, tb2: 700}, was: {her: 600, reaper: 1
 /* was = what a second one cost in old saves, sell = first stage where one can be bought, free = first stage that gives a heron to an empty fleet, two = first stage of the second place, fly = seconds from the purchase to the take-off,
    guard = ms after a page opened during which a tap on it buys nothing: the second half of a double tap, back = share of the price that a sale returns */
 const FL_SAY = {her: 'أرخص وحدة، وحارس منيح للقاعدة', reaper: 'سريع وقوي، بيصيد المدرّعات لحالو', tb2: 'اللي تحت ليزرو بياكل ضربة أقوى بالتلت'};
-let flRun = null, flDirty = false, flPress = false, flPick = null, flAsk = null, flAt = 0;   // flPick = {i, shop}: the page of place i is open, shop = reached from the shop; flAsk = {i, k}: waiting for a yes
+let flLent = 0, flRun = null, flDirty = false, flPress = false, flPick = null, flAsk = null, flAt = 0;   // flPick = {i, shop}: the page of place i is open, shop = reached from the shop; flAsk = {i, k}: waiting for a yes
 const flKeys = k => k === 'her' ? ['her', 'her2'] : k === 'reaper' ? ['reaper', 'reaper2'] : ['tb2', 'tb22'];
 const flIds = () => shNow.f.filter(Boolean).map(e => e.id), flHas = id => shNow.f.some(e => e && e.id === id), flFirst = () => flHas('her') ? 'her' : flIds()[0];
 const flOpen = (i, L = level) => i < 1 || L >= FL.two, flName = id => id === 'her' ? SHN.her : PN[id].n, flLabel = id => id === 'her' ? SHL.her : PN[id].label;

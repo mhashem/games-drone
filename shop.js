@@ -28,7 +28,7 @@ function shFloor(q, L) {
 }
 HOOK.build = [L => {                                             // right after build.js, which decides whether this stage runs on a loan and with which purse
   shFx = {}; shTop = {t: -1, e: null}; shSaid = null;
-  if (!bdLent()) shNow = shOwn; else { if (shPurse !== bdNow) shNow = shCopy(shOwn); if (bdLend) { shFloor(shNow, L); if (shPurse !== bdNow) flLend(shNow, L); } else shNow = shZero(); }
+  if (!bdLent()) shNow = shOwn; else { if (shPurse !== bdNow) shNow = shCopy(shOwn); if (bdLend) { shFloor(shNow, L); if (shPurse !== bdNow || flLent !== L) flLend(shNow, L); flLent = L; } else shNow = shZero(); }
   shPurse = bdNow; flBegin(L);
   const bare = q => !q.d.some(Boolean) && !q.a.some(Boolean);
   if (L === 3 && bare(shNow)) hint(phone() ? 'جمّعت ذهب! كبوس عليه فوق لتقوّي الدرونز' : 'جمّعت ذهب! فيك تقوّي الدرونز من تبويب «تطوير»', 6, 12, () => bar !== 'up' && bare(shNow));
