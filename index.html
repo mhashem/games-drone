@@ -266,7 +266,7 @@ h1,h2{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;line-height:1.05;ma
 #hud.ph #plG{top:calc(86px + env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));font-size:14px}#hud.ph.land #plG{top:calc(46px + env(safe-area-inset-top));left:calc(72px + max(8px,env(safe-area-inset-left)))}
 .plcard{flex:0 1 84px;width:84px;height:74px;padding:0;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:#38203f;box-shadow:inset 0 0 0 1.500px #ffd16680,0 3px 0 #1a0d20;font-size:13.500px;line-height:1.1}.plcard:active{transform:translateY(3px)}
 #phL2 .plrow{min-height:62px;box-shadow:inset 0 0 0 1.500px #ffd16680}#phL2 .plrow svg{width:30px;height:30px;margin:0 31px}
-#plO{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}#plO[hidden]{display:none}
+#plO{display:flex;overflow:hidden;flex-direction:column;justify-content:space-between;pointer-events:none}#plO[hidden]{display:none}
 #plTop,#plLow{pointer-events:auto;background:#2a1633f2}
 #plTop{display:flex;align-items:center;gap:8px 10px;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left))}
 #plTop h2{font-size:27px;white-space:nowrap}#plM{flex:1 1 120px;min-width:60px;height:40px;border-radius:12px;background:#1a0d2080}
@@ -282,7 +282,7 @@ h1,h2{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;line-height:1.05;ma
 @media(max-width:380px){#plTop{column-gap:6px;padding-inline:8px}#plTop h2{font-size:20px}#plTop button{padding:0 9px;font-size:14px}}
 @media(max-height:480px){#plTop{padding-block:max(4px,env(safe-area-inset-top)) 4px}#plTop h2{font-size:22px}#plM{height:36px}#plLow{padding-top:4px;display:flex;gap:10px;align-items:center;flex-direction:row-reverse}#plLow .n{flex:0 0 37%;margin:0}#plSay{font-size:13px}#plL{flex:1;flex-wrap:nowrap;justify-content:flex-start;overflow:auto hidden;scrollbar-width:none;touch-action:pan-x;gap:5px}#plL button{height:52px;flex-basis:64px;font-size:10px;padding-bottom:3px}#plL canvas{top:0;width:49px;height:35px}#plLeft,#plRight{width:46px}#plLow .n button{padding:0 9px}}
 </style>
-<div id="plO" role="dialog" aria-modal="true" aria-label="ترتيب القاعدة" hidden>
+<div class="ov" id="plO" role="dialog" aria-modal="true" aria-label="ترتيب القاعدة" hidden>
   <div id="plTop"><h2>ترتيب القاعدة</h2><canvas id="plM" role="img" aria-label="الساحة ومدى السلاح"></canvas><button id="plUndo">رجّع متل ما كان</button><button id="plDone">تمام</button></div>
   <div id="plLow"><div class="n"><button id="plLeft" aria-label="صوب القاعدة"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><p id="plSay" role="status"></p><button id="plFix" hidden></button><button id="plRight" aria-label="صوب العدو"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><div id="plL" role="group" aria-label="شو بدك تنقل"></div></div>
 </div>

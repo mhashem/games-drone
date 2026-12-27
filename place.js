@@ -118,7 +118,7 @@ plug('map', (X, h) => { for (const p of plHas()) if (p.k !== 'wall' && plMoved(p
 
 /* ---------- the page ---------- */
 const PL_ICON = '<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>', PL_ROW = `<button class="plrow" data-pl="1">${PL_ICON}<span class="t"><b>ترتيب القاعدة</b><span class="g">نقّي وين بتحطّ المدافع والسور</span></span></button>`;
-plug('cards', k => k === 'base' && plAny() ? `<button class="plcard" data-pl="1">${PL_ICON}<span>ترتيب<br>القاعدة</span></button>` : '');
+plug('cards', k => k === 'base' && level >= BDI.wall.lv && plAny() ? `<button class="plcard" data-pl="1">${PL_ICON}<span>ترتيب<br>القاعدة</span></button>` : '');
 plug('click', b => { if (!b.dataset.pl) return false; plEnter(); return true; });
 plug('key', k => k === 'KeyB' ? (plEnter(), true) : false);
 $('plG').onclick = () => plEnter(); $('phO').addEventListener('click', e => { if (e.target.closest('[data-pl]')) { phShut(); plEnter(); } });
