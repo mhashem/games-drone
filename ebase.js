@@ -5,7 +5,7 @@
    While squads are still to come the base holds off a share of the damage (ebHold); it weakens with every enemy that falls. When all of them are out and dead the last
    stand begins (ebLast): no armour, the base is in sight, and a trickle of defenders who pay nothing. All parts down = the stage is won at once (ebFall, then EB.show seconds).
    Who falls first loses. In one and the same tick the enemy shoots first, so then the stage is lost; from ebFall on our base cannot fall any more. */
-const EB = {from: 2, w: 17, u: 210, gr: .1, hold: [.12, .6], cover: .1, show: 2.1, small: 9, slow: 15, calm: 40, more: 10, most: 40, focus: 6, gunAt: 3, reach: [17, 23]};
+const EB = {from: 2, w: 17, u: 210, gr: .1, hold: [.05, .5], cover: .1, show: 2.1, small: 9, slow: 15, calm: 40, more: 10, most: 40, focus: 6, gunAt: 3, reach: [17, 23]};
 /* w = metres it takes at the end of the field, u = health of one share on easy to hard (times DIFF.hp), gr = more of it for each stage, hold = share of the damage that gets through
    while the squads come: at the start, and with the last enemy alive. cover = what the command post is spared for each other part that stands, show = seconds from the fall to the dialog,
    small, slow = seconds between two defenders in the last stand, with the barracks and without, calm = seconds that the player may leave the base alone before more of them come,
@@ -27,20 +27,20 @@ function ebPlan(L) {
   if (L > 10) l.push(['ebdepot', -4.75, 2.4, [0, 0, 2.3, 2.5, 3, 3.5][t]]);
   l.push(['ebhq', t > 1 ? -.9 : -3.2, 4.8, [0, 3.4, 4.6, 5.6, 6.9, 8.2][t]]); return l;
 }
-let ebT = 1, ebParts = [], ebLast = false, ebEnd = 0, ebAll = 0, ebN = 0, ebWait = 0, ebQuiet = 0, ebSum = 0, ebBooms = [], ebGo = [], ebKeep = 0, ebTold = false;
+let ebT = 1, ebParts = [], ebLast = false, ebEnd = 0, ebAll = 0, ebN = 0, ebWait = 0, ebQuiet = 0, ebSum = 0, ebGoN = 0, ebBooms = [], ebGo = [], ebKeep = 0, ebTold = false;
 const ebLive = () => ebParts.filter(e => !e.dead && ens.includes(e)), ebOn = () => ebEnd > 0 || ebLive().length > 0;
 const ebHp = () => ebLive().reduce((a, e) => a + Math.max(0, e.hp), 0) / (ebParts.reduce((a, e) => a + e.max, 0) || 1);   // 0 to 1
 const ebX = () => WORLD - EB.w, ebHid = e => !e.eb && !e.air && e.x > ebX() + .5;                                       // where it begins; behind its walls
 const ebStep = e => { const f = e.dead ? 0 : e.hp / e.max; return f <= 0 ? 3 : f < .34 ? 2 : f < .67 ? 1 : 0; };          // 0 whole, 1 smoke, 2 broken, 3 ruin
 const ebDone = () => ebN ? cl(1 - (queue.length + ens.filter(e => !e.eb).length) / ebN, 0, 1) : 0;
-const ebHold = () => ebLast ? 1 : lerp(...EB.hold, ebDone());
+const ebHold = () => ebLast ? 1 : lerp(...EB.hold, ebDone() ** 2);
 /* asked by game.js, racers.js, planes.js and smart.js */
 const ebPass = (e, L) => !!e.eb && !!L && L.e !== e;               // a drone on its way to something else flies past the parts of the base; by hand it hits the first one it meets
 const ebSpare = e => !!e.eb && !ebLast && !(e.focus && e.fT > now - EB.focus);   // squads are still to come and the player did not ask for it: only what is there in plenty goes to the base
 const ebAt = (X, Y) => ebLive().find(e => Math.abs(X - e.x) < e.w / 2 && Y > -.6 && Y < e.h) || null;
 
 plug('build', L => {
-  ebT = ebTier(L); ebParts = []; ebLast = false; ebEnd = ebN = ebWait = ebQuiet = ebSum = 0; ebBooms = []; ebGo = []; if (L < EB.from) return;
+  ebT = ebTier(L); ebParts = []; ebLast = false; ebEnd = ebN = ebWait = ebQuiet = ebSum = ebGoN = 0; ebBooms = []; ebGo = []; if (L < EB.from) return;
   for (const [k, x, w, h] of ebPlan(L)) {
     const q = EN[k], hp = EB.u * q.hp * (1 + (L - 1) * EB.gr) * DIFF[diff].hp;
     const e = {kind: k, ...q, w, h, hp, max: hp, x: WORLD + x, y: 0, st: 'base', cd: 1, see: 0, v: 0, ph: 0, stop: 0, aim: Math.PI - .3, home: null, hid: 0, flash: 0, vy: 0, bold: 1, was: 0};
@@ -84,11 +84,10 @@ function ebLastStand(dt) {
     if (!follow && !ptr.down) { focusX = WORLD + 3 - viewW / 2; holdCam = 3; } return;          // the player has nothing in hand: show the goal
   }
   ebQuiet += dt; if ((ebWait -= dt) > 0) return;
-  const camp = ebParts.some(e => e.kind === 'ebcamp' && !e.dead); ebWait = camp ? EB.small : EB.slow;
+  const camp = ebParts.some(e => e.kind === 'ebcamp' && !e.dead); ebWait = (camp ? EB.small : EB.slow) + (ebQuiet < EB.calm ? ebGoN * .5 : 0);   // they run out while the player presses on
   let n = Math.min(1 + Math.max(0, Math.ceil((ebQuiet - EB.calm) / EB.more)), EB.most - ens.length);   // left alone they get stronger, so that a stage never stands still
-  for (let i = 0; i < n; i++) { const k = i > 3 && i % 4 === 0 ? 'tank' : ['rifle', 'rifle', 'rpg', level > 2 ? 'shield' : 'rifle'][(ebGoN++) % 4]; spawn(k); Object.assign(ens[ens.length - 1], {pts: 0, free: 1, x: WORLD + 2 + i * .7}); }
+  for (let i = 0; i < n; i++) { const k = i > 1 && i % 3 === 2 ? level > 20 ? 'heavy' : 'tank' : ['rifle', 'rifle', 'rpg', level > 2 ? 'shield' : 'rifle'][(ebGoN++) % 4]; spawn(k); const e = ens[ens.length - 1]; Object.assign(e, {pts: 0, free: 1, x: WORLD + 2 + i * .7}); e.max = e.hp *= 1 + Math.max(0, ebQuiet - EB.calm) / EB.more * .2; }
 }
-let ebGoN = 0;
 plug('sights', v => { if (ebLast || ebEnd) v.push([ebX() - 2, WORLD + 9]); });
 
 /* ---------- the fall ---------- */
@@ -130,7 +129,7 @@ plug('step', dt => {
   if (state === 'play') ebLastStand(dt);
 });
 /* the mini map with nothing in the air to send: the view goes there, so that a player who has only drones can look at the enemy base too */
-plug('mapTap', x => { if (state !== 'play' || follow || flyers().some(o => !o.dead) || herT >= 1) return false; focusX = cl(x, 0, WORLD + 3); holdCam = 6; smEye = null; return true; });
+plug('mapTap', x => { if (state !== 'play' || follow && !follow.gone && !follow.dead || flyers().some(o => !o.dead) || herT >= 1) return false; focusX = cl(x, 0, WORLD + 3); holdCam = 6; smEye = null; return true; });
 /* a tap on the base while squads still come: said once why it takes so little */
 plug('hud', () => { if (!ebTold && !ebLast && !ebEnd && $('tip').hidden && drones.some(d => d.lock?.e?.eb && !d.cmd)) { ebTold = true; tip('قاعدتهم محمية، وبتضعف مع كل عدو بيوقع', 4); } });
 
