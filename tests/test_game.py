@@ -30,8 +30,10 @@ const run=(n,f)=>{for(let i=0;i<n;i++){keep();G.tick(1/60);if(f&&f())return i;}r
 // auto = false: the heron gives no orders and does not take off by itself unless the test asks for it
 const field=(L,d=1,auto=false)=>{G.auto=G.wing=auto;G.diff=d;G.even=true;G.bdLend=false;G.start(L);G.bdLend=true;clear();return G.s};
 const foe=(k,x,o={})=>{G.spawn(k);const e=G.s.ens[G.s.ens.length-1];Object.assign(e,{x},o);return e};
+// arms('mortar', ...): buys arms of the base (arms.js) at their first level, as a player does, and leaves the purse, the tip and the texts as they were. arms(): the artillery that came free up to 26 Dec 2026
+const arms=(...l)=>{if(!l.length)l=['mortar','cannon','long'].filter((k,i)=>G.s.level>=[21,25,31][i]);const m=G.bd.now.m,t=document.getElementById('tip'),k=[t.hidden,t.textContent];for(const q of l)if(!G.bd.now[q]){G.bd.now.m=1e5;G.bdBuy(q)}G.bd.now.m=m;[t.hidden,t.textContent]=k;G.pops.length=0;G.hud()};
 const bare=()=>{G.s.houses.length=0;[...G.s.cells].forEach(c=>G.kill(c))};
-return {G,clear,run,field,foe,bare}})()'''
+return {G,clear,run,field,foe,bare,arms}})()'''
 PLAY = open(os.path.join(ROOT, 'tests', 'bot.js')).read()   # the players, shared with tests/sim.js
 # Phones (up to 560 px wide or 480 high, phone.js): the cards are in trays that a button of the dock opens, and what can be bought is in the shop behind the gold.
 async def reach(q, sel):
