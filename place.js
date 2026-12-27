@@ -129,7 +129,7 @@ function plTell(t, bad = false) { plSay.textContent = t; plSay.className = bad ?
 function plEnter() {                                             // the game stands still until «تمام», like the shop of a phone
   if (state !== 'play' || plOpen || !plAny()) return false; audio(); saveNow(); if (phOn) phShow(false); ptr.down = false; for (const k in keys) keys[k] = 0; if (buzz) buzz.v.gain.setTargetAtTime(0, ac.currentTime, .06);
   state = 'pause'; plOpen = true; plSaw = true; plDrag = plPtr = null; plWas = {own: {...plOwn}, map: {...plMap}, cam}; $('hud').classList.add('placing'); $('plO').hidden = false;
-  plSel = plHas().find(p => plOff(p.k))?.k || (plHas().some(p => p.k === plSel) ? plSel : plHas().find(p => p.k === 'wall' || p.k === 'gun').k); plTold = 0; plChips(); plView(); plLookAt(plSel, true); $('plDone').focus({preventScroll: true}); return true;
+  plSel = plHas().find(p => plOff(p.k))?.k || (plHas().some(p => p.k === plSel) ? plSel : (plHas().find(p => p.k === 'wall' || p.k === 'gun') || plHas()[0]).k); plTold = 0; plChips(); plView(); plLookAt(plSel, true); $('plDone').focus({preventScroll: true}); return true;
 }
 function plShut(quiet = false) {                                 // true if it was open
   if (!plOpen) return false; plDrop(true); plOpen = false; $('plO').hidden = true; $('hud').classList.remove('placing'); resize(); cam = plWas.cam; if (quiet) return true;

@@ -116,5 +116,6 @@ async def test(pg, page, E, ok):
           const S=T.G.s;if(!isFinite(S.base+S.score)||T.G.parts.some(p=>!isFinite(p.x+p.y+p.r)))bad.push('state')}finally{Object.assign(P,old)}return bad}''')
         ok(f'{w}x{h}: everything draws, with no NaN anywhere', r == [], r[:4])
     await pg.set_viewport_size({'width': 1000, 'height': 560})
-    r = await E('''()=>[23,28,33,38].map(L=>{T.G.diff=1;T.G.auto=T.G.wing=true;T.G.start(L);let bad=0,mx=0,n=0;while(T.G.s.state==='play'&&n<60*400){const a=performance.now();T.G.tick(1/60);mx=Math.max(mx,performance.now()-a);if(n++%200===0){T.G.draw();for(const e of T.G.s.ens)if(!isFinite(e.x+e.y+e.hp))bad++}}T.G.auto=T.G.wing=false;return [L,T.G.s.state,n/60|0,bad]})''')
+    r = await E('''()=>[23,28,33,38].map(L=>{T.G.diff=1;T.G.auto=T.G.wing=true;T.G.even=false;T.G.start(L);let bad=0,mx=0,n=0;while(T.G.s.state==='play'&&n<60*400){const a=performance.now();T.G.tick(1/60);mx=Math.max(mx,performance.now()-a);if(n++%200===0){T.G.draw();for(const e of T.G.s.ens)if(!isFinite(e.x+e.y+e.hp))bad++}}T.G.auto=T.G.wing=false;return [L,T.G.s.state,n/60|0,bad]})''')
+    # with their real strength: at strength 1 a guard alone can hold for ten minutes
     ok('whole stages with shelling end by themselves', all(x[1] in ('won', 'lost') and not x[3] for x in r), r)

@@ -3,6 +3,7 @@
 # the 21 jobs, roughly 3 hours of minutes together, come out of the owner's quota. tests/sim.js gives the same numbers on any machine for free.
 name: balance
 on:
+  push: {branches: [fleet]}
   workflow_dispatch:
     inputs:
       runs: {description: 'Runs of each stage', default: '10'}
@@ -10,6 +11,7 @@ on:
 permissions: {contents: read}
 jobs:
   play:
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[balance]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -29,6 +31,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: {name: "${{ matrix.who }}-${{ matrix.diff }}", path: "${{ matrix.who }}-${{ matrix.diff }}.txt"}
   campaign:
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[balance]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
