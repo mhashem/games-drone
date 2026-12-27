@@ -171,9 +171,9 @@ function arLamp(c, a, lv, L) {                                   // origin at th
   c.translate(0, .5); c.rotate(a); const l = .85 + lv * .1; rnd(c, D, -.2, -.22, l + .25, .44, .1); rnd(c, '#e9edf2', -.14, -.16, l + .1, .32, .07); for (let i = 0; i < lv; i++) rect(c, '#ff5c7a', .2 + i * .22, -.16, .1, .32); rnd(c, D, l - .06, -.27, .2, .54, .06); disc(c, L?.off ? '#ff8f2b' : hot > 0 || !L ? '#ff5c7a' : '#ffb3c1', l + .12, 0, .1, .18);
 }
 function arMast(c, lv, J) {                                      // origin on the ground, about 4 m high; more antennas with each level
-  const D = '#241a2c', C = J?.off ? '#ff8f2b' : AR.jam.c, h = 3.9; disc(c, '#00000040', 0, 0, .5, .08); line(c, D, .09, -.3, 0, 0, .9, .3, 0); line(c, D, .2, 0, 0, 0, h); line(c, lv > 2 ? '#ffd166' : '#93a3b5', .09, 0, .1, 0, h);
-  rnd(c, D, -.22, .7, .44, .6, .06); rnd(c, '#5b8a90', -.17, .75, .34, .5, .05); disc(c, J?.on ? '#5ce0c0' : J?.off ? '#ff4d3d' : '#ffe08a', 0, 1.08, .07);
-  for (let i = 0; i < lv; i++) { const y = h - .35 - i * .62; line(c, D, .13, -.26, y, .26, y); for (const k of [-1, 1]) { rnd(c, D, k * .27 - .1, y - .27, .2, .54, .05); rnd(c, C, k * .27 - .06, y - .23, .12, .46, .04); } }
+  const D = '#241a2c', C = J?.off ? '#ff8f2b' : AR.jam.c, h = 3.9; disc(c, '#00000040', 0, 0, .3, .07); line(c, D, .09, -.16, .04, 0, .9, .16, .04); line(c, D, .2, 0, 0, 0, h); line(c, lv > 2 ? '#ffd166' : '#93a3b5', .09, 0, .1, 0, h);
+  rnd(c, D, -.2, .7, .4, .6, .06); rnd(c, '#5b8a90', -.15, .75, .3, .5, .05); disc(c, J?.on ? '#5ce0c0' : J?.off ? '#ff4d3d' : '#ffe08a', 0, 1.08, .07);
+  for (let i = 0; i < lv; i++) { const y = h - .35 - i * .62; line(c, D, .13, -.18, y, .18, y); for (const k of [-1, 1]) { rnd(c, D, k * .18 - .1, y - .27, .2, .54, .05); rnd(c, C, k * .18 - .06, y - .23, .12, .46, .04); } }
   disc(c, D, 0, h + .08, .13); disc(c, J?.on ? '#fff0f3' : C, 0, h + .08, .08);
 }
 function arHeat(x, y, L) {                                       // the bar of what gets hot
