@@ -834,7 +834,7 @@ function fog() {                                                 // dust over ev
   const c = theme.h[1], hi = 15, soft = 3.5; let a = -20;
   const veil = (x0, x1) => { if (x1 < cam - 2 || x0 > cam + viewW + 2 || x1 - x0 < .5) return; const q = Math.min(soft, (x1 - x0) / 2), n = x1 - x0, gd = g.createLinearGradient(x0, 0, x1, 0); gd.addColorStop(0, c + '00'); gd.addColorStop(q / n, c + 'd0'); gd.addColorStop(1 - q / n, c + 'd0'); gd.addColorStop(1, c + '00'); rect(g, gd, x0, -.4, n, 6); g.globalAlpha = .55; rect(g, gd, x0, 5.6, n, 3); g.globalAlpha = .28; rect(g, gd, x0, 8.6, n, 3); g.globalAlpha = 1;
     if (!calm) for (let k = Math.ceil(x0 / 4.5); k * 4.5 < x1; k++) { const x = k * 4.5 + Math.sin(now * .4 + k) * 1.2, w = Math.min(1, (x - x0) / 5, (x1 - x) / 5); if (w <= 0) continue; g.globalAlpha = .5 * w; disc(g, c, x, 6 + Math.sin(k * 2.1 + now * .5), 4.2, 1.9); disc(g, theme.h[0], x + 1, 2.2 + Math.sin(k * 1.3), 3.4, .9); g.globalAlpha = 1; } };
-  if (state === 'menu') return; for (const v of vis) { veil(a, v[0]); a = v[1]; } veil(a, WORLD + 60);
+  if (state === 'menu' || plOpen) return; for (const v of vis) { veil(a, v[0]); a = v[1]; } veil(a, WORLD + 60);
 }
 function plane(c, t, flash, A0 = '#e9edf2', B = '#9aa7b8', eye = '#5ce0c0', msl = 0) {                                    // long wings, bulb nose, twin tail, pusher propeller
   const A = flash ? '#fff' : A0, D = '#2b2433';
