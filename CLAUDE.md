@@ -29,16 +29,19 @@
 - The field stays calm: one view cone (`smLead`), at most 3 short-lived links (`smLinks`; give the thing a `lkT`), at most 4 texts. An order is shown with `smCall`, a small picture over the target, never with a sentence.
 - Every drone can fly into houses by the door or the window. Houses need two or more hammers to open a wall.
 - Bee is for soldiers, hammer for armour, falcon fires rockets from above and then dives.
-- The heron leads: the player steers it, it picks the drone for each target in its zone and sends it.
+- Aircraft lead: the player steers one, it picks the drone for each target in its zone and sends it. Everything the heron does as a leader and as the guard of the base every kind must do: there may be no heron at all, so never count on `her`.
 - Any drone the player is not flying is led by the nearest aircraft, whoever launched it (`adopt`). It is the player's while selected or on its way to a target they gave it, and for 2.5 s of hovering (`GRACE`). Never in manual mode, never while it is being steered. A tap on it takes it back.
-- Left over the base, the heron defends it by itself while the player fights at the front. Its orders are slower then (`guardBeat`): on medium, a player who does nothing must not win the war.
+- Left over the base, the aircraft that keeps the base (`flFirst`: a heron, else the first one) defends it by itself while the player fights at the front. Its orders are slower then (`guardBeat`): on medium, a player who does nothing must not win the war.
 - The heron carries four heavy missiles, for self defence only. It reloads over the base, one every 10 s.
-- Gold (`build.js`) comes from stage 1 on: a quarter of the points of a kill and 50 a star up to stage 20, half and 100 from 21. One purse for the base and the shop. Everything together costs about what 38 stages pay: keep it so when a price or a new item is added (`tests/feature_shop.py` checks).
-- The bar has tabs on every stage and opens on the drones. Up to stage 20 the heron's card stays with the drones, and on a wide screen the tabs stand beside the cards, so that the field keeps its size. Upgrades are sold only in the tab «تطوير», second aircraft only in «طيارات»: a tap made while fighting must never buy.
+- Gold (`build.js`) comes from stage 1 on: a quarter of the points of a kill and 50 a star up to stage 20, half and 100 from 21. One purse for the base and the shop. All that lasts (base, upgrades) and two reapers cost together about what 38 stages pay: keep it so when a price or a new item is added (`tests/feature_shop.py` checks). Lost aircraft are a running cost on top.
+- The bar has tabs on every stage and opens on the drones. Up to stage 20 the card of the first place of the fleet stays with the drones, and on a wide screen the tabs stand beside the cards, so that the field keeps its size. Upgrades are sold only in the tab «تطوير», aircraft only on the page that stops the game: a tap made while fighting must never buy.
+- The fleet (`fleet.js`) has two places and never more than two aircraft in the field, landing and take-off included. Any unlocked kind, twins allowed. The group `planes` shows the two places and nothing else: a card for a full one, a dashed «اشتري طيارة» for an empty one. A tap on it opens the chooser (`flShow`), one more buys; for 0.3 s after it opens no tap buys. Selling and changing are in the shop (the gold, on every screen), with one question.
+- No aircraft comes back for free. Stages 1 to 10 give none (a heron is sold from stage 2), from 11 on a stage that starts with an empty fleet gives a heron. Jumping ahead lends none, a heron (11), heron and reaper (21), reaper and bayraktar (31).
+- A stage that is not won gives back the fleet of its start, what was bought into empty places, and the gold that replacements cost (`flRun`). A sale is final and pays half of what was paid. No deal, loss or restart may create gold: `tests/feature_fleet.py` tries 3000 at random.
 - Phones (`phone()`: up to 560 px wide or 480 high) have their own controls (`phone.js`); larger screens keep the bar, pixel for pixel. During the fight only a dock of round buttons: drones, aircraft, guns, each opening a tray over the field, and blast, mode and landing only while there is something to do. The dock never covers the ground or a soldier, a tray never moves the ground line, and the tap that closes a tray still acts on the field. Portrait: the field is 18 to 20 m wide and controls take at most 16% of the screen. Landscape: no button in the middle 70%, the choices at the left edge over the base, blast, mode and landing at the right one, never over the lowest 6 m there: the enemy comes from the right.
-- On a phone buying is not part of the fight: the gold opens the shop, which stops the game (`phOpen`, `tick()` returns) and uses `bdBuy` and `shBuy`. The heron's card is with the aircraft on every stage there. A tip that names a tab needs a text for phones too: `phone() ? ... : ...`.
+- On a phone buying is not part of the fight: the gold opens the shop, which stops the game (`phOpen`, `tick()` returns) and uses `bdBuy` and `shBuy`. The cards of the aircraft are in their own tray on every stage there. A tip that names a tab needs a text for phones too: `phone() ? ... : ...`.
 - Aircraft keep 7 m apart (`smPlace` sets `o.smX`, never `o.tx`); the one in hand goes exactly where it is sent. When two pass, `smDy` moves the drawing only. Draw anything at an aircraft at `evOY(o)`, not at `o.y`.
-- With two or more aircraft one is the master (`shMaster`: the one the player leads, else the first heron) and the others serve. No two go for the same target, except a boss (`taken`). Servants share the slow beat (`pace`), so more aircraft never mean more orders. A bought one flies along with the master (`f.esc`) until the player steers it.
+- With two aircraft one is the master (`shMaster`: the one the player leads, else the heron, else the first) and the other serves. No two go for the same target, except a boss (`taken`). Servants share the slow beat (`pace`), so more aircraft never mean more orders. The other one flies along with a led one (`f.esc`) until the player steers it; a heron keeps the base instead.
 - A stage picked ahead runs on lent gold, base, levels and aircraft (`bdLent`). A loan never touches what is saved.
 - The base wall (`build.js`) stops ground enemies until they break it. Our drones and shells never touch it. Enemy code that hurts the base from the ground must ask `siege` first. A base alone, however strong, must not win a stage.
 - Guided missiles (`missiles.js`) turn at a limited rate and reach a soldier in a house by an open door or window, or through one clean hole in the roof and at most one floor. The house stays up: holes (`h.hole`, `o.gap`) still carry load in `settle()`.
@@ -61,6 +64,8 @@ A feature file adds data (`DR.push`, `Object.assign(EN, ...)`, `DEF.x = ...`, `U
 | point | called with | when |
 |---|---|---|
 | `build` | L | a stage was set up |
+| `leave` | | a stage ends without a win, or another one is about to be built |
+| `down` | o | one of our aircraft was hit for the last time |
 | `wave` | M, add, q, squads, L | each squad is queued; `add(kind, gap)` |
 | `step` | dt | every physics tick of play, after the base defences |
 | `foe` | e, dt | first in each enemy's tick; return true to take it over |
@@ -87,7 +92,7 @@ A feature file adds data (`DR.push`, `Object.assign(EN, ...)`, `DEF.x = ...`, `U
 | `save`, `load` | / sv | return fields to store / read them back with defaults |
 
 An aircraft that is landing has `o.ld` (states at the top of `landing.js`). New code that lets an aircraft see, shoot or command must ask `ldDown(o)`; `spotters()` leaves those on the ground out already. The field starts at x = -1 for the camera, except while it looks at the strip (`ldEdge`).
-A second aircraft is an entry of `PN` with its own key (`her2`, `reaper2`, `tb22`) and the `kind` of the first: compare `PN[o.pn].kind`, never `o.pn`, when you mean the type. Use `BOOST.lv(i)` and `BOOST.air(kind)` for bought levels, `mslN()` and `pnMs(k)` for full missiles. `shop.js` loads before `build.js`, whose `build` hook must run first. `phone.js` loads after every other feature file: it takes over what they put in the bar.
+A twin is an entry of `PN` with its own key (`her2`, `reaper2`, `tb22`) and the `kind` of the first: compare `PN[o.pn].kind`, never `o.pn`, when you mean the type. Use `BOOST.lv(i)` and `BOOST.air(kind)` for bought levels, `mslN()` and `pnMs(k)` for full missiles. `shop.js` loads before `build.js`, whose `build` hook must run first. `phone.js` loads after every other feature file: it takes over what they put in the bar.
 On a phone `#tabs` is the dock, `#row` the tray, `#boom` and `#ldB` sit in the dock; a card added with `plug('cards')` to `air`, `planes` or `guns` lands in its tray, and the dock button shows the card with class `on` (`arm` for guns). The groups `base` and `up` do not exist there: `phGoods()` lists what the shop sells.
 
 Stages 21 to 40 are in `ST`: `len` is the field length in metres, `WORLD` holds the current one. `spotted(x)` tells if one of our aircraft sees that place.
@@ -95,6 +100,8 @@ Stages 21 to 40 are in `ST`: `len` is the field length in metres, `WORLD` holds 
 A drone with its own look has `draw` in its `DR` entry; `lim` and `nt` there set how far and how fast the enemy notices it.
 
 ## Test helpers
+
+`T.field(L)` puts a heron into the fleet of stages 1 to 10, which have none of their own. `T.fleet('her', 'reaper')` sets the two places, `T.need('reaper2')` makes sure one is there, `T.again(0, 'her')` buys a new one.
 
 Feature checks live in `tests/feature_<name>.py` with `async def test(pg, page, E, ok)`; run one with `only=<name>`. At phone sizes reach a card with `reach(q, selector)` (opens its tray, or the shop for `data-bd` and `data-sh`) and check a screen with `PHFIT`, both in `tests/test_game.py`. In page code never define short globals: the game owns names such as `H`, `W`, `s`, `up`. Use `window.<prefix>Something`.
 
