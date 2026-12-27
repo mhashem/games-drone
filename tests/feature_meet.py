@@ -20,6 +20,11 @@ async def test(pg, page, E, ok):
       G.guArm(i);G.tap(...mtXY(31,8));const b=[G.guArmed,G.guShells().length];G.guArmed>=0||G.guArm(i);G.guList[i].n=2;G.tap(...mtXY(23,1));return [a,b,G.guArmed===i,G.guShells().length]}''')
     ok('a tap on an enemy with an empty gun in hand puts the gun down and sends a drone; a loaded one fires and stays in hand', r == [[-1, 0, 1], [0, 0], True, 1], r)
 
+    print(' From the shop straight to arranging')
+    await F("()=>{const G=mtBare(12);G.bd.now.wall=0;G.bdApply();G.bd.now.m=900;T.run(60);G.hud()}"); await q.tap('#phG'); await q.wait_for_timeout(340); await q.tap('[data-part=base]'); await q.tap('[data-buy=wall]'); await q.tap('[data-buy=mortar]'); a = await F('[Object.keys(T.G.bd.fx).length,T.G.pops.length]'); await q.tap('.plrow'); await q.wait_for_timeout(100)
+    r = await F("[T.G.plOpen,T.G.phOpen,Object.keys(T.G.bd.fx).length,T.G.pops.length,T.G.parts.filter(p=>p.k==='dust').length,T.G.plHas().map(p=>p.k).filter(k=>/wall|mortar/.test(k)).length]"); await q.tap('#plDone'); r.append(await F('T.G.s.state'))
+    ok('bought and arranged at once: it stands there whole, without frozen dust and texts', a[0] == 2 and r == [True, False, 0, 0, 0, 2, 'play'], [a, r])
+
     print(' The enemy base falls while something else goes on')
     r = await F('''()=>{const G=T.G,out=[];for(const w of ['land','buy','place','lost']){G.maxL=40;G.auto=G.wing=true;G.diff=1;G.bdLend=false;G.start(33);G.bdLend=true;T.bare();G.s.ens.splice(0,1e3,...G.ebParts);T.fleet('her','tb2');G.bd.now.m=2000;G.s.queue.push({k:'rifle',t:1e9});for(let i=0;i<300;i++)G.tick(1/60);
         const h=G.s.her;if(w==='land'){h.hp=h.max*.2;for(let i=0;i<200;i++)G.tick(1/60)}if(w==='lost'){h.hp=0;G.damage(h,1)}const was=[!!h.ld,h.dead];for(const e of [...G.ebLive])G.hurt(e,1e12,e.x,1);for(let i=0;i<10;i++)G.tick(1/60);

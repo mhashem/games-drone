@@ -128,6 +128,7 @@ const plSay = $('plSay'); let plTold = 0;
 function plTell(t, bad = false) { plSay.textContent = t; plSay.className = bad ? 'bad' : ''; plTold = t ? 2.6 : 0; if (bad) tone(220, 160, .12, .14, 'square'); }
 function plEnter() {                                             // the game stands still until «تمام», like the shop of a phone
   if (state !== 'play' || plOpen || !plAny()) return false; audio(); saveNow(); if (phOn) phShow(false); ptr.down = false; for (const k in keys) keys[k] = 0; if (buzz) buzz.v.gain.setTargetAtTime(0, ac.currentTime, .06);
+  bdFx = {}; pops = []; parts = parts.filter(p => p.k !== 'dust' && p.k !== 'spark');   // straight from the shop: what was just bought stands there whole, not half risen in frozen dust
   state = 'pause'; plOpen = true; plSaw = true; plDrag = plPtr = null; plWas = {own: {...plOwn}, map: {...plMap}, cam}; $('hud').classList.add('placing'); $('plO').hidden = false;
   plSel = plHas().find(p => plOff(p.k))?.k || (plHas().some(p => p.k === plSel) ? plSel : (plHas().find(p => p.k === 'wall' || p.k === 'gun') || plHas()[0]).k); plTold = 0; plChips(); plView(); plLookAt(plSel, true); $('plDone').focus({preventScroll: true}); return true;
 }
