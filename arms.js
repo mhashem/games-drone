@@ -205,7 +205,7 @@ function arPaint(c, k, lv) {                                     // the card in 
 }
 plug('cardsReady', () => {
   const b = $('bot').querySelector('[data-lock]'); if (b?.dataset.lock) { b.classList.add('bd', 'lock'); arPaint(b.querySelector('canvas').getContext('2d'), b.dataset.lock, 1); }
-  const j = $('bot').querySelector('[data-jam]'); if (j?.dataset.jam) { const c = j.querySelector('canvas').getContext('2d'); c.setTransform(27, 0, 0, -27, 92, 122); arMast(c, arLv('jam')); j.querySelector('.nm').insertAdjacentHTML('beforebegin', shStars(arLv('jam'), arLv('jam'))); }
+  const j = $('bot').querySelector('[data-jam]'); if (j?.dataset.jam) { const c = j.querySelector('canvas').getContext('2d'); c.setTransform(36, 0, 0, -36, 92, 156); arMast(c, arLv('jam')); j.querySelector('.nm').insertAdjacentHTML('beforebegin', shStars(arLv('jam'), arLv('jam'))); }
   guCards().forEach(b => { const n = arLv(guList[+b.dataset.gu].t.k); if (n) b.querySelector('.nm').insertAdjacentHTML('beforebegin', shStars(n, n)); });
 });
 
