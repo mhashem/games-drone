@@ -80,7 +80,7 @@ h1,h2{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;line-height:1.05;ma
     <div class="chip" id="lv">مرحلة 1</div>
     <canvas id="map" role="img" aria-label="الخريطة الصغيرة"></canvas>
     <div class="chip" id="sc">0</div>
-    <div class="chip" id="bdGold" hidden aria-label="ذهب"><svg class="bdc" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9"/><circle cx="10" cy="10" r="5.500"/></svg><bdi>0</bdi></div>
+    <div class="chip" id="bdGold" role="button" hidden aria-label="ذهب، المتجر"><svg class="bdc" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9"/><circle cx="10" cy="10" r="5.500"/></svg><bdi>0</bdi></div>
     <button id="phG" aria-label="المتجر"><u></u></button>
     <button class="ic" id="snd" aria-label="الصوت"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="wav" d="M17 9q2 3 0 6M19.500 6.500q4 5.500 0 11"/></svg></button>
     <button class="ic" id="pz" aria-label="إيقاف مؤقت"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
@@ -162,10 +162,9 @@ h1,h2{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;line-height:1.05;ma
 /* shop.js: stars of a level, master and servant on the aircraft cards, the tab «تطوير»; and the bar of stages 1 to 20 */
 .shs{display:flex;gap:1px}.shs b{width:9px;height:9px;background:#ffffff33;clip-path:polygon(50% 0,63% 35%,100% 38%,71% 61%,81% 98%,50% 76%,19% 98%,29% 61%,0 38%,37% 35%)}.shs b.f{background:var(--sun)}
 .card[data-i] .shs,#her .shs,[data-pn] .shs{position:absolute;left:5px;bottom:8px;flex-direction:column-reverse}.card[data-i] .shs b,#her .shs b,[data-pn] .shs b{width:8px;height:8px}
-.card.sh{padding-bottom:21px}.sh .shs{position:relative;margin-bottom:1px;order:-1}.card.sh canvas{top:4px;max-width:58px}.sh:not([data-sh$="2"]) .nm{line-height:1.1}
+.card.sh{padding-bottom:21px}.sh .shs{position:relative;margin-bottom:1px;order:-1}.card.sh canvas{top:4px;max-width:58px}.sh .nm{line-height:1.1}
 .sh .shs b{background:#8f7f96}.sh .shs b.f{background:var(--sun)}
 .rk{position:absolute;top:5px;left:5px;display:flex;align-items:center;gap:2px;padding:0 5px;border-radius:9px;background:#1a0d20b8;font:700 10.500px/18px Tajawal,sans-serif;color:#fff6e6b3}.rk[hidden]{display:none}.rk u{text-decoration:none}.rk svg{display:none;width:12px;height:10px;fill:var(--sun)}.rk.m{color:var(--sun)}.rk.m svg{display:block}
-[data-sh=esc] canvas{opacity:.75}[data-sh=esc].on canvas{opacity:1}
 @media(min-width:561px){
 #bot.early{flex-direction:row;justify-content:center;align-items:flex-end;gap:10px}#bot.early #row{width:auto;flex:0 1 auto}
 #bot.early #tabs{display:grid;grid-template-rows:40px 40px;grid-auto-flow:column;gap:2px;padding:2px;margin:0;flex:none}#bot.early #tabs button{flex-direction:column;justify-content:center;gap:1px;min-height:40px;width:54px;padding:0;font-size:11.500px;line-height:1.1}#bot.early #tabs svg{width:19px;height:19px}
@@ -225,7 +224,7 @@ h1,h2{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;line-height:1.05;ma
 #hud.ph .card .shs{left:5px;bottom:25px}#hud.ph .card .shs b{width:7px;height:7px}#hud.ph [data-g=planes] .shs{display:none}
 #hud.ph .card .rk{top:4px;left:4px;padding:0;background:none}#hud.ph .rk u,#hud.ph .rk:not(.m){display:none}#hud.ph .rk svg{width:14px;height:18px}
 #hud.ph .card .fl{top:26px;left:5px}#hud.ph .card .ms{top:26px;right:6px;grid-template-columns:repeat(4,4px)}#hud.ph .card .pm{top:26px;right:5px;grid-template-columns:repeat(4,3.500px);gap:1.500px}#hud.ph .pm b{width:3.500px;height:5px}#hud.ph .pm .hv{width:8.500px;height:5px}
-#hud.ph [data-sh=esc] canvas{top:16px!important}#hud.ph .card.gu canvas{top:24px;width:66px;left:0}#hud.ph .card .km{top:4px;left:5px;font-size:11.500px}#hud.ph .card.gu .nm{font-size:12px}
+#hud.ph .card.gu canvas{top:24px;width:66px;left:0}#hud.ph .card .km{top:4px;left:5px;font-size:11.500px}#hud.ph .card.gu .nm{font-size:12px}
 #hud.ph .card:active{transform:scale(.96)}
 /* the pause dialog and the shop */
 #phP{margin:-4px 0 14px;gap:8px 18px}#phP[hidden]{display:none}#phP b{color:var(--sun)}#phP .alt{min-height:44px;padding:8px 16px;margin-inline-start:auto}
@@ -245,13 +244,31 @@ h1,h2{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;line-height:1.05;ma
 @media(max-height:480px) and (min-width:561px) and (max-width:640px){#phO h2{display:none}}
 #phO[hidden]{display:none}
 </style>
+<style>
+/* fleet.js: an empty place among the cards, and the page where aircraft are bought, changed and sold */
+.card.plus{background:#2a163399;box-shadow:none;border:2px dashed #ffffff59;justify-content:center;gap:2px;padding:4px 3px;white-space:normal}.card.plus:active{box-shadow:none}
+.card.plus .nm{white-space:normal;line-height:1.1;text-align:center;font-size:13.500px;color:#fff6e6cc}.pl{width:26px;height:26px;fill:none;stroke:#fff6e6b3;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.card.plus.rich{border-color:var(--sun);animation:flPulse 2.4s ease-in-out infinite}.plus.rich .pl{stroke:var(--sun)}.card.plus.rich .nm{color:var(--ink)}@keyframes flPulse{50%{background:#ffd1662e;box-shadow:0 0 16px #ffd16666}}
+.card.lock{cursor:default;border-color:#ffffff33}.lock .pl{stroke-width:2;stroke:#fff6e680}.card.lock .nm{color:#fff6e699;font-size:12.500px}
+#hud.ph .card.plus{padding:4px 2px}#hud.ph .card.plus .nm{font-size:12.500px}#hud.ph .card.lock .nm{font-size:11.500px}
+#hud:not(.ph) #bdGold{cursor:pointer;position:relative;box-shadow:inset 0 0 0 1.500px #ffd16680}#hud:not(.ph) #bdGold::after{content:"";position:absolute;inset:-6px 0}
+#phO.pick:not(.from) #phT{visibility:hidden}#phO.pick h2{white-space:nowrap}
+#phL2 h3{grid-column:1/-1;margin:4px 2px -2px;font:400 22px/1.1 Lalezar,Tajawal,sans-serif;color:var(--sun)}#phL2 h3~h3{margin-top:10px}
+#phL2 em{display:block;font-style:normal;font-weight:700;color:#ffb59a}#phL2 .ph{flex:none;width:92px;height:62px;display:grid;place-items:center;border-radius:12px;border:2px dashed #ffffff4d}#phL2 .rich .ph{border-color:var(--sun)}#phL2 .rich .pl{stroke:var(--sun)}
+#phL2 .swap .p{color:var(--ink);background:#ffffff24}#phL2 .gets .p{background:#5ce0c033;color:var(--mint)}#phL2 .same .p{background:none;color:var(--mint)}#phL2 .lock{cursor:default}#phL2 .lock canvas{filter:grayscale(1);opacity:.45}#phL2 .lock .t{opacity:.62}#phL2 .lock .p{background:none;padding:0;font-size:14px}
+#phO.pick #phL2 button[data-kind]{min-height:88px}#phL2 .sell{background:#0000;box-shadow:inset 0 0 0 1.500px #ffffff33}#phO.pick #phL2 .sell{min-height:70px}#phL2 .sell .p{background:#5ce0c033;color:var(--mint)}
+#phL2 .ask{grid-column:1/-1;width:min(460px,100%);margin:8px auto;padding:18px;border-radius:20px;background:var(--panel);text-align:center}#phL2 .ask p{margin:12px 0 16px;font-size:18px}#phL2 .ask b{display:block;color:var(--sun)}
+.sw{display:flex;align-items:center;justify-content:center;gap:16px}#phL2 .sw canvas{width:122px;height:78px}.sw>svg{width:30px;height:30px;flex:none;fill:none;stroke:var(--sun);stroke-width:2.600;stroke-linecap:round;stroke-linejoin:round}.sw .coin{width:122px;height:78px;display:grid;place-items:center}.sw .coin svg{width:48px;height:48px}
+#phL2 .ask .row{flex-wrap:nowrap}#phL2 .ask .row button{flex:1;min-height:54px;padding:8px;justify-content:center;text-align:center;border-radius:14px;box-shadow:none;font-size:18px}#phL2 .ask .go{background:var(--hot);color:#2a0f08}#phL2 .ask .alt{background:#fff6e62b}
+@media(max-height:480px) and (min-width:561px){#phO.pick:not(.from) #phT{display:none}#phO.pick #phT{width:auto;margin-inline-end:120px;justify-self:end}#phO.pick #phT [aria-selected=false]{display:none}#phO.pick #phT button{padding:0 18px}#phL2 .ask{padding:10px 16px;margin:2px auto}#phL2 .sw canvas,.sw .coin{height:58px}#phL2 .ask p{margin:6px 0 10px;font-size:16px;line-height:1.3}}
+</style>
 <div class="ov" id="stg" hidden><div>
   <div class="row"><h2>المراحل</h2><div class="df" role="group" aria-label="الصعوبة"></div><button class="alt" id="new">لعبة جديدة</button><button class="alt" id="back">رجوع</button></div>
   <div id="grid"></div>
 </div></div>
 
 <div class="ov" id="phO" role="dialog" aria-modal="true" aria-label="المتجر" hidden>
-  <div class="hd"><h2>المتجر</h2><span class="m"><svg class="bdc" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9"/><circle cx="10" cy="10" r="5.500"/></svg><bdi id="phM">0</bdi></span><button id="phX">كمّل اللعب</button></div>
+  <div class="hd"><h2 id="phH">المتجر</h2><span class="m"><svg class="bdc" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9"/><circle cx="10" cy="10" r="5.500"/></svg><bdi id="phM">0</bdi></span><button id="phX">كمّل اللعب</button></div>
   <div id="phT" role="tablist"></div>
   <p id="phSay" role="status"></p>
   <div id="phL2" role="tabpanel"></div>
@@ -268,6 +285,7 @@ h1,h2{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;line-height:1.05;ma
 <script src="landing.js"></script>
 <script src="shop.js"></script>
 <script src="build.js"></script>
+<script src="fleet.js"></script>
 <script src="smart.js"></script>
 <script src="phone.js"></script>
 <script src="main.js"></script>

@@ -8,29 +8,35 @@
                steers, taps the worst enemy, points the guns, spends gold with a plan */
 ([L, D, who, cap, keep]) => {
   const G = __game, EVERY = {off: 0, careless: 180, lead: 90, good: 80}[who]; G.wing = G.auto = true; G.even = false; G.diff = D;
-  if (!keep) { G.maxL = 1; G.bdLentL = 0;   // a new loan: without this a repeated stage goes on with what was bought in the game before
+  if (!keep) { G.HOOK.leave.forEach(f => f()); G.maxL = 1; G.bdLentL = 0;   // a new loan: without this a repeated stage goes on with what was bought in the game before
     G.own = Object.fromEntries(Object.keys(G.own).map(k => [k, 0])); Object.assign(G.bd.own, G.bdZero()); Object.assign(G.sh.own, G.shZero()); }
-  G.start(L); const W = G.WORLD, kinds = {}; const took = []; let n = 0, mx = 0, bad = 0, turn = 0, seek = 0, spent = 0;
+  G.start(L); const W = G.WORLD, kinds = {}; const took = []; let n = 0, mx = 0, bad = 0, turn = 0, seek = 0, spent = 0, planes = 0, lost = 0;
 
   /* ---------- what a player sees ---------- */
   const S = () => G.s, ammo = o => (o.msl ?? o.ms) + (o.hv || 0), fresh = o => !o.dead && !G.ldOn(o), held = () => { const a = S().act; return a && a.scout && !a.dead ? a : null; };
   const seen = () => S().ens.filter(e => G.seen(e)), ground = () => seen().filter(e => !e.air);
-  const ready = k => k === 'her' ? S().her ? fresh(S().her) : S().herT >= 1 : !!G.pnF[k] && (G.pnF[k].o ? fresh(G.pnF[k].o) : G.pnF[k].T >= 1);
+  const ready = k => G.flHas(k) && (k === 'her' ? S().her ? fresh(S().her) : S().herT >= 1 : !!G.pnF[k] && (G.pnF[k].o ? fresh(G.pnF[k].o) : G.pnF[k].T >= 1)), AIR = ['reaper', 'reaper2', 'her', 'her2', 'tb2', 'tb22'];
   const grab = k => { k === 'her' ? G.scout() : G.pnTake(k); return held(); };
   /* ---------- spending ---------- */
-  const PLAN = {shop: 6, gun: 5, wall: 4, art: 5, dome: 4, d0: 5, d1: 5, d2: 2, d3: 2, d4: 4, d5: 3, d6: 4, d7: 3, her: 4, reaper: 5, tb2: 3, her2: 5, reaper2: 7, tb22: 4};
+  const PLAN = {shop: 6, gun: 5, wall: 4, art: 5, dome: 4, d0: 5, d1: 5, d2: 2, d3: 2, d4: 4, d5: 3, d6: 4, d7: 3, her: 4, reaper: 5, tb2: 3};
   const offers = () => Object.keys(PLAN).map(k => { const base = k in G.BDI, q = base ? G.bdHas(k) && G.bdItem(k) : G.shItem(k); return q && q.price > 0 && q.act !== 'full' && q.act !== 'fine' && G.bd.now.m >= q.price ? {k, base, p: q.price, v: PLAN[k] / q.price} : null; }).filter(Boolean);
   const buy = f => { const q = offers().sort(f)[0]; if (!q || !(q.base ? G.bdBuy(q.k) : G.shBuy(q.k))) return false; spent += q.p; return true; };
 
+  /* an empty place in the fleet comes before every upgrade: the best aircraft there is as soon as the gold is there; with none left in the air, whatever can be paid right now */
+  const hole = () => [0, 1].find(i => (i < 1 || L >= G.FL.two) && !G.fleet[i]), refill = () => {
+    const i = hole(); if (i === undefined) return false; const l = [...G.SHA].filter(k => !G.flDeal(i, k).lv).sort((a, b) => G.FL.price[b] - G.FL.price[a]), k = G.flIds().length ? l[0] : l.find(k => !G.flDeal(i, k).lack);
+    if (!k || G.flDeal(i, k).lack || !G.flTrade(i, k)) return false; spent += G.FL.price[k]; planes++; return true;
+  };
+
   /* ---------- the decisions ---------- */
   const careless = () => {
-    turn++; if (turn % 10 === 0 && buy((a, b) => a.p - b.p)) return;
+    turn++; if (turn % 10 === 0 && (refill() || buy((a, b) => a.p - b.p))) return;
     const e = seen().filter(x => !S().drones.some(d => d.lock && d.lock.e === x)).sort((a, b) => a.x - b.x)[0]; if (!e) return;
     const o = G.DR.map((d, i) => i).filter(i => S().charge[i] >= 1 && L >= G.DR[i].lv); if (o.length) G.launch(o[Math.random() * o.length | 0], {e});
   };
   const lead = () => {
-    turn++; if (turn % 12 === 0 && buy((a, b) => a.p - b.p)) return;
-    let o = held(); if (!o) { for (const k of ['reaper', 'her', 'tb2']) if (ready(k)) { grab(k); return; } return; }
+    turn++; if (hole() !== undefined ? refill() : turn % 12 === 0 && buy((a, b) => a.p - b.p)) return;
+    let o = held(); if (!o) { for (const k of AIR) if (ready(k)) { grab(k); return; } return; }
     const v = ground(); o.tx = Math.max(6, Math.min(W - 8, v.length ? Math.min(...v.map(e => e.x)) + 4 : o.x + 12));
   };
   const worth = e => (e.arty ? 90 : e.kind === 'aa' ? 95 : e.kind === 'boss' ? 60 : e.veh ? 50 : e.air ? 30 : e.kind === 'rpg' ? 25 : 10) + (1 - e.x / W) * 40 + (e.x < 32 ? 60 : 0);
@@ -55,18 +61,19 @@
     turn++; const o = held(), v = ground().filter(e => !e.arty), near = v.length ? Math.min(...v.map(e => e.x)) : W, guns = ground().filter(e => e.arty), aa = ground().filter(e => e.kind === 'aa');
     if (S().base < 60 && G.bdHas('fix') && G.bdCan('fix')) { G.bdBuy('fix'); return; }
     if (G.foHint > 0) seek = 12; else if (guns.length || !S().ens.some(e => e.arty)) seek = 0;
+    if (refill()) return;
     if (o && !G.ldOn(o) && (o.hp < o.max * .4 || o.pn && !ammo(o) && near > 34)) { G.ldToggle(); return; }      // down to the strip; another one takes over
     if (!o || G.ldOn(o)) {
-      const list = ['reaper', 'reaper2', 'her', 'her2', 'tb2', 'tb22'].filter(ready); if (list.length) { grab(list[0]); return; }
+      const list = AIR.filter(ready); if (list.length) { grab(list[0]); return; }
     } else {
       let x = near < W ? near - 2 : o.x + 12;                    // over the first of them: the rest are in view, those behind it stay out of reach
       if (near > 40 && guns.length) x = guns.sort((a, b) => a.x - b.x)[0].x - 8; else if (near > 40 && seek > 0) { x = Math.min(W - 26, o.x + 14); seek--; }
       const fear = aa.filter(e => e.x > o.x - 8).sort((a, b) => a.x - b.x)[0]; if (fear && near > 26) x = Math.min(x, fear.x - 23);   // anti-air reaches 26 m
       x = Math.max(8, Math.min(W - 8, x)); if (Math.abs(o.tx - x) > 6 && turn % 2) { o.tx = x; return; }
     }
-    if (turn % 8 === 0 && buy((a, b) => b.v - a.v)) return;
+    if (turn % 8 === 0 && hole() === undefined && buy((a, b) => b.v - a.v)) return;
     if (turn % 3 === 0 && shell()) return;
-    if (!tapWorst()) buy((a, b) => b.v - a.v);
+    if (!tapWorst() && hole() === undefined) buy((a, b) => b.v - a.v);
   };
   const act = {careless, lead, good}[who];
 
@@ -74,8 +81,8 @@
     if (EVERY && n % EVERY === EVERY >> 1) act();
     if (n % 60 === 0) { const q = S(); for (const e of q.ens) { kinds[e.kind] = 1; if (!isFinite(e.x + e.y + e.hp)) bad++; } for (const d of q.drones) { const p = d.b.getPosition(); if (!isFinite(p.x + p.y)) bad++; } for (const c of q.cells) { const p = c.b.getPosition(); if (!isFinite(p.x + p.y)) bad++; } if (!isFinite(q.base + q.score + G.bd.now.m)) bad++; }
     if (n % 240 === 0) G.draw();
-    const a = performance.now(); G.tick(1 / 60); took.push(performance.now() - a); n++;
+    const f0 = G.flIds().length, a = performance.now(); G.tick(1 / 60); took.push(performance.now() - a); n++; if (S().state === 'play') lost += Math.max(0, f0 - G.flIds().length);
   }
   const q = S(); took.sort((a, b) => a - b); mx = took[n - 1] || 0; const slow = took[Math.floor(n * .999)] || 0;   // slow = 99.9% of the ticks were faster: one hiccup of the machine does not count
-  return {L, D, who, state: q.state, secs: n / 60 | 0, base: Math.round(q.base), s: q.stat.s, h: q.stat.h, k: q.stat.k, mx: Math.round(mx), slow: Math.round(slow * 10) / 10, bad, gold: Math.round(G.bd.now.m), spent, left: q.ens.map(e => e.kind + Math.round(e.x)).slice(0, 6).join(), q: q.queue.length, kinds: Object.keys(kinds)};
+  return {L, D, who, state: q.state, secs: n / 60 | 0, base: Math.round(q.base), s: q.stat.s, h: q.stat.h, k: q.stat.k, mx: Math.round(mx), slow: Math.round(slow * 10) / 10, bad, lost, planes, gold: Math.round(G.bd.now.m), spent, left: q.ens.map(e => e.kind + Math.round(e.x)).slice(0, 6).join(), q: q.queue.length, kinds: Object.keys(kinds)};
 }

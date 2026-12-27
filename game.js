@@ -427,7 +427,7 @@ function blastDrone(d, f) {
 }
 const FIRE = .2;                                                 // their weapons grow with the stages like the health of our drones: at every stage a bee falls after three or four hits
 function damage(d, n) {
-  if (d.scout) { if (ldDown(d)) return; d.hp -= n; d.flash = .12; stat.h++; sfx.hit(); if (d.hp <= 0 && !d.dead) { d.dead = true; if (act === d) act = null; if (follow === d) { follow = null; focusX = d.x; holdCam = 2; } tip(d.lost || 'وقّعوا الهيرون! بيرجع بعد شوي. خلّيه أبعد عن الصواريخ والدبابات', 4); } return; }
+  if (d.scout) { if (ldDown(d)) return; d.hp -= n; d.flash = .12; stat.h++; sfx.hit(); if (d.hp <= 0 && !d.dead) { d.dead = true; if (act === d) act = null; if (follow === d) { follow = null; focusX = d.x; holdCam = 2; } run('down', d); } return; }
   n *= 1 + (level - 1) * FIRE; d.hp -= n; d.flash = .12; stat.h++; sfx.hit(); const p = d.b.getPosition(); for (let i = 0; i < 6; i++) P('spark', p.x, p.y, rr(-6, 6), rr(-3, 6), .4, .06);
   if (d.hp <= 0 && !d.dead) { d.dead = true; d.t = 0; d.touch = -9; d.b.setAngularVelocity(rr(-9, 9)); if (act === d) act = null; pop(p.x, p.y + 1, 'وقّعوها!', '#ff8f6b', 1.2); }
 }
@@ -435,10 +435,10 @@ function damage(d, n) {
 /* ---------- heron: the scout that lifts the fog; its 4 missiles are for self defence only ---------- */
 const HY = 12.9, airHp = k => 1 + .25 * BOOST.air(k), airEye = k => 1 + .08 * BOOST.air(k), eyeR = () => 19 * (1 + up.eye * .2) * (stage(level).eye || 1) * airEye('her');   // a level of an aircraft: +25% health, +8% view, more missiles
 /* every aircraft the player can lead: the heron, and those that plug('flyers') returns. Same fields as the heron, and its own
-   label (name in tips), lost (tip when shot down), sees() (view to each side), alt, vmax, col, paint(). `sel` = the player leads it, one at a time. */
+   label (name in tips), sees() (view to each side), alt, vmax, col, paint(). `sel` = the player leads it, one at a time. */
 const flyers = () => [...(her ? [her] : []), ...run('flyers').flat()], sees = h => h.sees ? h.sees() : eyeR() * (h.sharp ?? 1);   // sharp: a little less from high up (evade.js)
 const take = o => { flyers().forEach(q => q.sel = q === o); act = follow = o; };
-const lead = d => d.by && !d.by.dead && !d.by.gone ? d.by : her;    // the aircraft that commands this drone
+const lead = d => d.by && !d.by.dead && !d.by.gone ? d.by : her && !her.dead ? her : flyers().find(q => !q.dead) || null;    // the aircraft that commands this drone; there may be no heron at all
 const boost = e => run('boost', e).reduce((a, b) => a * b, 1);      // extra damage on a marked target
 const POST = 14, guard = (h = her) => !!h && !h.dead && h.x < 22;  // its place over the base, where it defends by itself
 function takeOff(tx) {                                           // up it goes; the player's drone and camera stay as they are
@@ -446,6 +446,7 @@ function takeOff(tx) {                                           // up it goes; 
   o.max = o.hp; o.b = {getPosition: () => o, getLinearVelocity: () => ({x: o.vx, y: o.vy})}; her = o; herW = 0; sfx.go();
 }
 function scout(x) {                                              // the player takes the heron, and sends it to x if given; a second press sends it home
+  if (state === 'play' && !flHas('her')) { const k = flIds()[0]; if (k && x !== undefined) pnTake(k, x); return; }   // no heron in the fleet: the map sends the first one there is
   if (state !== 'play' || x === undefined && ldCard(her)) return;
   if (her ? her.dead : herT < 1) { tip('الهيرون عم يتجهّز', 1.4); return; }
   if (x === undefined && her && act === her) { her.tx = POST; her.sel = false; act = follow = null; tip('الهيرون رجع يحمي القاعدة', 2.5); return; }
@@ -455,12 +456,13 @@ function scout(x) {                                              // the player t
   take(her);
 }
 function stepScout(dt) {
-  if (!her) { if (herT < 1) herT = Math.min(1, herT + dt / (14 * DIFF[diff].rt)); else if (wing && (herW += dt) >= 1) takeOff(POST); return; }
-  if (glide(her, dt)) { her = null; herT = 0; }
+  if (her && glide(her, dt)) her = null;
+  if (!flHas('her') || her && !her.dead) return;                 // fleet.js: shot down is gone for good. A new one may be on the strip while the old one still falls
+  if (herT < 1) herT = Math.min(1, herT + dt / FL.fly); else if (!her && wing && (herW += dt) >= 1) takeOff(POST);
 }
 function glide(h, dt) {                                          // one tick of flight for any aircraft; true when a shot down one hits the ground
   h.t += dt; h.flash -= dt;
-  if (h.dead) { h.vy -= 9 * dt; h.x += h.vx * dt; h.y += h.vy * dt; if (R() < .6) P('smoke', h.x, h.y, 0, .8, 1.2, .6); if (h.y < .4) { h.gone = true; blast(h.x, .5, 2.4, 40); return true; } return false; }
+  if (h.dead) { if (!h.out) run('down', h); h.vy -= 9 * dt; h.x += h.vx * dt; h.y += h.vy * dt; if (R() < .6) P('smoke', h.x, h.y, 0, .8, 1.2, .6); if (h.y < .4) { h.gone = true; blast(h.x, .5, 2.4, 40); return true; } return false; }
   if (act === h && keys.x) h.tx = cl(h.x + keys.x * 9, 6, WORLD - 2);
   if (ldFly(h, dt)) return false;                                // landing.js: down to the strip behind the base and up again
   evFly(h, dt);                                                  // evade.js: climb (up), weave (wvx, wvy), back off (goX)
@@ -579,6 +581,7 @@ function big(s) { $('big').textContent = s; $('big').style.opacity = 1; bigT = 1
 
 /* ---------- levels ---------- */
 function build(L) {
+  run('leave');                                                  // whatever stage was running is over, lost or not (fleet.js)
   level = L; WORLD = stage(L).len || 112; theme = TH[(L - 1) % 5]; newWorld(); makeSky();
   cells = []; houses = []; ens = []; drones = []; bombs = []; shots = []; parts = []; rags = []; scars = []; pops = []; queue = []; act = follow = null; bag = []; hints = []; hintOn = null; hintT = 0;
   her = null; herT = 1; herW = 0; vis = []; step.w = 0; guns = {}; for (const k in DEF) if (L >= DEF[k].lv) guns[k] = {...DEF[k], k, cd: 1, burst: 0, a: .5, tier: 1 + (L - DEF[k].lv >> 2)}; const nh = stage(L).hs || Math.min(4, 1 + (L >> 1) + (L > 2 ? 1 : 0)), xs = nh === 1 ? [48] : nh === 2 ? [40, 66] : nh === 3 ? [34, 55, 77] : [30, 47, 64, 82].map(x => x * (.6 + .4 * WORLD / 112));
@@ -613,7 +616,7 @@ function start(L) {
 }
 const pack = () => ({level: maxL, up: own, score, sel, diff, stars, auto, ...Object.assign({}, ...run('save'))});
 function saveNow() { store.set(pack()); }
-const UP = [['sp', 'محرّك أقوى', 'سرعة كل الدرونز +12%'], ['pow', 'متفجّرات أتقل', 'قوة التدمير +20%'], ['rad', 'موجة أوسع', 'مدى الانفجار +13%'], ['hp', 'درع', 'بتتحمّل رصاصتين زيادة'], ['rt', 'شحن أسرع', 'الدرونز بترجع أسرع بربع'], ['cap', 'منصّة أكبر', 'درون زيادة جاهزة من كل نوع'], ['eye', 'كاميرا أقوى', 'الهيرون بيكشف 20% أبعد'], ['def', 'دفاع أشرس', 'دفاعات القاعدة أقوى بربع']];
+const UP = [['sp', 'محرّك أقوى', 'سرعة كل الدرونز +12%'], ['pow', 'متفجّرات أتقل', 'قوة التدمير +20%'], ['rad', 'موجة أوسع', 'مدى الانفجار +13%'], ['hp', 'درع', 'بتتحمّل رصاصتين زيادة'], ['rt', 'شحن أسرع', 'الدرونز بترجع أسرع بربع'], ['cap', 'منصّة أكبر', 'درون زيادة جاهزة من كل نوع'], ['eye', 'كاميرا أقوى', 'طياراتك بتكشف 20% أبعد'], ['def', 'دفاع أشرس', 'دفاعات القاعدة أقوى بربع']];
 function win() {
   state = 'won'; follow = null; sfx.win(); const g0 = gen(), pct = stat.s ? Math.round(stat.h / stat.s * 100) : 0, bonus = Math.round(base) * 2; score += bonus; const fresh1 = level === maxL, name = $('lv').textContent, st = base >= 90 ? 3 : base >= 50 ? 2 : 1, done = level; stars[done] = Math.max(stars[done] || 0, st); level++; if (fresh1) maxL = level;
   dialog(done === ST.length ? 'ربحت الحرب كلها!' : 'صدّيت الهجوم', `نجوم المرحلة: ${st} من 3. وقّعت ${stat.k} هدف. هنّي أطلقوا ${stat.s} مرة وصابوا ${stat.h} (${pct}%). ` + (gen() > g0 ? 'الدرونز صارت جيل ' + gen() + '، ' : 'الدرونز صارت ') + 'أسرع وأقوى.', true); run('win', done, st);
@@ -863,14 +866,14 @@ const GROUPS = [['air', 'درونز'], ['planes', 'طيارات'], ['guns', 'م�
 const ICON = {air: '<path d="M3 7h6M15 7h6M6 7v3l4 2h4l4-2V7M10 12v3h4v-3"/>', planes: '<path d="M12 3v18M3 12l9-3 9 3M8 20l4-1.500 4 1.500"/>', guns: '<path d="M4 18a3 3 0 1 0 6 0 3 3 0 1 0-6 0M8 15l11-9 1.500 2L11 17"/>', base: '<path d="M4 20V9l3-2v2l5-3 5 3V7l3 2v11zM10 20v-5h4v5"/>', up: '<path d="M12 3l7 7h-4v5H9v-5H5zM6 20h12"/>'};
 const card = (attr, name, color, inner = '') => `<button class="card" ${attr} aria-label="${name}" style="--c:${color}"><canvas width="184" height="92"></canvas><em></em>${inner}<span class="nm">${name}</span><i></i></button>`;
 function group(k) {
-  return (k === 'air' ? card('data-sm="1"', 'ذكي', '#ffd166') + DR.map((d, i) => level >= d.lv ? card(`data-i="${i}"`, d.n, d.c) : '').join('') : '') + (k === (early() && !phone() ? 'air' : 'planes') ? card('id="her"', 'هيرون', '#5ce0c0', `<span class="ms">${'<b></b>'.repeat(mslN())}</span>`) : '') + run('cards', k).join('');
+  return (k === 'air' ? card('data-sm="1"', 'ذكي', '#ffd166') + DR.map((d, i) => level >= d.lv ? card(`data-i="${i}"`, d.n, d.c) : '').join('') : '') + (k === (early() && !phone() ? 'air' : 'planes') ? flCard(0) : '') + (k === 'planes' ? flCard(1) : '') + run('cards', k).join('');
 }
 function cards() {
   const G = GROUPS.filter(q => !phone() || !/base|up/.test(q[0])).map(([k, n]) => [k, n, group(k)]).filter(q => q[2]);
   $('bot').className = 'tabs' + (early() && !phone() ? ' early' : '');
   $('bot').innerHTML = `<div id="tabs" role="tablist">${G.map(([k, n]) => `<button data-tab="${k}" role="tab"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${n}<u></u></button>`).join('')}</div><div id="row">${G.map(q => `<div class="grp" data-g="${q[0]}">${q[2]}</div>`).join('')}<button id="boom">فجّر</button></div>`;
   $('bot').querySelectorAll('[data-i]').forEach(b => { const c = b.querySelector('canvas').getContext('2d'); c.setTransform(54, 0, 0, -54, 92, 50); drawDrone(c, +b.dataset.i, gen(), .4); });
-  const c = $('her').querySelector('canvas').getContext('2d'); c.setTransform(36, 0, 0, -36, 96, 56); plane(c, .4);
+  const c = $('her')?.querySelector('canvas').getContext('2d'); if (c) c.setTransform(36, 0, 0, -36, 96, 56), plane(c, .4);
   run('cardsReady'); tab(bar);
 }
 function tab(k) {
@@ -880,14 +883,18 @@ function tab(k) {
 const role = (h = her) => ldRole(h) || (!auto || !h || h.dead ? '' : guard(h) ? 'حماية' : 'هجوم');
 const mc = $('map'), mg = mc.getContext('2d');
 function hud() {
+  flFresh();
   $('hpn').textContent = Math.ceil(base); $('hpb').style.width = base + '%'; $('hpb').style.background = base < 35 ? '#ff6b35' : '#5ce0c0'; $('lv').textContent = 'مرحلة ' + level + ' · ' + DIFF[diff].n; $('sc').textContent = score;
   $('bot').querySelectorAll('[data-i]').forEach(b => { const i = +b.dataset.i, c = charge[i]; b.className = 'card ' + (i === sel && !smOn ? 'on ' : '') + (c < 1 ? 'no' : ''); b.querySelector('em').textContent = Math.floor(c); b.lastElementChild.style.width = (c >= spec(i).cap ? 0 : c % 1 * 100) + '%'; });
-  $('her').className = 'card ' + (act && act === her ? 'on' : her || herT < 1 && !her ? (her ? '' : 'no') : 'new'); run('hud'); $('her').lastElementChild.style.width = her ? ldBar(her) * 100 + '%' : herT < 1 ? herT * 100 + '%' : 0;
-  const ms = her ? her.dead ? 0 : her.msl : herT < 1 ? 0 : mslN(); $('her').querySelectorAll('.ms b').forEach((b, i) => b.className = i < ms ? 'f' : '');
-  $('her').querySelector('em').textContent = role();
+  const hc = $('her'); if (hc) hc.className = 'card ' + (act && act === her ? 'on' : her || herT < 1 && !her ? (her ? '' : 'no') : 'new'); run('hud'); if (hc) heronCard(hc);
   const C = act?.scout; if (C) { $('boom').className = 'cmd' + (auto ? ' yes' : ''); $('boom').textContent = auto ? 'آلي' : 'يدوي'; $('boom').setAttribute('aria-label', 'قيادة ' + (act.label || 'الهيرون') + ': ' + (auto ? 'آلي' : 'يدوي')); return map(); } $('boom').removeAttribute('aria-label');
   $('boom').className = act && !act.scout ? '' : 'no'; $('boom').textContent = act?.ammo ? 'صواريخ' : 'فجّر';
   map();
+}
+function heronCard(hc) {
+  hc.lastElementChild.style.width = her ? ldBar(her) * 100 + '%' : herT < 1 ? herT * 100 + '%' : 0;
+  const ms = her ? her.dead ? 0 : her.msl : herT < 1 ? 0 : mslN(); hc.querySelectorAll('.ms b').forEach((b, i) => b.className = i < ms ? 'f' : '');
+  hc.querySelector('em').textContent = !her && herT < 1 ? Math.ceil((1 - herT) * FL.fly) + ' ث' : role();
 }
 function map() {
   const w = mc.clientWidth, h = mc.clientHeight; if (mc.width !== w * 2 | 0) { mc.width = w * 2; mc.height = h * 2; } mg.setTransform(2, 0, 0, 2, 0, 0); mg.clearRect(0, 0, w, h); const X = x => 8 + x / (WORLD + 3) * (w - 16);
@@ -924,10 +931,10 @@ function hold() {
   if (ptr.mode === 'fly' && act?.scout) { const dx = wx(ptr.x) - act.x; act.tx = cl(act.x + (Math.abs(dx) > 3 ? Math.sign(dx) * 15 : dx), 6, WORLD - 2); return; }
   if (ptr.mode === 'fly' && act) { act.tx = wx(ptr.x); act.ty = cl(wy(ptr.y), .45, CEIL); const p = act.b.getPosition(), dx = act.tx - p.x, dy = act.ty - p.y, n = Math.hypot(dx, dy); if (n > 2.5) { act.tx = p.x + dx / n * 14; act.ty = p.y + dy / n * 14; } }
 }
-function swap() { auto = !auto; const n = act?.label || 'الهيرون'; tip(auto ? `قيادة آلية: ${n} بيختار الدرون وبيبعتها` : `قيادة يدوية: ${n} بيكشف، وإنت بتبعت`, 3); store.set(pack()); hud(); }
+function swap() { auto = !auto; const n = (act?.scout ? act : her || flyers()[0])?.label || 'الهيرون'; tip(auto ? `قيادة آلية: ${n} بيختار الدرون وبيبعتها` : `قيادة يدوية: ${n} بيكشف، وإنت بتبعت`, 3); store.set(pack()); hud(); }
 $('bot').addEventListener('click', e => { audio(); const b = e.target.closest('button'); if (!b || state !== 'play') return; if (b.dataset.tab) { phone() ? phTray(b.dataset.tab) : tab(b.dataset.tab); return; } if (ask('click', b)) return; if (b.id === 'her') { scout(); return; } if (b.id === 'boom') { if (act?.scout) { swap(); return; } if (act && !act.scout) fire(act); else tip('نقّي درون بالأول', 1.5); return; } const i = +b.dataset.i; sel = i; smOn = false; if (launch(i) && level === 1) tip('ضلّك كابس عالشاشة لتسوقها، أو كبوس على هدف', 4); });
 addEventListener('keydown', e => { if (e.repeat) { if (state === 'play' && e.code === 'Space') e.preventDefault(); return; }   // a key held down counts once: the falcon must not fire and then blow itself up
-  const k = e.code; if (k === 'Tab' && state === 'play' && !phone()) { e.preventDefault(); const l = [...document.querySelectorAll('[data-tab]')].map(q => q.dataset.tab); tab(l[(l.indexOf(bar) + 1) % l.length]); return; } if (state === 'play' && ask('key', k)) return; if (/^(Arrow|Space)/.test(k) && state === 'play') e.preventDefault(); if (k === 'KeyP' || k === 'Escape') pause(); if (/^Digit[1-5]$/.test(k)) { audio(); if (launch(+k[5] - 1)) smOn = false; } if (k === 'Space' && state === 'play' && act && !act.scout) fire(act); if (k === 'KeyC' && state === 'play') swap(); if (k === 'KeyH' || k === 'Digit6') { audio(); scout(); } key(k, 1); });
+  const k = e.code; if (k === 'Tab' && state === 'play' && !phone()) { e.preventDefault(); const l = [...document.querySelectorAll('[data-tab]')].map(q => q.dataset.tab); tab(l[(l.indexOf(bar) + 1) % l.length]); return; } if (state === 'play' && ask('key', k)) return; if (/^(Arrow|Space)/.test(k) && state === 'play') e.preventDefault(); if (k === 'KeyP' || k === 'Escape') pause(); if (/^Digit[1-5]$/.test(k)) { audio(); if (launch(+k[5] - 1)) smOn = false; } if (k === 'Space' && state === 'play' && act && !act.scout) fire(act); if (k === 'KeyC' && state === 'play') swap(); key(k, 1); });
 addEventListener('keyup', e => key(e.code, 0)); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; ptr.down = false; });
 function key(k, v) { keys[k] = v; keys.x = (keys.ArrowRight || keys.KeyD || 0) - (keys.ArrowLeft || keys.KeyA || 0); keys.y = (keys.ArrowUp || keys.KeyW || 0) - (keys.ArrowDown || keys.KeyS || 0); }
 mc.addEventListener('pointerdown', e => { audio(); const q = mc.getBoundingClientRect(); const x = (e.clientX - q.left - 8) / (q.width - 16) * (WORLD + 3); if (!ask('mapTap', x)) scout(x); });

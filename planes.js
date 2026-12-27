@@ -2,41 +2,42 @@
 /* ---------- two more aircraft to lead with: the reaper (stage 21) and the bayraktar (stage 31) ----------
    Each is an object with the same fields as the heron, so steering, camera, command brain, enemy fire and drawing are the
    heron's own code in game.js (`flyers`, `take`, `glide`, `command`, `drawScout`). Here: numbers, weapons, laser, cards.
-   key = keyboard, home = place over the base, wait = where it goes by itself, back = seconds until the next one after a loss,
+   The player buys them (fleet.js). key = keyboard, home = place over the base, wait = where it goes by itself while another one keeps the base,
    ms / hv = guided missiles / heavy bombs, cd = seconds between its own shots, rl / rlh = seconds to reload one over the base. */
 const PN = {
-  reaper: {lv: 21, n: 'ريبر', label: 'الريبر', key: 'KeyR', col: '#8fc4ff', alt: 14.5, vmax: 20, see: 30, hp: 1.8, home: 9, wait: 30, back: 30,
+  reaper: {lv: 21, n: 'ريبر', label: 'الريبر', key: 'KeyR', col: '#8fc4ff', alt: 14.5, vmax: 20, see: 30, hp: 1.8, home: 9, wait: 30,
     ms: 8, hv: 2, cd: 2.5, rl: 8, rlh: 20, pow: 165, rad: 2.6, vm: 1.6, bpow: 430, brad: 5, bvm: 1.8, k: 1.2,
-    lost: 'وقّعوا الريبر! بدّو نص دقيقة ليرجع', tip: 'وصل الريبر! خدو من «طيارات» لقدّام، بيصيد المدرّعات لحالو', use: 'كبسة على الوحش أو على بيت بترمي قنبلة تقيلة'},
-  tb2: {lv: 31, n: 'بيرقدار', label: 'البيرقدار', key: 'KeyT', col: '#b6f35c', alt: 11.4, vmax: 10, see: 20, hp: .65, home: 17, wait: 45, back: 10,
+    tip: 'الريبر معك! خدو من «طيارات» لقدّام، بيصيد المدرّعات لحالو', use: 'كبسة على الوحش أو على بيت بترمي قنبلة تقيلة'},
+  tb2: {lv: 31, n: 'بيرقدار', label: 'البيرقدار', key: 'KeyT', col: '#b6f35c', alt: 11.4, vmax: 10, see: 20, hp: .65, home: 17, wait: 45,
     ms: 4, hv: 0, cd: 3, rl: 6, rlh: 1, pow: 80, rad: 1.8, vm: 1.4, k: .95,
-    lost: 'وقّعوا البيرقدار! بيرجع بسرعة', tip: 'وصل البيرقدار! وقّفو فوق العدو: كل هدف تحت ليزرو بياكل ضربة أقوى بالتلت'}};
+    tip: 'البيرقدار معك! وقّفو فوق العدو: كل هدف تحت ليزرو بياكل ضربة أقوى بالتلت'}};
 const PN_ALONE = 3;                                                // it takes this many times longer between its own shots while nobody leads it
 for (const k in PN) PN[k].kind = k;                               // a second one (shop.js) has its own key and the kind of the first
 const PNK = Object.keys(PN), pnUp = 1.35, pnBase = 20;             // pnUp = damage on a lased target, pnBase = reloads only left of this x
-let pnF = {};                                                     // per aircraft: {o: in the air or null, T: 0 to 1 ready, w: seconds ready on the ground, first}
+let pnF = {};                                                     // per aircraft: {o: in the air or null, T: 0 to 1 ready, w: seconds ready on the ground, first: from the start of the stage, esc: goes along with the master (shop.js)}
 const pnMs = k => PN[k].ms + BOOST.air(PN[k].kind) * (PN[k].kind === 'reaper' ? 2 : 1), pnAmmo = o => o.msl ?? o.ms;   // missiles when full; a second heron keeps them in msl, like the first
 const pnFly = k => { const o = pnF[k]?.o; return o && !o.dead ? o : null; };
-const pnSecs = k => PN[k].back * DIFF[diff].rt, pnPow = v => v * (1 + (level - 1) * .06 + up.pow * .2);
+const pnPow = v => v * (1 + (level - 1) * .06 + up.pow * .2);
 
-plug('build', L => { pnF = {}; for (const k of PNK) if (L >= PN[k].lv && (!PN[k].own || PN[k].own())) pnF[k] = {o: null, T: 1, w: 0, first: true}; });
+plug('build', L => { pnF = {}; for (const k of PNK) if (flHas(k)) pnF[k] = {o: null, T: 1, w: 0, first: true, esc: true}; });
 plug('flyers', () => PNK.map(k => pnF[k]?.o).filter(Boolean));
 plug('spotters', () => PNK.map(pnFly).filter(Boolean).map(o => ({x: o.x, y: o.y, r: o.sees(), name: o.pn, o})));
 plug('sights', vis => { for (const k of PNK) { const o = pnFly(k); if (o && !ldDown(o)) { const q = o.sees() * cl(o.y / o.alt, .3, 1); vis.push([o.x - q, o.x + q]); } } });
 
 function pnTakeOff(k, tx) {
   const d = PN[k], hp = Math.round((12 + level) * d.hp * airHp(d.kind)), o = {pn: k, scout: 1, x: 3, y: 5, vx: 6, vy: 3, tx, hp, max: hp, dir: 1, flash: 0, t: 0, foe: null, hot: 0, ms: pnMs(k), hv: d.hv, mcd: 1, tcd: 0, rl: 0, rh: 0, spot: null,
-    label: d.label, lost: d.lost, alt: d.alt, vmax: d.vmax, col: d.col, sees: () => d.see * airEye(d.kind) * (1 + up.eye * .2) * (stage(level).eye || 1) * (o.sharp ?? 1)};
+    get label() { return d.label; }, alt: d.alt, vmax: d.vmax, col: d.col, sees: () => d.see * airEye(d.kind) * (1 + up.eye * .2) * (stage(level).eye || 1) * (o.sharp ?? 1)};
   o.b = {getPosition: () => o, getLinearVelocity: () => ({x: o.vx, y: o.vy})}; o.paint = () => { g.scale(d.k, d.k); pnDraw(g, k, o.t, o.flash > 0, pnAmmo(o), o.hv); }; if (d.kind === 'her') { o.msl = o.ms; o.ms = 0; }
   pnF[k].o = o; pnF[k].w = 0; pnF[k].first = false; sfx.go(); return o;
 }
+const pnTold = new Set();                                           // whose tap was explained since the page was loaded
 function pnTake(k, x) {                                          // same as scout() for the heron: take it, send it to x, or on a second press send it home
-  const f = pnF[k], d = PN[k]; if (state !== 'play' || !f || x === undefined && ldCard(f.o)) return;
-  if (f.o ? f.o.dead : f.T < 1) { tip(d.label + ' عم يتجهّز', 1.4); return; }
-  if (x === undefined && f.o && act === f.o) { f.o.tx = d.home; f.o.sel = false; act = follow = null; tip(d.label + ' رجع عالقاعدة يتسلّح', 2.5); return; }
-  const o = f.o || pnTakeOff(k, d.wait); if (x !== undefined) o.tx = cl(x, 6, WORLD - 2);
-  take(o);
-  if (d.use && level === d.lv && !f.told) { f.told = true; unhint(d.tip); tip(d.use, 6); }
+  const f = pnF[k], d = PN[k]; if (state !== 'play' || !f || !flHas(k) || x === undefined && ldCard(f.o)) return;
+  if (f.o?.dead || f.T < 1) { tip(d.label + ' عم يتجهّز', 1.4); return; }
+  if (x === undefined && f.o && act === f.o) { f.o.tx = d.home; f.esc = false; f.o.sel = false; act = follow = null; tip(d.label + ' رجع عالقاعدة يتسلّح', 2.5); return; }
+  const o = f.o || pnTakeOff(k, d.wait); if (x !== undefined) { o.tx = cl(x, 6, WORLD - 2); f.esc = false; }
+  take(o); unhint(d.tip);
+  if (d.use && !pnTold.has(k)) { pnTold.add(k); tip(d.use, 6); }
 }
 
 /* ---------- weapons ---------- */
@@ -81,9 +82,12 @@ plug('boost', e => pnLased(e) ? pnUp : 1);
 plug('step', dt => {
   for (const k in pnF) {
     const f = pnF[k], d = PN[k], o = f.o;
-    if (!o) { if (f.T < 1) f.T = Math.min(1, f.T + dt / pnSecs(k)); else if (wing && (f.w += dt) >= (f.first ? 4 : 1)) { if (f.first && !d.own && level === d.lv) hint(d.tip, 8, 0); pnTakeOff(k, Math.min(d.wait, WORLD - 2)); } continue; }
-    if (glide(o, dt)) { f.o = null; f.T = 0; continue; }
-    if (o.dead) continue;
+    if (o && glide(o, dt)) f.o = null;
+    if (!flHas(k)) { if (!f.o) delete pnF[k]; continue; }           // shot down and fallen, and nothing bought in its place
+    if (!o || o.dead) {                                          // a new one gets ready, also while the old one still falls
+      if (f.T < 1) f.T = Math.min(1, f.T + dt / FL.fly); else if (!f.o && wing && (f.w += dt) >= (f.first && k !== flFirst() ? 4 : 1)) { if (f.first && level === d.lv && d.use) hint(d.tip, 8, 0); pnTakeOff(k, Math.min(shPost(k), WORLD - 2)); }
+      continue;
+    }
     command(dt, o); if (d.kind === 'her') selfDefend(dt, o); else pnArms(o, dt); if (state !== 'play') return;
     if (d.kind === 'tb2') { const was = o.spot; o.spot = ens.filter(e => pnLased(e) && Math.abs(e.x - o.x) < zone(o)).sort((a, b) => pnMark(b) - pnMark(a))[0] || null; if (o.spot !== was) o.lkT = now; }
   }
@@ -132,19 +136,18 @@ plug('map', X => { for (const k in pnF) { const o = pnF[k].o; if (o) { const x =
 
 /* ---------- cards ---------- */
 const pnRole = k => { const o = pnFly(k); if (ldOn(o)) return ldRole(o); if (!o || !auto) return ''; return o.x < pnBase && (pnAmmo(o) < pnMs(k) || o.hv < PN[k].hv) ? 'تسليح' : guard(o) ? 'حماية' : o.sel ? 'هجوم' : 'دورية'; };
-plug('cards', q => q !== 'planes' ? '' : Object.keys(pnF).map(k => card(`id="pn${k}" data-pn="${k}"`, PN[k].n, PN[k].col, `<span class="pm">${'<b></b>'.repeat(pnMs(k))}${'<b class="hv"></b>'.repeat(PN[k].hv)}</span>`)).join(''));
-plug('cardsReady', () => { for (const k in pnF) { const c = $('pn' + k).querySelector('canvas').getContext('2d'), z = {reaper: 28, tb2: 29, her: 34}[PN[k].kind]; c.setTransform(z, 0, 0, -z, 80, 52); pnDraw(c, k, .4, false, 0, 0); } });
+const pnCard = (k, at) => card(`id="pn${k}" data-pn="${k}" ${at}`, PN[k].n, PN[k].col, `<span class="pm">${'<b></b>'.repeat(pnMs(k))}${'<b class="hv"></b>'.repeat(PN[k].hv)}</span>`);
+plug('cardsReady', () => { for (const k in pnF) { if (!$('pn' + k)) continue; const c = $('pn' + k).querySelector('canvas').getContext('2d'), z = {reaper: 28, tb2: 29, her: 34}[PN[k].kind]; c.setTransform(z, 0, 0, -z, 80, 52); pnDraw(c, k, .4, false, 0, 0); } });
 plug('hud', () => {
   for (const k in pnF) {
     const b = $('pn' + k), f = pnF[k], o = f.o, d = PN[k]; if (!b) continue; const down = o ? o.dead : f.T < 1, full = !o && !down;
     b.className = 'card ' + (o && act === o ? 'on' : down ? 'no' : o ? '' : 'new');
     b.lastElementChild.style.width = (o ? ldBar(o) * 100 : f.T < 1 ? f.T * 100 : 0) + '%';
-    b.querySelector('em').textContent = !o && down ? Math.ceil((1 - f.T) * pnSecs(k)) + ' ث' : pnRole(k);
+    b.querySelector('em').textContent = !o && down ? Math.ceil((1 - f.T) * FL.fly) + ' ث' : pnRole(k);
     b.querySelectorAll('.pm b').forEach((q, i) => q.classList.toggle('f', full || !!o && !o.dead && (i < pnMs(k) ? i < pnAmmo(o) : i - pnMs(k) < o.hv)));
   }
 });
 plug('click', b => { if (!b.dataset.pn) return false; pnTake(b.dataset.pn); return true; });
-plug('key', c => { const k = PNK.find(k => PN[k].key === c && pnF[k]); if (!k) return false; audio(); pnTake(k); return true; });
 plug('mapTap', x => { const k = PNK.find(k => pnFly(k)?.sel); if (!k) return false; pnTake(k, x); return true; });
 
 // not Object.assign: that would copy the value of a getter once, instead of the getter

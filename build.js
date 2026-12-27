@@ -3,7 +3,7 @@
    Gold comes from kills and from the stars of a stage; the tab «القاعدة» spends it.
    bdOwn = what the player really has (saved). bdNow = what this stage uses: bdOwn itself, or a lent copy when the player
    jumped ahead in the open stage list, so that a stage tried early is fair and never touches the saved base. */
-const BD = {from: 21, x: 19, start: 150, cap: 1500, star: 100, dome: 24, tip: 16,   // from: full pay, once a purse of at least `start`, and the lent base begin here
+const BD = {from: 21, x: 19, start: 150, cap: 3000, star: 100, dome: 24, tip: 16,   // from: full pay, once a purse of at least `start`, and the lent base begin here
   fix: 25, fixAt: 80, fixUp: 1.6,                                // repair: health given, first price, how the price grows in a stage
   hp: [0, 120, 280, 520], mend: [0, 80, 200, 380],               // wall health per level, price of a full wall repair per level
   gun: [0, .6, 1, 1.5], rt: .15};                                // second gun compared with the first one, recharge speed per workshop level
@@ -59,7 +59,7 @@ plug('win', (L, st) => {                                         // level has al
   $('dp').textContent += ` ذهب: +${n}، وصار معك ${bdNow.m}${bdNow.m === BD.cap ? ' (أكتر شي بينحمل)' : ''}.${bdLent() ? ' هيدا ذهب تجربة لأنك نطّيت لقدّام، وما بينحفظ.' : ''}`;
 });
 plug('lose', saveNow);             // the gold of a lost stage stays, also if the page is closed now
-plug('save', () => ({bd: {...bdOwn}}));
+plug('save', () => ({bd: {...bdOwn, m: bdOwn.m + flOwed()}}));   // flOwed: fleet.js
 plug('load', sv => {
   const q = sv.bd || {}, num = (v, top) => Number.isFinite(+v) ? cl(Math.floor(+v), 0, top) : 0;
   bdOwn = {m: num(q.m, BD.cap), g: num(q.g, 1)}; for (const k of bdKeys) bdOwn[k] = num(q[k], 3); bdNow = bdOwn; bdLentL = 0;
