@@ -1,7 +1,8 @@
 """The rules that carry the balance: strength of a stage, crowds, enemy fire, the attack on the base, pay. Who wins how often is measured in tests/test_game.py and tests/sim.js."""
 async def test(pg, page, E, ok):
     r = await E('''()=>{const G=T.G,f=(L,d,even)=>{T.field(L,d);G.even=even;const e=T.foe('rifle',60),t=T.foe('tank',70);const h=[e.hp,t.hp];G.start(L);const n=G.s.queue.filter(q=>['rifle','rpg','shield'].includes(q.k)).length+3;return [...h,n,G.push(L,'gap'),G.push(L,'dmg')]};
-      return [10,20,21,30,40].map(L=>[f(L,1,false),f(L,1,true)])}'''); await E('T.G.even=false')
+      return [15,20,21,30,40].map(L=>[f(L,1,false),f(L,1,true)])}'''); await E('T.G.even=false')
+    # stage 15, not 10: the first ten stages are softer than the tables since they have no aircraft of their own (fleet.js)
     ok('a hard stage: tougher, more of them, closer together, worse for the base', all(a[0] > b[0] and a[1] > b[1] and a[2] > b[2] and a[3] < 1 < a[4] and b[3] == b[4] == 1 for a, b in r), [[round(x, 1) for x in a] for a, b in r])
     r = await E('''()=>{const G=T.G,o=[];for(let L=1;L<=40;L++)for(const d of [0,1,2]){G.even=false;G.diff=d;G.start(L);const e=T.foe('rifle',60);o.push([L,d,e.hp/G.spec(0).pow])}return o.sort((a,b)=>b[2]-a[2])[0]}''')
     ok('no sponge: two bees that hit kill a normal soldier, on every stage and difficulty (three on hard at most)', r[2] <= 3, r)
