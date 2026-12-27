@@ -113,6 +113,7 @@ function phShop(k = phPart) {                                    // draw the pag
   $('phL2').innerHTML = l.map(({key, name, c, q, can, top, gives}) => { const say = q.act === 'full' ? 'كامل' : q.act === 'fine' ? 'سليمة' : String(q.price), st = q.act === 'full' ? 'full' : q.act === 'fine' ? 'fine' : can ? 'rich' : 'poor';
     return `<button data-buy="${key}" class="${st}" style="--c:${c}" aria-label="${q.n || name}${top ? `، مستوى ${q.lv} من ${top}` : ''}، ${gives}، ${say}${/\d/.test(say) ? ' ذهب' : ''}"><canvas width="184" height="92"></canvas><span class="t"><b>${q.act === 'fix' && key === 'wall' ? 'صلّح السور' : name}</b>${top ? `<span class="lv">${'<i></i>'.repeat(top).replace(/<i>/g, (m, at) => at / 7 < q.lv ? '<i class="f">' : m)}</span>` : ''}<span class="g">${gives}</span></span><span class="p">${st === 'rich' || st === 'poor' ? bdCoinSvg : ''}${say}</span></button>`; }).join('') || '<p>هون بتعمّر سور ورشاش وغيرهن. بيفتح من المرحلة 5.</p>';
   $('phL2').querySelectorAll('[data-buy]').forEach((b, i) => l[i].base ? bdPaint(l[i].key, l[i].q, b.querySelector('canvas')) : shArt(b, l[i].key));
+  if (k === 'base' && plAny()) $('phL2').insertAdjacentHTML('afterbegin', PL_ROW);
   if (was) $('phL2').querySelector(`[data-buy=${was}]`)?.focus({preventScroll: true});
 }
 function phEnter() {

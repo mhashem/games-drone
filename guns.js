@@ -10,7 +10,8 @@ const guAUTO = {held: .3, alone: .3};                            // share of the
 const guBoost = {pow: 0, rate: 0, cap: 0};                       // raised by the base building: power +20% a step, speed +20% a step, one more shell ready a step
 let guList = [], guArmed = -1, guTap = null, guFresh = false;
 
-const guMax = t => Math.min(t.max, WORLD + 2);
+const guOff = t => bdAt(t.k) - t.x;                              // how far the player moved it: its reach moves along
+const guMax = t => Math.min(t.max + guOff(t), WORLD + 2), guMin = t => t.min + guOff(t);
 const guPower = t => t.pow * (1 + (level - 1) * .06) * (1 + guBoost.pow * .2);
 const guRate = t => t.rt / (1 + guBoost.rate * .2);              // seconds per shell
 const guCount = t => t.cap + guBoost.cap;                        // shells that can wait ready
@@ -40,7 +41,7 @@ function guLead(e, T) {                                          // where e will
 }
 function guPlan(q, X, Y, e) {                                    // the flattest arc that is clear of walls, at most 4 s
   const t = q.t; let T = 0, first = null;
-  for (let i = 0, x = X; i < 3; i++) { T = lerp(t.t0, t.t1, cl((x - t.min) / (guMax(t) - t.min), 0, 1)); if (e) x = guLead(e, T); }
+  for (let i = 0, x = X; i < 3; i++) { T = lerp(t.t0, t.t1, cl((x - guMin(t)) / (guMax(t) - guMin(t)), 0, 1)); if (e) x = guLead(e, T); }
   for (; T <= 4.001; T += .3) { const p = guArc(q, e ? guLead(e, T) : X, Y, T); first = first || p; if (guClear(p, t.rad)) return p; }
   return Object.assign(first, {shut: true});
 }
@@ -52,10 +53,11 @@ function guFire(i, X, Y = .3, e = null, byHand = true) {          // answers 'fi
   if (e?.dead) e = null; const at = e ? e.x : X, say = (s, k) => { if (byHand) tip(s, 2.2); return k; }, y = e ? e.y + .3 : guHouse(X, Y) ? Math.max(.3, Y) : .3;
   const p = guPlan(q, at, y, e);
   if (p.ax > guMax(t) + .5) return say('برّا مدى ' + t.the, 'far');
-  if (p.ax < t.min) return say('قريب كتير، ' + t.the + ' ما بيضرب حدّ القاعدة', 'near');
+  if (p.ax < guMin(t)) return say('قريب كتير، ' + t.the + ' ما بيضرب حدّ القاعدة', 'near');
   const eye = spotted(at) || (e?.rev > now ? {o: null} : null); if (!eye) return say('بدها طيارة تشوف الهدف', 'spot');
+  if (plOff(t.k)) return say(t.the + ' معطّل', 'broken');
   if (q.n < 1) return say(t.the + ' عم يتعبّى', 'load');
-  const sc = t.sc * (guLased(e) ? .2 : 1), o = guArc(q, Math.max(t.min, p.ax + (R() + R() - 1) * sc), p.ay, p.T), base0 = guPower(t);
+  const sc = t.sc * (guLased(e) ? .2 : 1), o = guArc(q, Math.max(guMin(t), p.ax + (R() + R() - 1) * sc), p.ay, p.T), base0 = guPower(t);
   if (byHand && p.shut) tip('في بيت بالطريق، القذيفة رح تنزل عليه', 2.2);
   q.n--; q.a = o.a; q.kick = 1;
   bombs.push({lkT: now, gu: t.k, e0: e, eye: eye.o, ax: o.ax, ay: o.ay, T: o.T, t: 99, x: o.x, y: o.y, vx: o.vx, vy: o.vy, rad: t.rad, get pow() { return base0 * guBonus(e); }, vm: t.vm, c: t.c, draw: guDrawShell});
@@ -84,7 +86,7 @@ function guPick(i) {
     if (e.air || e.dead || !seen(e) || !(spotted(e.x) || e.rev > now && guHeld()) || (own !== null && Math.abs(e.x - own) < 14)) continue;
     let v = guRank(e); if (!v) { const n = guCrowd(e, t.rad * .8); if (n > 4 && !guShells().some(b => Math.abs(b.ax - guLead(e, b.T - 99 + b.t)) < t.rad)) v = 100 + n; } if (!v) continue;
     v += (1 - e.x / WORLD) * 5; if (v <= bv || (v >= 200 && coming(e) >= e.hp)) continue;
-    const p = guPlan(q, e.x, e.y + .3, e); if (p.shut || p.ax > guMax(t) || p.ax < t.min || (own !== null && Math.abs(p.ax - own) < 14)) continue;
+    const p = guPlan(q, e.x, e.y + .3, e); if (p.shut || p.ax > guMax(t) || p.ax < guMin(t) || (own !== null && Math.abs(p.ax - own) < 14)) continue;
     best = e; bv = v;
   }
   return best;
@@ -92,7 +94,7 @@ function guPick(i) {
 function guCommand(dt) {
   if (!auto || !spotters().length) return; const k = guHeld() ? guAUTO.held : guAUTO.alone;
   guList.forEach((q, i) => {
-    q.au -= dt * k; q.look -= dt; if (q.au > 0 || q.look > 0 || q.n < 1) return; q.look = .25;
+    q.au -= dt * k; q.look -= dt; if (q.au > 0 || q.look > 0 || q.n < 1 || plOff(q.t.k)) return; q.look = .25;
     const e = guPick(i); if (!e || guFire(i, e.x, .3, e, false) !== 'fire') return; q.au = guRate(q.t);
     smCall(e, q.t);
   });
@@ -105,7 +107,7 @@ plug('step', dt => {
   guCommand(dt);
 });
 plug('build', L => {
-  guList = guTYPES.filter(t => L >= t.lv).map(t => ({t, x: t.x, n: guCount(t), a: t.rest, kick: 0, au: 1, look: 0}));
+  guList = guTYPES.filter(t => L >= t.lv).map(t => ({t, get x() { return bdAt(t.k); }, n: guCount(t), a: t.rest, kick: 0, au: 1, look: 0}));
   guArmed = -1; guTap = null; const q = guTYPES.find(t => t.lv === L); guFresh = !!q;
   if (q) hint('وصل للقاعدة ' + q.n + ' ' + q.km + '. ' + q.info + '. كبوس كرتو وبعدين عالهدف', 7, 9.5);
 });
@@ -137,15 +139,15 @@ plug('drawFront', () => {
     const left = cl((b.T - 99 + b.t) / b.T, 0, 1); g.globalAlpha = .8; g.strokeStyle = b.c; g.lineWidth = .1; g.beginPath(); g.ellipse(b.ax, .06, b.rad * (.35 + left * .65), .3, 0, 0, 6.29); g.stroke(); g.globalAlpha = 1;
     if (b.eye && !b.eye.dead && !b.eye.gone && smLinks.has(b)) { g.setLineDash([.3, .5]); g.globalAlpha = .4; line(g, b.c, .045, b.eye.x, evOY(b.eye) - .5, b.ax, b.ay); g.globalAlpha = 1; g.setLineDash([]); }
   }
-  const q = guList[guArmed]; if (!q) return; const t = q.t, x1 = guMax(t);
-  g.globalAlpha = .3; rect(g, t.c, t.min, -.6, x1 - t.min, .6); g.globalAlpha = 1; line(g, t.c, .14, t.min, -.05, x1, -.05);
-  for (let x = Math.ceil(Math.max(t.min, cam - 2) / 5) * 5; x < Math.min(x1, cam + viewW + 2); x += 5) line(g, t.c, .1, x, -.05, x, x % 10 ? -.3 : -.55);
-  for (const [x, d] of [[t.min, 1], [x1, -1]]) { line(g, '#241a2c', .26, x, -.6, x, 2.2); line(g, t.c, .14, x, -.6, x, 2.2); poly(g, t.c, x, 2.2, x + d * 1.1, 1.85, x, 1.5); }
+  const q = guList[guArmed]; if (!q) return; const t = q.t, x0 = guMin(t), x1 = guMax(t);
+  g.globalAlpha = .3; rect(g, t.c, x0, -.6, x1 - x0, .6); g.globalAlpha = 1; line(g, t.c, .14, x0, -.05, x1, -.05);
+  for (let x = Math.ceil(Math.max(x0, cam - 2) / 5) * 5; x < Math.min(x1, cam + viewW + 2); x += 5) line(g, t.c, .1, x, -.05, x, x % 10 ? -.3 : -.55);
+  for (const [x, d] of [[x0, 1], [x1, -1]]) { line(g, '#241a2c', .26, x, -.6, x, 2.2); line(g, t.c, .14, x, -.6, x, 2.2); poly(g, t.c, x, 2.2, x + d * 1.1, 1.85, x, 1.5); }
   if (guTap) { const e = guTap.e; if (e && !e.dead && seen(e)) { guTap.x = e.x; guTap.y = e.y + (e.veh ? e.h * .5 : 1); } guRing(guTap.x, guTap.y, (e?.veh ? 1.7 : 1.1) + Math.max(0, .3 - now + guTap.t) * 3, guTap.ok ? t.c : '#ff4d3d'); }
 });
 plug('map', (X, h) => {
   for (const b of guShells()) { const x = X(b.x); disc(mg, b.c, x, cl(h - 12 - b.y * .5, 5, h - 10), 1.8); mg.strokeStyle = b.c; mg.lineWidth = 1; mg.beginPath(); mg.arc(X(b.ax), h - 11, 4, 0, 6.29); mg.stroke(); }
-  const q = guList[guArmed]; if (!q) return; const a = X(q.t.min), b = X(guMax(q.t));
+  const q = guList[guArmed]; if (!q) return; const a = X(guMin(q.t)), b = X(guMax(q.t));
   mg.globalAlpha = .25; rect(mg, q.t.c, a, 4, b - a, h - 8); mg.globalAlpha = 1; rect(mg, q.t.c, a, h - 6, b - a, 2.5); rect(mg, q.t.c, a, 4, 1.5, h - 8); rect(mg, q.t.c, b - 1.5, 4, 1.5, h - 8);
   if (guTap) { mg.strokeStyle = guTap.ok ? '#fff6e6' : '#ff4d3d'; mg.lineWidth = 1.8; mg.beginPath(); mg.arc(X(guTap.x), h / 2, 6, 0, 6.29); mg.stroke(); }
 });
@@ -158,7 +160,7 @@ const guCards = () => [...$('bot').querySelectorAll('[data-gu]')];
 plug('cards', k => k === 'guns' ? guList.map((q, i) => card(`data-gu="${i}"`, q.t.n, q.t.c, `<span class="km">${q.t.km}</span>`)).join('') : '');
 plug('cardsReady', () => guCards().forEach(b => { const q = guList[+b.dataset.gu], c = b.querySelector('canvas').getContext('2d'); c.setTransform(26, 0, 0, -26, 86, 74); guDraw(c, q.t, Math.min(q.t.rest, .95), 0); }));
 plug('hud', () => {
-  guCards().forEach(b => { const i = +b.dataset.gu, q = guList[i], on = i === guArmed; b.className = 'card gu' + (on ? ' arm' : '') + (q.n < 1 ? ' no' : ''); b.setAttribute('aria-pressed', on); b.querySelector('em').textContent = Math.floor(q.n + 1e-6); b.lastElementChild.style.width = (q.n >= guCount(q.t) ? 0 : q.n % 1 * 100) + '%'; });
+  guCards().forEach(b => { const i = +b.dataset.gu, q = guList[i], on = i === guArmed; b.className = 'card gu' + (on ? ' arm' : '') + (q.n < 1 || plOff(q.t.k) ? ' no' : ''); b.setAttribute('aria-pressed', on); b.querySelector('em').textContent = Math.floor(q.n + 1e-6); b.lastElementChild.style.width = (q.n >= guCount(q.t) ? 0 : q.n % 1 * 100) + '%'; });
   $('bot').querySelector('[data-tab="guns"]')?.classList.toggle('hot', guFresh);   // a dot until the player has looked at the new gun
 });
 plug('tab', k => { if (k === 'guns') guFresh = false; else { guArmed = -1; guTap = null; } });
@@ -167,4 +169,4 @@ guFirst('key', k => { if (/^(Digit\d|Key[HRTJFG])$/.test(k)) guArmed = -1; });
 guFirst('tap', (X, Y, e) => { if (!guList[guArmed]) return false; guAt(X, Y, e && !e.air ? e : null); if (!follow) { focusX = cam + viewW / 2; holdCam = Math.max(holdCam, 5); } return true; });
 guFirst('mapTap', x => { if (!guList[guArmed] || state !== 'play') return false; const X = cl(x, 0, WORLD + 2); guAt(X, .3, null); if (!follow) { focusX = X; holdCam = 6; } return true; });
 
-Object.defineProperties(self.__game, Object.getOwnPropertyDescriptors({guTYPES, guBoost, guPower, guRate, guCount, guBonus, guShells, guFire, guPlan, guPick, guArm, guHeld, guDue, guMax, get guList() { return guList; }, get guArmed() { return guArmed; }, get guTap() { return guTap; }}));
+Object.defineProperties(self.__game, Object.getOwnPropertyDescriptors({guTYPES, guBoost, guPower, guRate, guCount, guBonus, guShells, guFire, guPlan, guPick, guArm, guHeld, guDue, guMax, guMin, get guList() { return guList; }, get guArmed() { return guArmed; }, get guTap() { return guTap; }}));

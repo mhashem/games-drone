@@ -87,6 +87,7 @@ h1,h2{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;line-height:1.05;ma
   </div>
   <div id="big" aria-live="polite"></div>
   <div id="tip" role="status" hidden></div>
+  <button id="plG" hidden><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>ترتيب القاعدة</button>
   <div id="bot"></div>
 </div>
 
@@ -257,6 +258,34 @@ h1,h2{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;line-height:1.05;ma
   <div id="phL2" role="tabpanel"></div>
 </div>
 
+<style>
+/* place.js: arranging the base. The page lies over the field, which stays visible and takes the finger */
+#hud.placing{visibility:hidden}
+#plG{position:absolute;top:62px;left:12px;display:flex;align-items:center;gap:7px;min-height:44px;padding:0 14px 0 12px;border-radius:22px;background:#38203fee;box-shadow:inset 0 0 0 1.500px #ffd166a6,0 3px 0 #1a0d20;font-size:15px}#plG[hidden]{display:none}#plG:active{transform:translateY(2px)}#plG.hot{background:var(--hot);color:#2a0f08}
+#plG svg,.plcard svg,.plrow svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--sun);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#plG.hot svg{stroke:currentColor}
+#hud.ph #plG{top:calc(86px + env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));font-size:14px}#hud.ph.land #plG{top:calc(46px + env(safe-area-inset-top));left:calc(72px + max(8px,env(safe-area-inset-left)))}
+.plcard{flex:0 1 84px;width:84px;height:74px;padding:0;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:#38203f;box-shadow:inset 0 0 0 1.500px #ffd16680,0 3px 0 #1a0d20;font-size:13.500px;line-height:1.1}.plcard:active{transform:translateY(3px)}
+#phL2 .plrow{min-height:62px;box-shadow:inset 0 0 0 1.500px #ffd16680}#phL2 .plrow svg{width:30px;height:30px;margin:0 31px}
+#plO{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}#plO[hidden]{display:none}
+#plTop,#plLow{pointer-events:auto;background:#2a1633f2}
+#plTop{display:flex;align-items:center;gap:8px 10px;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left))}
+#plTop h2{font-size:27px;white-space:nowrap}#plM{flex:1 1 120px;min-width:60px;height:40px;border-radius:12px;background:#1a0d2080}
+#plTop button,#plLow .n button{min-height:44px;border-radius:13px;padding:0 14px;white-space:nowrap}#plDone{background:var(--hot);color:#2a0f08;font:400 21px Lalezar,Tajawal,sans-serif;min-width:84px}#plUndo{background:#fff6e626}#plUndo:disabled{opacity:.4;cursor:default}
+#plLow{padding:6px max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));border-radius:18px 18px 0 0}
+#plLow .n{display:flex;align-items:center;gap:8px;direction:ltr;max-width:760px;margin:0 auto 6px}#plLow .n>button{flex:none}#plLeft,#plRight{width:54px;padding:0!important;background:var(--panel);display:grid;place-items:center;box-shadow:inset 0 0 0 1.500px #ffffff26}#plLeft svg,#plRight svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#plSay{flex:1;margin:0;direction:rtl;text-align:center;font-size:14.500px;line-height:1.25;min-height:36px;display:block;align-content:center}#plSay b{color:var(--sun)}#plSay.bad{color:#ffb59a;font-weight:800}
+#plFix{display:flex;align-items:center;gap:5px;background:linear-gradient(#ffdf8e,#ffc64a);color:#2a1633;direction:rtl}#plFix[hidden]{display:none}#plFix.poor{background:#fff6e626;color:#fff6e6a6}
+#plL{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#plL button{position:relative;flex:0 0 78px;height:62px;padding:0 0 5px;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:11.500px;line-height:14px;white-space:nowrap;background:radial-gradient(90% 75% at 50% 26%,color-mix(in srgb,var(--c) 38%,#38203f),#38203f 74%);box-shadow:inset 0 0 0 1.500px #ffffff26}
+#plL [aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--sun)}#plL canvas{position:absolute;top:2px;width:56px;height:40px}#plL span{position:relative;text-shadow:0 1px 2px #1a0d20}#plL i{position:absolute;bottom:0;right:0;height:4px;background:var(--mint)}#plL .off canvas{opacity:.45}#plL .off i{background:#ff4d3d}
+@media(max-width:560px){#plTop{flex-wrap:wrap}#plTop h2{font-size:23px;margin-inline-end:auto}#plM{flex:1 0 100%;order:5;height:36px}#plTop button{padding:0 11px;font-size:15px}#plDone{min-width:70px;font-size:20px!important}}
+@media(max-height:480px){#plTop{padding-block:max(4px,env(safe-area-inset-top)) 4px}#plTop h2{font-size:22px}#plM{height:36px}#plLow{padding-top:4px;display:flex;gap:10px;align-items:center;flex-direction:row-reverse}#plLow .n{flex:0 0 44%;margin:0}#plSay{font-size:13px}#plL{flex:1;flex-wrap:nowrap;justify-content:flex-start;overflow:auto hidden;scrollbar-width:none;touch-action:pan-x;gap:5px}#plL button{height:52px;flex-basis:62px;font-size:10.500px;padding-bottom:3px}#plL canvas{top:0;width:49px;height:35px}#plLeft,#plRight{width:46px}#plLow .n button{padding:0 9px}}
+</style>
+<div id="plO" role="dialog" aria-modal="true" aria-label="ترتيب القاعدة" hidden>
+  <div id="plTop"><h2>ترتيب القاعدة</h2><canvas id="plM" role="img" aria-label="الساحة ومدى السلاح"></canvas><button id="plUndo">رجّع متل ما كان</button><button id="plDone">تمام</button></div>
+  <div id="plLow"><div class="n"><button id="plLeft" aria-label="صوب القاعدة"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><p id="plSay" role="status"></p><button id="plFix" hidden></button><button id="plRight" aria-label="صوب العدو"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><div id="plL" role="group" aria-label="شو بدك تنقل"></div></div>
+</div>
+
 <script src="planck.min.js"></script>
 <script src="game.js"></script>
 <script src="missiles.js"></script>
@@ -268,6 +297,7 @@ h1,h2{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;line-height:1.05;ma
 <script src="landing.js"></script>
 <script src="shop.js"></script>
 <script src="build.js"></script>
+<script src="place.js"></script>
 <script src="smart.js"></script>
 <script src="phone.js"></script>
 <script src="main.js"></script>

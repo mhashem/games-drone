@@ -3,7 +3,7 @@
    Gold comes from kills and from the stars of a stage; the tab «القاعدة» spends it.
    bdOwn = what the player really has (saved). bdNow = what this stage uses: bdOwn itself, or a lent copy when the player
    jumped ahead in the open stage list, so that a stage tried early is fair and never touches the saved base. */
-const BD = {from: 21, x: 19, start: 150, cap: 1500, star: 100, dome: 24, tip: 16,   // from: full pay, once a purse of at least `start`, and the lent base begin here
+const BD = {from: 21, get x() { return bdAt('wall'); }, start: 150, cap: 1500, star: 100, dome: 24, tip: 16,   // from: full pay, once a purse of at least `start`, and the lent base begin here
   fix: 25, fixAt: 80, fixUp: 1.6,                                // repair: health given, first price, how the price grows in a stage
   hp: [0, 120, 280, 520], mend: [0, 80, 200, 380],               // wall health per level, price of a full wall repair per level
   gun: [0, .6, 1, 1.5], rt: .15};                                // second gun compared with the first one, recharge speed per workshop level
@@ -33,8 +33,9 @@ function bdApply() {
   for (const k of ['dome', 'radar']) bdBoost(bdDome(), k, lv('dome'));
   if (lv('gun') && guns.gun) {
     const m = BD.gun[lv('gun')] * (1 + (guns.gun.tier - 1) * .35);
-    guns.gun2 = {cd: .5, burst: 0, a: .4, ...guns.gun2, ...DEF.gun, k: 'gun', x: 12.4, y: 1.75 + lv('gun') * .5, tier: 1 + (m - 1) / .35};
+    guns.gun2 = {cd: .5, burst: 0, a: .4, ...guns.gun2, ...DEF.gun, k: 'gun', get x() { return bdAt('gun2'); }, get y() { return bdY('gun2'); }, tier: 1 + (m - 1) / .35};
   } else delete guns.gun2;
+  plFit();                                                       // something new finds its place
 }
 function bdFloor(q, L) {                                         // nothing up to stage 21. The base a player would have by stage L, everything in balance
   const list = bdKeys.filter(k => k !== 'dome' || L >= BD.dome), most = list.length * 3, want = cl(Math.round((L - BD.from) * most / 12), 0, most);
@@ -83,7 +84,7 @@ function bdBuy(k) {
   bdNow.m -= q.price;
   if (k === 'fix') { base = Math.min(100, base + BD.fix); bdFixed++; }
   else { if (q.act === 'buy') bdNow[k]++; if (k === 'wall') bdHp = bdMax(); bdApply(); }
-  bdFx[k] = .7; const [x, w] = {fix: [3, 4], wall: [BD.x, 1.4], gun: [12.4, 1], shop: [14.7, 1.2], art: [16.6, .6], dome: [1.8, 1]}[k];
+  bdFx[k] = .7; const [x, w] = {fix: [3, 4], wall: [BD.x, 1.4], gun: [bdAt('gun2'), 1], shop: [14.7, 1.2], art: [16.6, .6], dome: [1.8, 1]}[k];
   for (let i = 0; i < 9; i++) P('dust', x + rr(-w, w), rr(.1, .7), rr(-1.2, 1.2), rr(.4, 1.8), rr(.6, 1.2), .55);
   for (let i = 0; i < 6; i++) P('spark', x + rr(-w, w) * .6, rr(.8, 2.2), rr(-4, 4), rr(3, 7), rr(.3, .5), .06);
   pop(x, 3.6, k === 'fix' ? `+${BD.fix} للقاعدة` : q.act === 'fix' ? 'تصلّح السور' : `${BDI[k].n} ${bdNow[k]}`, '#ffd166', 1.1);
@@ -161,7 +162,7 @@ function bdShop(c, lv) {                                         // a small hang
   if (lv > 1) { c.save(); c.translate(1.15, 1.52); c.rotate(calm ? 0 : now * .5); for (let i = 0; i < 4; i++) { c.rotate(.785); rect(c, '#ffc933', -.38, -.08, .76, .16); } disc(c, '#ffc933', 0, 0, .28); disc(c, '#4a3a55', 0, 0, .12); c.restore(); }
   if (lv > 2) for (let i = 0; i < 4; i++) disc(c, calm || Math.sin(now * 4 - i) > -.2 ? '#5ce0c0' : '#1d7f78', -1.2 + i * .5, 2.3, .11);
 }
-const BD_HANGAR = [0, 1.4, 2.1, 2.6], BDP = {gun: [12.4, 1], shop: [14.7, .75], art: [16.5, .48], wall: [BD.x, 1]};   // place and size of each part, one next to the other
+const BD_HANGAR = [0, 1.4, 2.1, 2.6], BDP = {get gun() { return [bdAt('gun2'), 1]; }, shop: [14.7, .75], art: [16.5, .48], get wall() { return [BD.x, 1]; }};   // place and size of each part, one next to the other
 function bdAmmo(c, lv) {
   const box = (x, y) => { rnd(c, '#5b6745', x, y, 1, .56, .06); rect(c, '#7b895b', x, y + .44, 1, .1); rect(c, '#ffd166', x + .36, y + .16, .28, .14); };
   const shell = x => { rnd(c, '#c9a03c', x, 0, .22, .62, .04); poly(c, '#3a3140', x, .62, x + .22, .62, x + .11, .98); };
