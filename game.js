@@ -32,7 +32,7 @@ const DEF = {gun: {lv: 3, x: 8.6, y: 1.75, r: 21, n: 'رشاش أرضي', info: 
 const PLACE = [];                                                // place.js: everything of the base that the player can move, one entry each. Where it stands now is bdAt(key), its height bdY(key)
 // difficulty changes numbers and strength only: the enemy's aim stays at 3 in 10 on every setting
 const OPEN = true;                                               // every stage can be picked, for testing; false = unlock one by one
-const DIFF = [{n: 'سهل', num: .85, hp: .9, rt: .8, dmg: .6, k: [1, 1.7]}, {n: 'وسط', num: 1.55, hp: 1.2, rt: 1, dmg: 1, k: [1, 1]}, {n: 'صعب', num: 1.95, hp: 1.35, rt: 1.2, dmg: 1.4, k: [.89, .92]}];
+const DIFF = [{n: 'سهل', num: .85, hp: .9, rt: .8, dmg: .6, k: [1, 1.63]}, {n: 'وسط', num: 1.55, hp: 1.2, rt: 1, dmg: 1, k: [.98, .98]}, {n: 'صعب', num: 1.95, hp: 1.35, rt: 1.2, dmg: 1.4, k: [.89, .91]}];
 // stages: num = crowd size, tank/jeep = extra vehicles per squad, rpg/sh = share of the squad, hs = houses, eye = how far you can see, sp = speed
 const ST = [
   {n: 'أول موجة', k: 0.99}, {n: 'صواريخ عالكتف', rpg: .4, k: 0.94}, {n: 'حيطان من حديد', sh: .45, k: 1.73}, {n: 'سباق الجيبات', jeep: 1, num: .8, k: 1.53}, {n: 'الوحش', boss: 1, num: .8, k: 1.35},
@@ -239,7 +239,7 @@ function hurt(e, dmg, x, y) {
   if (e.dead || dmg <= 0) return false; dmg *= armor(e, x, y);
   e.hp -= dmg; e.flash = .12;
   if (e.hp > 0) { if (dmg > 8) sfx.hit(); return false; }
-  e.dead = true; ens.splice(ens.indexOf(e), 1); stat.k++; run('die', e); score += e.pts; pop(e.x, e.y + 2.6, '+' + e.pts, '#fff6e6', 1);
+  e.dead = true; ens.splice(ens.indexOf(e), 1); stat.k++; run('die', e); score += e.pts; if (e.pts) pop(e.x, e.y + 2.6, '+' + e.pts, '#fff6e6', 1);
   if (ask('wreck', e, x, y)) return true;
   if (e.air) { P('flash', e.x, e.y + 1, 0, 0, .1, 1); for (let i = 0; i < (e.kind === 'spy' ? 9 : e.kind === 'fpv' ? 4 : 1); i++) debris(e.x + rr(-.4, .4), e.y + 1, rr(.2, .9), rr(.12, .3), i % 2 ? '#3a3140' : '#8a3030', rr(-5, 5), rr(0, 6)); for (let i = 0; i < 10; i++) P('fire', e.x, e.y + 1, rr(-4, 4), rr(-3, 4), .5, .4); sfx.boom(e.kind === 'spy' ? 3 : 1.2); }
   else if (e.veh) wreck(e, x); else ragdoll(e, x, y);
@@ -414,7 +414,7 @@ function stepDrone(d, dt) {
   if (p.x < 1 && v.x < 0) b.setLinearVelocity(V(0, v.y));
   if (p.x > WORLD && v.x > 0) b.setLinearVelocity(V(0, v.y));
   // contact with an enemy sets it off
-  for (const e of ens) if (e.veh ? Math.abs(e.x - p.x) < e.w / 2 + DR[d.i].hw && p.y < e.h + .5 : Math.hypot(e.x - p.x, e.y + 1 - p.y) < 1.05) { d.crash = true; break; }
+  for (const e of ens) if (ebPass(e, L)) continue; else if (e.veh ? Math.abs(e.x - p.x) < e.w / 2 + DR[d.i].hw && p.y < e.h + .5 : Math.hypot(e.x - p.x, e.y + 1 - p.y) < 1.05) { d.crash = true; break; }
   if (L && ram && (!L.e) && dist < 1) d.crash = true;
   if (L && now - d.touch < .15 && Math.hypot(v.x, v.y) < 1.4) { d.stuck += dt; if (d.stuck > .3) d.crash = true; }
   if (d.crash) blastDrone(d, 1);
@@ -510,7 +510,7 @@ const seen = e => e.seen > now;
    while the player is elsewhere (`guardBeat`), so the base still needs the player. While the player leads one aircraft the others are slower still (`serveBeat`). */
 const zone = (h = her) => sees(h) * .8, beat = 2, guardBeat = 2.3, serveBeat = 3, span = (h = her) => [guard(h) ? -9 : h.x - zone(h), h.x + zone(h)];
 const alone = (h = her) => h !== her ? !h.sel : guard() && act !== her || flyers().some(q => q !== her && q.sel && !q.dead), pace = (h = her) => alone(h) ? (flyers().some(q => q.sel && !q.dead) ? serveBeat : guardBeat) * Math.max(1, flyers().filter(q => !q.dead && !ldDown(q) && alone(q)).length) : beat;   // the guard is slower when the player is not with it, and aircraft left alone share one beat: more of them see more, but do not send more
-const need = (i, e) => act?.scout || e.x < 30 || spec(i).cap < 2 ? 1 : 2;   // while the player flies a drone, the last one ready of each type stays for them
+const need = (i, e) => ebSpare(e) ? spec(i).cap : act?.scout || e.x < 30 || spec(i).cap < 2 ? 1 : 2;   // while the player flies a drone, the last one ready of each type stays for them
 const NAME = {rifle: 'جندي', rpg: 'قاذف', shield: 'درع', jeep: 'جيب', tank: 'دبابة', boss: 'الوحش', fpv: 'درون', spy: 'هيرون العدو'};
 const RANK = {rifle: 10, rpg: 22, shield: 14, jeep: 30, tank: 45, boss: 60, fpv: 34, spy: 40};
 const suits = e => run('suits', e).find(Boolean) || fits(e);     // best drone first; plug('suits', e => list) can answer before the usual picks
@@ -618,7 +618,7 @@ function saveNow() { store.set(pack()); }
 const UP = [['sp', 'محرّك أقوى', 'سرعة كل الدرونز +12%'], ['pow', 'متفجّرات أتقل', 'قوة التدمير +20%'], ['rad', 'موجة أوسع', 'مدى الانفجار +13%'], ['hp', 'درع', 'بتتحمّل رصاصتين زيادة'], ['rt', 'شحن أسرع', 'الدرونز بترجع أسرع بربع'], ['cap', 'منصّة أكبر', 'درون زيادة جاهزة من كل نوع'], ['eye', 'كاميرا أقوى', 'الهيرون بيكشف 20% أبعد'], ['def', 'دفاع أشرس', 'دفاعات القاعدة أقوى بربع']];
 function win() {
   state = 'won'; follow = null; sfx.win(); const g0 = gen(), pct = stat.s ? Math.round(stat.h / stat.s * 100) : 0, bonus = Math.round(base) * 2; score += bonus; const fresh1 = level === maxL, name = $('lv').textContent, st = base >= 90 ? 3 : base >= 50 ? 2 : 1, done = level; stars[done] = Math.max(stars[done] || 0, st); level++; if (fresh1) maxL = level;
-  dialog(done === ST.length ? 'ربحت الحرب كلها!' : 'صدّيت الهجوم', `نجوم المرحلة: ${st} من 3. وقّعت ${stat.k} هدف. هنّي أطلقوا ${stat.s} مرة وصابوا ${stat.h} (${pct}%). ` + (gen() > g0 ? 'الدرونز صارت جيل ' + gen() + '، ' : 'الدرونز صارت ') + 'أسرع وأقوى.', true); run('win', done, st);
+  dialog(done === ST.length ? 'ربحت الحرب كلها!' : ebEnd ? 'دمّرت قاعدتهم!' : 'صدّيت الهجوم', `نجوم المرحلة: ${st} من 3. وقّعت ${stat.k} هدف. هنّي أطلقوا ${stat.s} مرة وصابوا ${stat.h} (${pct}%). ` + (gen() > g0 ? 'الدرونز صارت جيل ' + gen() + '، ' : 'الدرونز صارت ') + 'أسرع وأقوى.', true); run('win', done, st);
   hud(); $('lv').textContent = name;                              // behind the card: the last numbers, still of this stage
   if (!fresh1) { $('dgo').textContent = 'المرحلة ' + level; $('dgo').onclick = () => start(level); saveNow(); $('dalt').hidden = true; return; }
   const o = UP.filter(u => !(u[0] === 'cap' && up.cap > 2)).sort(() => R() - .5).slice(0, 3);
@@ -627,7 +627,8 @@ function win() {
   $('dp').textContent += ' نقّي تطوير زيادة. إذا رحت عالمراحل بلا ما تنقّي، بتاخد أول واحد.'; own[first]++;   // the first one counts until another is picked, so leaving or closing the page here loses nothing
   $('dgo').hidden = true; $('dalt').hidden = true; saveNow();
 }
-function lose() { if (state !== 'play') return; state = 'lost'; run('lose', level); blast(6, 2, 6, 10, false); dialog('القاعدة وقعت', `وصلت للمرحلة ${level} بـ ${score} نقطة. التطويرات بعدها معك.`); $('dgo').textContent = 'عيد المرحلة'; $('dp').textContent += ' وفيك تغيّر الصعوبة من «المراحل».'; $('dgo').onclick = () => start(level); $('dalt').hidden = true; hud(); }
+function lose() { if (state !== 'play' || ebEnd) return;       // ebase.js: once their base is down, ours cannot fall any more
+  state = 'lost'; run('lose', level); blast(6, 2, 6, 10, false); dialog('القاعدة وقعت', `وصلت للمرحلة ${level} بـ ${score} نقطة. التطويرات بعدها معك.`); $('dgo').textContent = 'عيد المرحلة'; $('dp').textContent += ' وفيك تغيّر الصعوبة من «المراحل».'; $('dgo').onclick = () => start(level); $('dalt').hidden = true; hud(); }
 function reset() { own = fresh(); score = 0; sel = 0; maxL = 1; stars = {}; run('load', {}); start(1); }
 let sure = false;
 function stages() {                                              // pick a stage already reached, and the difficulty
@@ -656,11 +657,11 @@ function step(dt) {
   now += dt;
   if (state === 'play') {
     spawnT += dt; while (queue.length && queue[0].t < spawnT) spawn(queue.shift().k);
-    if (!ens.length && queue.length && queue[0].t > spawnT + 1.5) spawnT = queue[0].t - 1.5;
+    if (!ens.some(e => !e.eb) && queue.length && queue[0].t > spawnT + 1.5) spawnT = queue[0].t - 1.5;
     DR.forEach((d, i) => { const q = spec(i); if (charge[i] < q.cap) charge[i] = Math.min(q.cap, charge[i] + dt / q.rt); });
     for (const e of [...ens]) if (!e.dead && state === 'play') stepEnemy(e, dt);
     stepScout(dt); selfDefend(dt); look(); adopting(dt); command(dt); defend(dt); run('step', dt); if (state !== 'play') return; nextHint(dt);
-    if (!ens.length && !queue.length && !drones.some(d => d.dead) && !(step.w > now)) { if (!step.w) step.w = now + 1.4; else { step.w = 0; win(); return; } } else if (ens.length) step.w = 0;
+    if (!ens.length && !ebEnd && !queue.length && !drones.some(d => d.dead) && !(step.w > now)) { if (!step.w) step.w = now + 1.4; else { step.w = 0; win(); return; } } else if (ens.length) step.w = 0;
   }
   for (const d of [...drones]) stepDrone(d, dt);
   world.step(dt, 8, 3);
@@ -848,7 +849,7 @@ function plane(c, t, flash, A0 = '#e9edf2', B = '#9aa7b8', eye = '#5ce0c0', msl 
 function drawScout(o = her) {                                    // only the aircraft the player looks at (smLead) shows its whole view
   const h = evView(o), k = evK(o), q = sees(h), col = h.col || '#5ce0c0', top = smLead() === o;
   if (!h.dead && !ldDown(o) && top) { const gd = g.createLinearGradient(0, h.y, 0, 0); gd.addColorStop(0, '#d8fff533'); gd.addColorStop(1, '#d8fff512'); poly(g, gd, h.x, h.y - .4, h.x - q * .8, 0, h.x + q * .8, 0); const sw = h.x + Math.sin(h.t * 1.6) * q * .75; line(g, col + '66', .06, h.x, h.y - .4, sw, 0); disc(g, col + '55', sw, 0, 1.3, .16);
-    for (const e of ens) if ((e.veh || e.focus) && seen(e) && Math.abs(e.x - h.x) < q) { const w = (e.w || 1.3) / 2 + .15, y1 = e.y + (e.h || 2.1) + .15; g.globalAlpha = .75; for (const k of [-1, 1]) { line(g, col, .07, e.x + k * w, y1 - .4, e.x + k * w, y1, e.x + k * (w - .35), y1); } g.globalAlpha = 1; } }
+    for (const e of ens) if ((e.veh && !e.eb || e.focus) && seen(e) && Math.abs(e.x - h.x) < q) { const w = (e.w || 1.3) / 2 + .15, y1 = e.y + (e.h || 2.1) + .15; g.globalAlpha = .75; for (const k of [-1, 1]) { line(g, col, .07, e.x + k * w, y1 - .4, e.x + k * w, y1, e.x + k * (w - .35), y1); } g.globalAlpha = 1; } }
   if (!h.dead && auto && !ldDown(o)) {                                   // strike zone on the ground and a data link to every drone it leads
     const z = span(h); for (const k of [0, 1]) { const x = Math.max(0, z[k]), i = k ? -1.2 : 1.2; g.globalAlpha = top ? 1 : .55; line(g, col, top ? .12 : .06, x, top ? .9 : .45, x, .05, x + i, .05); } g.globalAlpha = 1;
     g.setLineDash([.35, .45]); g.lineDashOffset = -now * 5; for (const d of drones) if (d.cmd && !d.dead && smLinks.has(d) && lead(d) === o) { const p = d.b.getPosition(); g.globalAlpha = .5; line(g, col, .045, h.x, h.y - .4, p.x, p.y + .4); g.globalAlpha = 1; } g.setLineDash([]);
@@ -895,7 +896,7 @@ function map() {
   const w = mc.clientWidth, h = mc.clientHeight; if (mc.width !== w * 2 | 0) { mc.width = w * 2; mc.height = h * 2; } mg.setTransform(2, 0, 0, 2, 0, 0); mg.clearRect(0, 0, w, h); const X = x => 8 + x / (WORLD + 3) * (w - 16);
   rect(mg, '#ffffff1f', X(cam), 4, viewW / (WORLD + 3) * (w - 16), h - 8); rect(mg, '#ffffff55', 8, h - 9, w - 16, 1.5); rect(mg, '#5ce0c0', X(0), h - 17, 8, 8);
   for (const q of houses) if ((q.left ?? 1) > .3) poly(mg, '#d9a688', X(q.x), h - 9, X(q.x), h - 15, X(q.x + 4), h - 20, X(q.x + 8), h - 15, X(q.x + 8), h - 9);
-  for (const e of ens) if (seen(e)) e.veh ? rect(mg, '#ff6b35', X(e.x) - 4, h - 15, 8, 5) : e.air ? poly(mg, '#ff4d3d', X(e.x) - 5, 11, X(e.x) + 4, 7, X(e.x) + 4, 15) : disc(mg, '#ff8f6b', X(e.x), h - 12, 2.2); for (const d of drones) disc(mg, DR[d.i].c, X(d.b.getPosition().x), 11, 3);
+  for (const e of ens) if (seen(e) && !e.eb) e.veh ? rect(mg, '#ff6b35', X(e.x) - 4, h - 15, 8, 5) : e.air ? poly(mg, '#ff4d3d', X(e.x) - 5, 11, X(e.x) + 4, 7, X(e.x) + 4, 15) : disc(mg, '#ff8f6b', X(e.x), h - 12, 2.2); for (const d of drones) disc(mg, DR[d.i].c, X(d.b.getPosition().x), 11, 3);
   let a = 0; for (const v of [...vis, [WORLD + 3, 0]]) { if (v[0] > a) rect(mg, '#c9a58a55', X(a), 4, X(Math.min(v[0], WORLD + 3)) - X(a), h - 8); a = Math.max(a, v[1]); }
   run('map', X, h);
   if (her) { const x = X(her.x); poly(mg, '#5ce0c0', x - 6 * her.dir, 7, x + 7 * her.dir, 11, x - 6 * her.dir, 15); }

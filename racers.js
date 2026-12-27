@@ -23,7 +23,7 @@ function rcNear(a, p, x, y) {                                    // closest poin
 function rcTouch(d, a, p) {                                      // first enemy met along that stretch
   let best = null;
   for (const e of ens) {
-    let q = null;
+    let q = null; if (ebPass(e, d.lock)) continue;
     if (e.veh) { for (let k = 0; k <= 4 && !q; k++) { const x = lerp(a.x, p.x, k / 4), y = lerp(a.y, p.y, k / 4); if (Math.abs(e.x - x) < e.w / 2 + .3 && y < e.y + e.h + .4) q = {x, y, u: k / 4}; } }
     else { q = rcNear(a, p, e.x, e.y + 1); if (q.d >= 1.05) q = null; }
     if (q && (!best || q.u < best.u)) best = q;
