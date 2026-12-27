@@ -58,7 +58,7 @@ function campaign(who, D, reps) {
     for (; L <= 40; ) {
       timers.length = 0; const q = bot([L, D, who, 600, true]); tries++; paid += q.spent; if (q.state === 'play') console.log('STALLED', JSON.stringify(q));
       if (q.state !== 'won') { lost++; if (tries > 3) break; continue; }
-      const s = run('({now: bdOwn, d: shOwn})'), items = [...s.d.d, ...s.d.a, ...s.d.x, s.now.wall, s.now.gun, s.now.shop, s.now.art, s.now.dome].reduce((a, b) => a + b, 0);
+      const s = run('({now: bdOwn, d: shOwn})'), items = [...s.d.d, ...s.d.a, ...s.d.x, ...Object.entries(s.now).filter(([k]) => k !== 'm' && k !== 'g').map(q => q[1])].reduce((a, b) => a + b, 0);
       row.push(`${L}:${tries}${q.base < 50 ? '!' : ''}`); if (L % 10 === 0) console.log(`  campaign ${r + 1} ${who} D${D} stage ${L}: spent ${paid}, purse ${s.now.m}, levels bought ${items}`);
       const o = [...els.ups.innerHTML.matchAll(/data-u="(\w+)"/g)].map(m => m[1]), u = who === 'good' ? LIKE.find(k => o.includes(k)) : o[0]; if (u) run(`own.${u}++`); L++; tries = 0;
     }

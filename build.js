@@ -10,17 +10,16 @@ const BD = {from: 21, get x() { return bdAt('wall'); }, start: 150, cap: 1500, s
 const BDI = {
   fix: {lv: 5, n: 'تصليح', c: '#5ce0c0'},
   wall: {lv: 5, n: 'سور', c: '#d6b37e', p: [150, 800, 1800]},
-  gun: {lv: 5, n: 'رشاش', c: '#8c7ae6', p: [350, 1400, 2200]},
-  shop: {lv: 8, n: 'ورشة', c: '#ffc933', p: [400, 1400, 2200]},
-  art: {lv: 21, n: 'مدافع', c: '#ff6b35', p: [400, 1400, 2200]},
-  dome: {lv: 24, n: 'قبّة', c: '#5fd8ff', p: [500, 1600, 2400]}};
-const bdKeys = ['wall', 'gun', 'shop', 'art', 'dome'], bdZero = () => ({m: 0, g: 0, wall: 0, gun: 0, shop: 0, art: 0, dome: 0});
+  gun: {lv: 5, n: 'رشاش', c: '#8c7ae6', p: [350, 800, 1300]},
+  shop: {lv: 8, n: 'ورشة', c: '#ffc933', p: [400, 800, 1300]},
+  dome: {lv: 24, n: 'قبّة', c: '#5fd8ff', p: [500, 900, 1400]}};   // arms.js adds the mortar, the rocket launcher, the cannon, the laser and the long gun
+const BDK = ['wall', 'gun', 'shop', 'dome'], bdKeys = [...BDK], bdZero = () => Object.assign({m: 0, g: 0}, ...bdKeys.map(k => ({[k]: 0})));   // BDK: the building itself. bdKeys: with the arms
 let bdOwn = bdZero(), bdNow = bdOwn, bdLentL = 0, bdLend = true, bdHp = 0, bdFixed = 0, bdT = 0, bdFx = {}, bdHit = 0;
 const bdPay = () => (level < BD.from ? .5 : 1) / push(level, 'num'), bdLent = () => bdNow !== bdOwn;   // share of the full pay; the bigger squads of a hard stage (k in game.js) pay the same all together
 const bdMax = () => BD.hp[bdNow.wall], bdUp = () => bdHas('wall') && bdHp > 0;
-// guns.js and foes.js own these two; without them the cards stay away
-const bdArt = () => typeof guBoost === 'undefined' ? null : guBoost, bdDome = () => typeof foBoost === 'undefined' ? null : foBoost;
-const bdHas = k => level >= BDI[k].lv && (k === 'art' ? !!bdArt() : k === 'dome' ? !!bdDome() : true);
+// foes.js owns it; without it the card stays away
+const bdDome = () => typeof foBoost === 'undefined' ? null : foBoost;
+const bdHas = k => level >= BDI[k].lv && (k !== 'dome' || !!bdDome());
 const bdSum = q => bdKeys.reduce((a, k) => a + q[k], 0);
 
 /* ---------- what a level does ---------- */
@@ -29,17 +28,17 @@ function bdBoost(o, k, v) { if (!o) return; if (!(k in bdRaw)) bdRaw[k] = o[k] |
 function bdApply() {
   const lv = k => bdHas(k) ? bdNow[k] : 0;
   BOOST.rt = 1 + BD.rt * lv('shop');
-  for (const k of ['pow', 'rate']) bdBoost(bdArt(), k, lv('art'));   // counted in steps; guns.js and foes.js say what a step is worth (+20%)
-  for (const k of ['dome', 'radar']) bdBoost(bdDome(), k, lv('dome'));
+  for (const k of ['dome', 'radar']) bdBoost(bdDome(), k, lv('dome'));   // counted in steps; foes.js says what a step is worth (+20%)
   if (lv('gun') && guns.gun) {
     const m = BD.gun[lv('gun')] * (1 + (guns.gun.tier - 1) * .35);
     guns.gun2 = {cd: .5, burst: 0, a: .4, ...guns.gun2, ...DEF.gun, k: 'gun', get x() { return bdAt('gun2'); }, get y() { return bdY('gun2'); }, tier: 1 + (m - 1) / .35};
   } else delete guns.gun2;
+  arSync();                                                      // arms.js: what was bought stands there
   plFit();                                                       // something new finds its place
 }
-function bdFloor(q, L) {                                         // nothing up to stage 21. The base a player would have by stage L, everything in balance
-  const list = bdKeys.filter(k => k !== 'dome' || L >= BD.dome), most = list.length * 3, want = cl(Math.round((L - BD.from) * most / 12), 0, most);
-  for (let i = 0; bdSum(q) < want && i < 99; i++) { const k = list[i % list.length]; if (q[k] <= i / list.length && q[k] < 3) q[k]++; }
+function bdFloor(q, L) {                                         // the base a player would have by stage L, everything in balance. The building from stage 21 on, the arms (arms.js) each from its own stage
+  arFloor(q, L); const list = BDK.filter(k => k !== 'dome' || L >= BD.dome), sum = () => list.reduce((a, k) => a + q[k], 0), most = list.length * 3, want = cl(Math.round((L - BD.from) * most / 12), 0, most);
+  for (let i = 0; sum() < want && i < 99; i++) { const k = list[i % list.length]; if (q[k] <= i / list.length && q[k] < 3) q[k]++; }
   return q;
 }
 HOOK.build = [L => {                                             // first in line, so that every other file already sees this stage's boosts
@@ -76,7 +75,7 @@ function bdItem(k) {                                             // {act: 'buy' 
 }
 const bdCan = k => { const q = bdItem(k); return q.price > 0 && q.act !== 'fine' && bdNow.m >= q.price; };
 function bdBuy(k) {
-  if (state !== 'play' || !BDI[k] || !bdHas(k)) return false;
+  if (state !== 'play' || !BDI[k]) return false; if (!bdHas(k)) { arLocked(k); return false; }
   const q = bdItem(k);
   if (q.act === 'fine') { tip('القاعدة سليمة، ما بدها تصليح', 1.6); return false; }
   if (q.act === 'full') { tip('وصلت لآخر مستوى', 1.6); return false; }
@@ -84,12 +83,12 @@ function bdBuy(k) {
   bdNow.m -= q.price;
   if (k === 'fix') { base = Math.min(100, base + BD.fix); bdFixed++; }
   else { if (q.act === 'buy') bdNow[k]++; if (k === 'wall') bdHp = bdMax(); bdApply(); }
-  bdFx[k] = .7; const [x, w] = {fix: [3, 4], wall: [BD.x, 1.4], gun: [bdAt('gun2'), 1], shop: [14.7, 1.2], art: [16.6, .6], dome: [1.8, 1]}[k];
+  const [x, w] = {fix: [3, 4], wall: [BD.x, 1.4], gun: [bdAt('gun2'), 1], shop: [14.7, 1.2], dome: [1.8, 1]}[k] || [bdAt(k), 1.2]; bdFx[k] = .7;
   for (let i = 0; i < 9; i++) P('dust', x + rr(-w, w), rr(.1, .7), rr(-1.2, 1.2), rr(.4, 1.8), rr(.6, 1.2), .55);
   for (let i = 0; i < 6; i++) P('spark', x + rr(-w, w) * .6, rr(.8, 2.2), rr(-4, 4), rr(3, 7), rr(.3, .5), .06);
   pop(x, 3.6, k === 'fix' ? `+${BD.fix} للقاعدة` : q.act === 'fix' ? 'تصلّح السور' : `${BDI[k].n} ${bdNow[k]}`, '#ffd166', 1.1);
   tone(980, 1480, .1, .22, 'triangle'); hiss(.12, 1900, .4, 'bandpass', 500); setTimeout(() => hiss(.12, 1500, .4, 'bandpass', 400), 130);
-  const b = $('bot').querySelector(`[data-bd=${k}]`); if (b) { b.classList.remove('done'); void b.offsetWidth; b.classList.add('done'); }
+  arBought(k); const b = $('bot').querySelector(`[data-bd=${k}]`); if (b) { b.classList.remove('done'); void b.offsetWidth; b.classList.add('done'); }
   saveNow(); bdHud(); return true;
 }
 plug('click', b => { if (!b.dataset.bd) return false; bdBuy(b.dataset.bd); return true; });
@@ -162,12 +161,7 @@ function bdShop(c, lv) {                                         // a small hang
   if (lv > 1) { c.save(); c.translate(1.15, 1.52); c.rotate(calm ? 0 : now * .5); for (let i = 0; i < 4; i++) { c.rotate(.785); rect(c, '#ffc933', -.38, -.08, .76, .16); } disc(c, '#ffc933', 0, 0, .28); disc(c, '#4a3a55', 0, 0, .12); c.restore(); }
   if (lv > 2) for (let i = 0; i < 4; i++) disc(c, calm || Math.sin(now * 4 - i) > -.2 ? '#5ce0c0' : '#1d7f78', -1.2 + i * .5, 2.3, .11);
 }
-const BD_HANGAR = [0, 1.4, 2.1, 2.6], BDP = {get gun() { return [bdAt('gun2'), 1]; }, shop: [14.7, .75], art: [16.5, .48], get wall() { return [BD.x, 1]; }};   // place and size of each part, one next to the other
-function bdAmmo(c, lv) {
-  const box = (x, y) => { rnd(c, '#5b6745', x, y, 1, .56, .06); rect(c, '#7b895b', x, y + .44, 1, .1); rect(c, '#ffd166', x + .36, y + .16, .28, .14); };
-  const shell = x => { rnd(c, '#c9a03c', x, 0, .22, .62, .04); poly(c, '#3a3140', x, .62, x + .22, .62, x + .11, .98); };
-  box(-1, 0); if (lv > 1) box(.02, 0); if (lv > 2) box(-.5, .56); for (let i = 0; i < lv; i++) shell((lv > 1 ? 1.08 : .1) + i * .27);
-}
+const BD_HANGAR = [0, 1.4, 2.1, 2.6], BDP = {get gun() { return [bdAt('gun2'), 1]; }, shop: [14.7, .75], get wall() { return [BD.x, 1]; }};   // place and size of each part, one next to the other
 const bdGrow = k => calm || !bdFx[k] ? 1 : (t => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2)(cl(1 - (bdFx[k] - .2) / .5, .05, 1));   // rises out of the ground with a small overshoot
 function bdPart(k, f) { const [x, z] = BDP[k]; g.save(); g.translate(x, 0); g.scale(z, z * bdGrow(k)); f(); g.restore(); }
 plug('drawBase', () => {
@@ -177,7 +171,6 @@ plug('drawBase', () => {
   if (q.dome && bdHas('dome')) for (let i = 0; i < q.dome; i++) line(g, '#5fd8ff', .07, 1, 2.4 - i * .17, 2.6, 2.4 - i * .17);
   if (q.shop) bdPart('shop', () => bdShop(g, q.shop));
   if (q.gun) bdPart('gun', () => bdTower(g, q.gun));
-  if (q.art && bdHas('art')) bdPart('art', () => bdAmmo(g, q.art));
   if (q.wall) bdPart('wall', () => { if (bdHit > 0 && !calm) g.translate(rr(-.04, .04), 0); disc(g, '#00000030', 0, 0, 1.6, .12); bdWall(g, q.wall, bdHp / bdMax()); });
 });
 plug('drawFront', () => {
@@ -187,7 +180,7 @@ plug('drawFront', () => {
 plug('map', (X, h) => { if (bdUp()) rect(mg, bdHp < bdMax() * .35 ? '#ff6b35' : '#d6b37e', X(BD.x) - 1, h - 17, 3, 8); });
 
 /* ---------- the cards ---------- */
-plug('cards', k => k !== 'base' ? '' : Object.keys(BDI).filter(bdHas).map(i => card(`data-bd="${i}"`, BDI[i].n, BDI[i].c, (i === 'fix' ? '' : '<span class="bdl"><b></b><b></b><b></b></span>') + `<span class="bdp">${bdCoinSvg}<bdi></bdi></span>`)).join(''));
+plug('cards', k => k !== 'base' ? '' : Object.keys(BDI).filter(bdHas).map(i => card(`data-bd="${i}"`, BDI[i].n, BDI[i].c, (i === 'fix' ? '' : '<span class="bdl"><b></b><b></b><b></b></span>') + `<span class="bdp">${bdCoinSvg}<bdi></bdi></span>`)).join('') + arNext());
 function bdPaint(k, q, cv = $('bot').querySelector(`[data-bd=${k}] canvas`)) {   // the card shows what the money buys: the next level
   const c = cv.getContext('2d'), lv = Math.min(3, q.act === 'buy' ? q.lv + 1 : q.lv), at = (z, x = 0, y = 79) => c.setTransform(z, 0, 0, -z, 92 + x, y);
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 184, 92);
@@ -195,7 +188,7 @@ function bdPaint(k, q, cv = $('bot').querySelector(`[data-bd=${k}] canvas`)) {  
   else if (k === 'wall') { at(lv > 2 ? 22 : lv > 1 ? 27 : 32); bdWall(c, lv, q.act === 'fix' ? Math.min(.6, bdHp / bdMax()) : 1); }
   else if (k === 'gun') { at([0, 23, 20, 18][lv]); bdTower(c, lv); c.translate(0, 1.75 + lv * .5); poly(c, '#2a1f33', -.5, -.4, .5, -.4, .25, .1, -.25, .1); rnd(c, '#a68ab0', -.35, -.15, .7, .6, .12); c.rotate(.3); for (const y of [-.12, .06]) rnd(c, '#c9b8d0', 0, y, 1.3, .1, .03); }
   else if (k === 'shop') { at(lv > 2 ? 27 : lv > 1 ? 31 : 35); bdShop(c, lv); }
-  else if (k === 'art') { at(lv > 2 ? 34 : 38, lv > 2 ? -14 : lv > 1 ? -12 : 12); bdAmmo(c, lv); }
+  else if (AR[k]) arPaint(c, k, lv);
   else { at(31, 0, 79); c.fillStyle = '#5fd8ff2e'; c.beginPath(); c.ellipse(0, 0, 1.9, 1.95, 0, 0, 3.142); c.fill(); c.strokeStyle = '#5fd8ff'; c.lineWidth = .1; for (let i = 0; i < lv; i++) { c.beginPath(); c.ellipse(0, 0, 1.9 - i * .3, 1.95 - i * .3, 0, 0, 3.142); c.stroke(); } rnd(c, '#65516f', -.8, 0, 1.6, .5, .08); line(c, '#e9edf2', .1, 0, .5, 0, .8); poly(c, '#e9edf2', -.4, 1.1, .4, .75, .1, .62, -.3, .8); }
 }
 function bdHud() {

@@ -18,7 +18,7 @@
   const ready = k => k === 'her' ? S().her ? fresh(S().her) : S().herT >= 1 : !!G.pnF[k] && (G.pnF[k].o ? fresh(G.pnF[k].o) : G.pnF[k].T >= 1);
   const grab = k => { k === 'her' ? G.scout() : G.pnTake(k); return held(); };
   /* ---------- spending ---------- */
-  const PLAN = {shop: 6, gun: 5, wall: 4, art: 5, dome: 4, d0: 5, d1: 5, d2: 2, d3: 2, d4: 4, d5: 3, d6: 4, d7: 3, her: 4, reaper: 5, tb2: 3, her2: 5, reaper2: 7, tb22: 4};
+  const PLAN = {shop: 6, gun: 5, wall: 4, mortar: 4, rocket: 4, cannon: 4, laser: 3, long: 5, dome: 4, d0: 5, d1: 5, d2: 2, d3: 2, d4: 4, d5: 3, d6: 4, d7: 3, her: 4, reaper: 5, tb2: 3, her2: 5, reaper2: 7, tb22: 4};
   const offers = () => Object.keys(PLAN).map(k => { const base = k in G.BDI, q = base ? G.bdHas(k) && G.bdItem(k) : G.shItem(k); return q && q.price > 0 && q.act !== 'full' && q.act !== 'fine' && G.bd.now.m >= q.price ? {k, base, p: q.price, v: PLAN[k] / q.price} : null; }).filter(Boolean);
   const buy = f => { const q = offers().sort(f)[0]; if (!q || !(q.base ? G.bdBuy(q.k) : G.shBuy(q.k))) return false; spent += q.p; return true; };
 
@@ -46,7 +46,7 @@
     if (!G.guList) return false;
     for (const i of G.guList.map((q, i) => i).reverse()) {
       const q = G.guList[i]; if (q.n < 1) continue;
-      const v = ground().filter(e => G.spotted(e.x) && e.x > q.t.min + 6 && e.x < G.guMax(q.t) && G.coming(e) < e.hp && e.st !== 'hide').map(e => [e, e.arty || e.kind === 'boss' ? 9 : e.veh && e.kind !== 'jeep' ? 6 : ground().filter(p => !p.veh && Math.abs(p.x - e.x) < q.t.rad * .7).length]).sort((a, b) => b[1] - a[1])[0];
+      const v = ground().filter(e => G.arEye(q.t, e.x) && e.x > q.t.min + 6 && e.x < G.guMax(q.t) && G.coming(e) < e.hp && e.st !== 'hide').map(e => [e, !q.t.salvo && (e.arty || e.kind === 'boss') ? 9 : !q.t.salvo && e.veh && e.kind !== 'jeep' ? 6 : ground().filter(p => !p.veh && Math.abs(p.x - e.x) < (q.t.wide || q.t.rad * .7)).length]).sort((a, b) => b[1] - a[1])[0];
       if (v && v[1] >= 4 && G.guFire(i, v[0].x, .3, v[0]) === 'fire') return true;
     }
     return false;

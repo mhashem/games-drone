@@ -47,7 +47,7 @@ function plWhy(k, x, map = plMap, foes = true) {                 // '' = it fits
   const p = plOf(k), q = plBox(k, x); if (!q) return '';
   if (x !== p.x) { if (x < plLo(p) - .001) return p.lo && x > PL.edge + p.a ? 'السور بيضلّ قدّام الورشة' : 'هون القاعدة، ما في محل'; if (x > plHi(p) + .001) return 'كتير قريب من العدو'; }
   const hit = r => q[0] < r[1] - .01 && r[0] < q[1] - .01;
-  for (const r of plKeep()) if (hit(r)) return 'هون محل ' + r[2];
+  if (x !== p.x) for (const r of plKeep()) if (hit(r)) return 'هون محل ' + r[2];
   for (const o of plHas()) if (o.k !== k && o.k in map) { const r = plBox(o.k, map[o.k]); if (r && hit(r)) return 'ما في محل، حدّو ' + o.n; }
   return foes && q[1] > plFoe() - PL.foe ? 'العدو صار هون' : '';
 }
@@ -79,7 +79,7 @@ plug('load', sv => {
 
 /* ---------- in front of the wall a gun can be hit ---------- */
 const plOff = k => !!plBroke[k], plLeft = k => plHp[k] ?? 1, plMax = () => PL.hp * (1 + (level - 1) * PL.up);   // plLeft: share of its health
-const plBare = p => !p.safe && !!plBox(p.k, bdAt(p.k)) && bdAt(p.k) > plLine();   // stands where the enemy can hit it
+const plBare = p => !p.safe && plMoved(p.k) && !!plBox(p.k, bdAt(p.k)) && bdAt(p.k) > plLine();   // stands where the enemy can hit it
 const plCost = k => plLeft(k) >= 1 ? 0 : Math.max(10, Math.ceil(PL.price * (1 - plLeft(k)) / 10) * 10);
 function plHurt(k, n) {
   if (plOff(k)) return; plHp[k] = Math.max(0, plLeft(k) - n / plMax()); plHit[k] = .15; const x = bdAt(k), y = bdY(k) || .9; for (let i = 0; i < 3; i++) P('spark', x + .5, y + rr(-.5, .3), rr(1, 6), rr(1, 6), .35, .06);
