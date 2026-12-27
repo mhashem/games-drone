@@ -129,7 +129,7 @@ plug('step', dt => {
   if (state === 'play') ebLastStand(dt);
 });
 /* the mini map with nothing in the air to send: the view goes there, so that a player who has only drones can look at the enemy base too */
-plug('mapTap', x => { if (state !== 'play' || follow && !follow.gone && !follow.dead || flyers().some(o => !o.dead) || herT >= 1) return false; focusX = cl(x, 0, WORLD + 3); holdCam = 6; smEye = null; return true; });
+plug('mapTap', x => { if (state !== 'play' || follow && !follow.gone && !follow.dead || flyers().some(o => !o.dead) || flHas('her') && herT >= 1 || Object.values(pnF).some(f => !f.o && f.T >= 1)) return false; focusX = cl(x, 0, WORLD + 3); holdCam = 6; smEye = null; return true; });
 /* a tap on the base while squads still come: said once why it takes so little */
 plug('hud', () => { if (!ebTold && !ebLast && !ebEnd && $('tip').hidden && drones.some(d => d.lock?.e?.eb && !d.cmd)) { ebTold = true; tip('قاعدتهم محمية، وبتضعف مع كل عدو بيوقع', 4); } });
 
