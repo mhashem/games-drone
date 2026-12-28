@@ -74,7 +74,7 @@ async def test(pg, page, E, ok):
     ok('a shell hurts a drone only next to where it lands, and it is no shot in the statistics', [[round(x, 2) for x in q] for q in r] == [[7.4, 0], [0, 0], [0, 0]], r)   # 1 + 32 * FIRE at stage 33
     r = await E('''()=>{foF(33);for(const k of ['fmort','fhow','frock'])foG(k,60);T.run(200);const a=T.G.foShells.length;T.G.start(33);const b=[T.G.foShells.length,T.G.foInts.length,T.G.foWrecks.length,T.G.foLone];foF(33);T.run(300);return [a>0,...b,T.G.s.base]}'''); ok('restart with shells in the air clears them', r == [True, 0, 0, 0, 0, 100], r)
     r = await E('''()=>{foF(33);foG('fhow',160);T.G.base=1;T.run(60*20,()=>T.G.s.state!=='play');const a=T.G.s.state;for(let i=0;i<120;i++)T.G.tick(1/60);T.G.draw();return [a,T.G.s.state,T.G.s.base]}'''); ok('a shell that takes the last of the base ends the stage once', r == ['lost', 'lost', 0], r)
-    await pg.click('#dgo'); ok('and the retry button starts clean', await E("T.G.s.state==='play'&&T.G.foShells.length===0&&T.G.s.base===100"))
+    await pg.wait_for_timeout(450); await pg.click('#dgo'); ok('and the retry button starts clean', await E("T.G.s.state==='play'&&T.G.foShells.length===0&&T.G.s.base===100"))
 
     print(' Dome')
     r = await E('''()=>[23,24,28,29,40].map(L=>{T.field(L);return [!!T.G.guns.dome,!!T.G.guns.radar,T.G.guns.dome?.tier||0]})'''); ok('the dome comes at 24, the radar at 29, stronger every 4 stages', r == [[False, False, 0], [True, False, 1], [True, False, 2], [True, True, 2], [True, True, 5]], r)
